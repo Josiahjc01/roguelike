@@ -1,0 +1,81 @@
+import type { Big } from '../num/Big'
+import type { DisplayScaleChoice } from '../../modules/settings'
+import type { MenuScreenId } from '../../modules/menuScreens'
+
+export type HitSource = 'tap' | 'lightning'
+
+export type HitPayload = {
+  uid: number
+  defId: string
+  x: number
+  y: number
+  damage: Big
+  crit: boolean
+  source: HitSource
+  isBoss: boolean
+}
+
+export type KillPayload = HitPayload & {
+  gold: Big
+}
+
+export type CastleDamagePayload = {
+  damage: Big
+  hp: Big
+  maxHp: Big
+  x: number
+  y: number
+  sourceId: string
+}
+
+export type PurchasePayload = {
+  kind: 'upgrade' | 'meta'
+  id: string
+  cost: Big
+  level: number
+  x: number
+  y: number
+}
+
+export type WavePayload = {
+  wave: number
+  skipped?: boolean
+}
+
+export type MissPayload = {
+  x: number
+  y: number
+}
+
+export type RunEndPayload = {
+  reason: 'death' | 'forfeit'
+  wave: number
+  cleared: number
+  crowns: Big
+  kills: number
+  bosses: number
+  combatSeconds: number
+}
+
+export type GameEventMap = {
+  onHit: HitPayload
+  onCrit: HitPayload
+  onKill: KillPayload
+  onCastleDamaged: CastleDamagePayload
+  onPurchase: PurchasePayload
+  onWaveStart: WavePayload
+  onWaveEnd: WavePayload
+  onRunEnd: RunEndPayload
+  onMiss: MissPayload
+  onUiClick: Record<string, never>
+  onSettingsChanged: { screenshakeIntensity: number; sfxVolume: number; displayScale: DisplayScaleChoice }
+  onAchievement: { id: string }
+  onRequestCastleUpgrade: Record<string, never>
+  onCastleLevel: { level: number; cost: Big }
+  onRequestTavernLoan: Record<string, never>
+  onRequestTavernRepay: Record<string, never>
+  onTavernLoan: { gold: Big; debt: Big }
+  onRequestResearch: { id: string }
+  onResearch: { id: string; rank: number; cost: Big }
+  onMenu: { screen: MenuScreenId }
+}

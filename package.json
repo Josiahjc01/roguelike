@@ -1,0 +1,54 @@
+{
+  "name": "tapkeep",
+  "version": "0.1.0",
+  "description": "Tapkeep — a tap-first incremental castle defense.",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 4317",
+    "generate:art": "tsx scripts/generate-art.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "desktop": "vite build && electron .",
+    "build:desktop": "vite build && electron-builder --dir",
+    "preview": "vite preview --host 0.0.0.0 --port 4317"
+  },
+  "dependencies": {
+    "break_eternity.js": "^2.2.2",
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "@types/pngjs": "^6.0.5",
+    "electron": "33.4.11",
+    "electron-builder": "26.0.12",
+    "pngjs": "7.0.0",
+    "tsx": "4.20.3",
+    "typescript": "5.8.3",
+    "vite": "6.4.6",
+    "vitest": "3.2.4"
+  },
+  "build": {
+    "appId": "com.tapkeep.game",
+    "productName": "Tapkeep",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": "dir"
+    },
+    "mac": {
+      "target": "dir"
+    },
+    "win": {
+      "target": "dir"
+    }
+  }
+}

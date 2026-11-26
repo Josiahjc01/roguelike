@@ -1,0 +1,42 @@
+{
+  "flash": { "durationMs": 55 },
+  "squash": { "scaleX": 1.28, "scaleY": 0.74, "durationMs": 90 },
+  "hitstop": {
+    "hitMs": 0,
+    "critMs": 26,
+    "killMs": 0,
+    "bossDeathMs": 55,
+    "castleMs": 0
+  },
+  "shake": {
+    "hitPx": 0,
+    "critPx": 0,
+    "killPx": 0,
+    "castleDamagePx": 1.5,
+    "bossDeathPx": 2,
+    "durationMs": 150
+  },
+  "damageNumber": {
+    "normalScale": 1,
+    "critScale": 2,
+    "lightningScale": 1,
+    "floatPx": 18,
+    "durationMs": 520,
+    "normalColor": "#fff6dc",
+    "critColor": "#ffd35a",
+    "lightningColor": "#d5e6ff",
+    "castleColor": "#ff6d6d"
+  },
+  "particles": {
+    "hit": 4,
+    "crit": 9,
+    "kill": 7,
+    "lightning": 3,
+    "castle": 5,
+    "bossDeath": 14,
+    "purchase": 6,
+    "speed": 36,
+    "lifeMs": 280,
+    "size": 2
+  }
+}

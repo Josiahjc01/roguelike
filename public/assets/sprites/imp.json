@@ -1,0 +1,38 @@
+{
+  "key": "imp",
+  "image": "imp.png",
+  "frameWidth": 24,
+  "frameHeight": 24,
+  "pivot": {
+    "x": 0.5,
+    "y": 1
+  },
+  "fps": 10,
+  "animations": {
+    "idle": {
+      "start": 0,
+      "length": 4,
+      "repeat": -1
+    },
+    "walk": {
+      "start": 4,
+      "length": 6,
+      "repeat": -1
+    },
+    "hit": {
+      "start": 10,
+      "length": 2,
+      "repeat": 0
+    },
+    "flash": {
+      "start": 12,
+      "length": 1,
+      "repeat": 0
+    },
+    "death": {
+      "start": 13,
+      "length": 5,
+      "repeat": 0
+    }
+  }
+}

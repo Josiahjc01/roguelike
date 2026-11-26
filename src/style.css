@@ -1,0 +1,81 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #140e14;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+#game-root {
+  line-height: 0;
+}
+
+#game-root canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  display: block;
+}
+
+#csv-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 14, 20, 0.72);
+  display: grid;
+  place-items: center;
+  z-index: 20;
+  touch-action: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.csv-card {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  background: #f3e2c0;
+  color: #3a2418;
+  border: 4px solid #5c3a28;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: ui-monospace, monospace;
+}
+
+.csv-card h2,
+.csv-card p {
+  margin: 0;
+}
+
+.csv-card pre {
+  margin: 0;
+  overflow: auto;
+  max-height: 50vh;
+  background: #fff6e4;
+  padding: 8px;
+  white-space: pre;
+}
+
+.csv-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.csv-actions button {
+  flex: 1;
+  min-height: 44px;
+  font: inherit;
+  background: #e6d0a2;
+  border: 3px solid #3a2418;
+}
