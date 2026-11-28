@@ -1,0 +1,52 @@
+{
+  "tapDamage": {
+    "base": 6,
+    "min": 1
+  },
+  "critChance": {
+    "base": 0.05,
+    "min": 0,
+    "max": 0.4
+  },
+  "critMultiplier": {
+    "base": 2.0,
+    "min": 1.0,
+    "max": 5.0
+  },
+  "autoTapRate": {
+    "base": 0,
+    "min": 0,
+    "max": 0.75
+  },
+  "goldMultiplier": {
+    "base": 1.0,
+    "min": 0.1
+  },
+  "crownMultiplier": {
+    "base": 1.0,
+    "min": 0.1
+  },
+  "castleMaxHp": {
+    "base": 100,
+    "min": 10
+  },
+  "castleArmor": {
+    "base": 0,
+    "min": 0,
+    "max": 0.6
+  },
+  "castleRegenPerSec": {
+    "base": 0,
+    "min": 0
+  },
+  "upgradeCostReduction": {
+    "base": 0,
+    "min": 0,
+    "max": 0.25
+  },
+  "enemySpeedMultiplier": {
+    "base": 1.0,
+    "min": 0.5,
+    "max": 3.0
+  }
+}

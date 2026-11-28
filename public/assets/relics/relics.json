@@ -1,0 +1,5186 @@
+{
+  "frames": {
+    "relic_rustyCrown_16": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Rusty Crown 16px icon (common)"
+    },
+    "relic_goblinTooth_16": {
+      "frame": {
+        "x": 17,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Goblin Tooth 16px icon (common)"
+    },
+    "relic_luckyClover_16": {
+      "frame": {
+        "x": 34,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Four-Leaf Briar 16px icon (common)"
+    },
+    "relic_squeakyMallet_16": {
+      "frame": {
+        "x": 51,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Squeaky Mallet 16px icon (common)"
+    },
+    "relic_mossyBrick_16": {
+      "frame": {
+        "x": 68,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Mossy Brick 16px icon (common)"
+    },
+    "relic_pocketLintPouch_16": {
+      "frame": {
+        "x": 85,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Pocket Lint Pouch 16px icon (common)"
+    },
+    "relic_ironRivet_16": {
+      "frame": {
+        "x": 102,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Iron Rivet 16px icon (common)"
+    },
+    "relic_tinWhistle_16": {
+      "frame": {
+        "x": 119,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Tin Whistle 16px icon (common)"
+    },
+    "relic_rubberDuckOfRage_16": {
+      "frame": {
+        "x": 136,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Rubber Duck of Rage 16px icon (rare)"
+    },
+    "relic_owlMonocle_16": {
+      "frame": {
+        "x": 153,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Owl Monocle 16px icon (rare)"
+    },
+    "relic_bouncyPebble_16": {
+      "frame": {
+        "x": 170,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Bouncy Pebble 16px icon (rare)"
+    },
+    "relic_trollBaneToothpick_16": {
+      "frame": {
+        "x": 187,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Troll-Bane Toothpick 16px icon (rare)"
+    },
+    "relic_spicedMortar_16": {
+      "frame": {
+        "x": 204,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Spiced Mortar 16px icon (rare)"
+    },
+    "relic_briarHeart_16": {
+      "frame": {
+        "x": 221,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Briar Heart 16px icon (rare)"
+    },
+    "relic_dragonPepper_16": {
+      "frame": {
+        "x": 238,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Dragon Pepper 16px icon (epic)"
+    },
+    "relic_echoBell_16": {
+      "frame": {
+        "x": 255,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Echo Bell 16px icon (epic)"
+    },
+    "relic_jestersLoadedDie_16": {
+      "frame": {
+        "x": 272,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Jester's Loaded Die 16px icon (epic)"
+    },
+    "relic_goldenGooseEgg_16": {
+      "frame": {
+        "x": 289,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Golden Goose Egg 16px icon (epic)"
+    },
+    "relic_thunderShard_16": {
+      "frame": {
+        "x": 306,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Thunder Shard 16px icon (epic)"
+    },
+    "relic_doubleJointedGlove_16": {
+      "frame": {
+        "x": 323,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Double-Jointed Glove 16px icon (epic)"
+    },
+    "relic_crownShard_16": {
+      "frame": {
+        "x": 340,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Shard of the First Crown 16px icon (legendary)"
+    },
+    "relic_grannysThimbleOfDoom_16": {
+      "frame": {
+        "x": 357,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Granny's Thimble of Doom 16px icon (legendary)"
+    },
+    "relic_horseshoeOfFortune_16": {
+      "frame": {
+        "x": 0,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Horseshoe of Fortune 16px icon (legendary)"
+    },
+    "relic_royalWaxSeal_16": {
+      "frame": {
+        "x": 17,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Royal Wax Seal 16px icon (legendary)"
+    },
+    "relic_rustyCrown_16_spin_0": {
+      "frame": {
+        "x": 34,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_rustyCrown_16_spin_1": {
+      "frame": {
+        "x": 51,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_rustyCrown_16_spin_2": {
+      "frame": {
+        "x": 68,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_rustyCrown_16_spin_3": {
+      "frame": {
+        "x": 85,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_rustyCrown_16_spin_4": {
+      "frame": {
+        "x": 102,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_rustyCrown_16_spin_5": {
+      "frame": {
+        "x": 119,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_goblinTooth_16_spin_0": {
+      "frame": {
+        "x": 136,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_goblinTooth_16_spin_1": {
+      "frame": {
+        "x": 153,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_goblinTooth_16_spin_2": {
+      "frame": {
+        "x": 170,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_goblinTooth_16_spin_3": {
+      "frame": {
+        "x": 187,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_goblinTooth_16_spin_4": {
+      "frame": {
+        "x": 204,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_goblinTooth_16_spin_5": {
+      "frame": {
+        "x": 221,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_luckyClover_16_spin_0": {
+      "frame": {
+        "x": 238,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_luckyClover_16_spin_1": {
+      "frame": {
+        "x": 255,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_luckyClover_16_spin_2": {
+      "frame": {
+        "x": 272,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_luckyClover_16_spin_3": {
+      "frame": {
+        "x": 289,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_luckyClover_16_spin_4": {
+      "frame": {
+        "x": 306,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_luckyClover_16_spin_5": {
+      "frame": {
+        "x": 323,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_squeakyMallet_16_spin_0": {
+      "frame": {
+        "x": 340,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_squeakyMallet_16_spin_1": {
+      "frame": {
+        "x": 357,
+        "y": 17,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_squeakyMallet_16_spin_2": {
+      "frame": {
+        "x": 0,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_squeakyMallet_16_spin_3": {
+      "frame": {
+        "x": 17,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_squeakyMallet_16_spin_4": {
+      "frame": {
+        "x": 34,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_squeakyMallet_16_spin_5": {
+      "frame": {
+        "x": 51,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_mossyBrick_16_spin_0": {
+      "frame": {
+        "x": 68,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_mossyBrick_16_spin_1": {
+      "frame": {
+        "x": 85,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_mossyBrick_16_spin_2": {
+      "frame": {
+        "x": 102,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_mossyBrick_16_spin_3": {
+      "frame": {
+        "x": 119,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_mossyBrick_16_spin_4": {
+      "frame": {
+        "x": 136,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_mossyBrick_16_spin_5": {
+      "frame": {
+        "x": 153,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_pocketLintPouch_16_spin_0": {
+      "frame": {
+        "x": 170,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_pocketLintPouch_16_spin_1": {
+      "frame": {
+        "x": 187,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_pocketLintPouch_16_spin_2": {
+      "frame": {
+        "x": 204,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_pocketLintPouch_16_spin_3": {
+      "frame": {
+        "x": 221,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_pocketLintPouch_16_spin_4": {
+      "frame": {
+        "x": 238,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_pocketLintPouch_16_spin_5": {
+      "frame": {
+        "x": 255,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_ironRivet_16_spin_0": {
+      "frame": {
+        "x": 272,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_ironRivet_16_spin_1": {
+      "frame": {
+        "x": 289,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_ironRivet_16_spin_2": {
+      "frame": {
+        "x": 306,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_ironRivet_16_spin_3": {
+      "frame": {
+        "x": 323,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_ironRivet_16_spin_4": {
+      "frame": {
+        "x": 340,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_ironRivet_16_spin_5": {
+      "frame": {
+        "x": 357,
+        "y": 34,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_tinWhistle_16_spin_0": {
+      "frame": {
+        "x": 0,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_tinWhistle_16_spin_1": {
+      "frame": {
+        "x": 17,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_tinWhistle_16_spin_2": {
+      "frame": {
+        "x": 34,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_tinWhistle_16_spin_3": {
+      "frame": {
+        "x": 51,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_tinWhistle_16_spin_4": {
+      "frame": {
+        "x": 68,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_tinWhistle_16_spin_5": {
+      "frame": {
+        "x": 85,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_rubberDuckOfRage_16_spin_0": {
+      "frame": {
+        "x": 102,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_rubberDuckOfRage_16_spin_1": {
+      "frame": {
+        "x": 119,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_rubberDuckOfRage_16_spin_2": {
+      "frame": {
+        "x": 136,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_rubberDuckOfRage_16_spin_3": {
+      "frame": {
+        "x": 153,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_rubberDuckOfRage_16_spin_4": {
+      "frame": {
+        "x": 170,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_rubberDuckOfRage_16_spin_5": {
+      "frame": {
+        "x": 187,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_owlMonocle_16_spin_0": {
+      "frame": {
+        "x": 204,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_owlMonocle_16_spin_1": {
+      "frame": {
+        "x": 221,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_owlMonocle_16_spin_2": {
+      "frame": {
+        "x": 238,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_owlMonocle_16_spin_3": {
+      "frame": {
+        "x": 255,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_owlMonocle_16_spin_4": {
+      "frame": {
+        "x": 272,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_owlMonocle_16_spin_5": {
+      "frame": {
+        "x": 289,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_bouncyPebble_16_spin_0": {
+      "frame": {
+        "x": 306,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_bouncyPebble_16_spin_1": {
+      "frame": {
+        "x": 323,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_bouncyPebble_16_spin_2": {
+      "frame": {
+        "x": 340,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_bouncyPebble_16_spin_3": {
+      "frame": {
+        "x": 357,
+        "y": 51,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_bouncyPebble_16_spin_4": {
+      "frame": {
+        "x": 0,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_bouncyPebble_16_spin_5": {
+      "frame": {
+        "x": 17,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_trollBaneToothpick_16_spin_0": {
+      "frame": {
+        "x": 34,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_trollBaneToothpick_16_spin_1": {
+      "frame": {
+        "x": 51,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_trollBaneToothpick_16_spin_2": {
+      "frame": {
+        "x": 68,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_trollBaneToothpick_16_spin_3": {
+      "frame": {
+        "x": 85,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_trollBaneToothpick_16_spin_4": {
+      "frame": {
+        "x": 102,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_trollBaneToothpick_16_spin_5": {
+      "frame": {
+        "x": 119,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_spicedMortar_16_spin_0": {
+      "frame": {
+        "x": 136,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_spicedMortar_16_spin_1": {
+      "frame": {
+        "x": 153,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_spicedMortar_16_spin_2": {
+      "frame": {
+        "x": 170,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_spicedMortar_16_spin_3": {
+      "frame": {
+        "x": 187,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_spicedMortar_16_spin_4": {
+      "frame": {
+        "x": 204,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_spicedMortar_16_spin_5": {
+      "frame": {
+        "x": 221,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_briarHeart_16_spin_0": {
+      "frame": {
+        "x": 238,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_briarHeart_16_spin_1": {
+      "frame": {
+        "x": 255,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_briarHeart_16_spin_2": {
+      "frame": {
+        "x": 272,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_briarHeart_16_spin_3": {
+      "frame": {
+        "x": 289,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_briarHeart_16_spin_4": {
+      "frame": {
+        "x": 306,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_briarHeart_16_spin_5": {
+      "frame": {
+        "x": 323,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_dragonPepper_16_spin_0": {
+      "frame": {
+        "x": 340,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_dragonPepper_16_spin_1": {
+      "frame": {
+        "x": 357,
+        "y": 68,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_dragonPepper_16_spin_2": {
+      "frame": {
+        "x": 0,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_dragonPepper_16_spin_3": {
+      "frame": {
+        "x": 17,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_dragonPepper_16_spin_4": {
+      "frame": {
+        "x": 34,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_dragonPepper_16_spin_5": {
+      "frame": {
+        "x": 51,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_echoBell_16_spin_0": {
+      "frame": {
+        "x": 68,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_echoBell_16_spin_1": {
+      "frame": {
+        "x": 85,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_echoBell_16_spin_2": {
+      "frame": {
+        "x": 102,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_echoBell_16_spin_3": {
+      "frame": {
+        "x": 119,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_echoBell_16_spin_4": {
+      "frame": {
+        "x": 136,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_echoBell_16_spin_5": {
+      "frame": {
+        "x": 153,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_jestersLoadedDie_16_spin_0": {
+      "frame": {
+        "x": 170,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_jestersLoadedDie_16_spin_1": {
+      "frame": {
+        "x": 187,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_jestersLoadedDie_16_spin_2": {
+      "frame": {
+        "x": 204,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_jestersLoadedDie_16_spin_3": {
+      "frame": {
+        "x": 221,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_jestersLoadedDie_16_spin_4": {
+      "frame": {
+        "x": 238,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_jestersLoadedDie_16_spin_5": {
+      "frame": {
+        "x": 255,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_goldenGooseEgg_16_spin_0": {
+      "frame": {
+        "x": 272,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_goldenGooseEgg_16_spin_1": {
+      "frame": {
+        "x": 289,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_goldenGooseEgg_16_spin_2": {
+      "frame": {
+        "x": 306,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_goldenGooseEgg_16_spin_3": {
+      "frame": {
+        "x": 323,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_goldenGooseEgg_16_spin_4": {
+      "frame": {
+        "x": 340,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_goldenGooseEgg_16_spin_5": {
+      "frame": {
+        "x": 357,
+        "y": 85,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_thunderShard_16_spin_0": {
+      "frame": {
+        "x": 0,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_thunderShard_16_spin_1": {
+      "frame": {
+        "x": 17,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_thunderShard_16_spin_2": {
+      "frame": {
+        "x": 34,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_thunderShard_16_spin_3": {
+      "frame": {
+        "x": 51,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_thunderShard_16_spin_4": {
+      "frame": {
+        "x": 68,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_thunderShard_16_spin_5": {
+      "frame": {
+        "x": 85,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_doubleJointedGlove_16_spin_0": {
+      "frame": {
+        "x": 102,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_doubleJointedGlove_16_spin_1": {
+      "frame": {
+        "x": 119,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_doubleJointedGlove_16_spin_2": {
+      "frame": {
+        "x": 136,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_doubleJointedGlove_16_spin_3": {
+      "frame": {
+        "x": 153,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_doubleJointedGlove_16_spin_4": {
+      "frame": {
+        "x": 170,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_doubleJointedGlove_16_spin_5": {
+      "frame": {
+        "x": 187,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_crownShard_16_spin_0": {
+      "frame": {
+        "x": 204,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_crownShard_16_spin_1": {
+      "frame": {
+        "x": 221,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_crownShard_16_spin_2": {
+      "frame": {
+        "x": 238,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_crownShard_16_spin_3": {
+      "frame": {
+        "x": 255,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_crownShard_16_spin_4": {
+      "frame": {
+        "x": 272,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_crownShard_16_spin_5": {
+      "frame": {
+        "x": 289,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_grannysThimbleOfDoom_16_spin_0": {
+      "frame": {
+        "x": 306,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_grannysThimbleOfDoom_16_spin_1": {
+      "frame": {
+        "x": 323,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_grannysThimbleOfDoom_16_spin_2": {
+      "frame": {
+        "x": 340,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_grannysThimbleOfDoom_16_spin_3": {
+      "frame": {
+        "x": 357,
+        "y": 102,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_grannysThimbleOfDoom_16_spin_4": {
+      "frame": {
+        "x": 0,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_grannysThimbleOfDoom_16_spin_5": {
+      "frame": {
+        "x": 17,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_horseshoeOfFortune_16_spin_0": {
+      "frame": {
+        "x": 34,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_horseshoeOfFortune_16_spin_1": {
+      "frame": {
+        "x": 51,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_horseshoeOfFortune_16_spin_2": {
+      "frame": {
+        "x": 68,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_horseshoeOfFortune_16_spin_3": {
+      "frame": {
+        "x": 85,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_horseshoeOfFortune_16_spin_4": {
+      "frame": {
+        "x": 102,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_horseshoeOfFortune_16_spin_5": {
+      "frame": {
+        "x": 119,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_royalWaxSeal_16_spin_0": {
+      "frame": {
+        "x": 136,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 0 (angle 0\u00b0); bob is applied in code"
+    },
+    "relic_royalWaxSeal_16_spin_1": {
+      "frame": {
+        "x": 153,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 1 (angle 35\u00b0); bob is applied in code"
+    },
+    "relic_royalWaxSeal_16_spin_2": {
+      "frame": {
+        "x": 170,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 2 (angle 90\u00b0); bob is applied in code"
+    },
+    "relic_royalWaxSeal_16_spin_3": {
+      "frame": {
+        "x": 187,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 3 (angle 180\u00b0); bob is applied in code"
+    },
+    "relic_royalWaxSeal_16_spin_4": {
+      "frame": {
+        "x": 204,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 4 (angle 270\u00b0); bob is applied in code"
+    },
+    "relic_royalWaxSeal_16_spin_5": {
+      "frame": {
+        "x": 221,
+        "y": 119,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "note": "spin frame 5 (angle 325\u00b0); bob is applied in code"
+    },
+    "relic_rustyCrown_48": {
+      "frame": {
+        "x": 238,
+        "y": 119,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Rusty Crown 48px splash (common)"
+    },
+    "relic_goblinTooth_48": {
+      "frame": {
+        "x": 287,
+        "y": 119,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Goblin Tooth 48px splash (common)"
+    },
+    "relic_luckyClover_48": {
+      "frame": {
+        "x": 336,
+        "y": 119,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Four-Leaf Briar 48px splash (common)"
+    },
+    "relic_squeakyMallet_48": {
+      "frame": {
+        "x": 0,
+        "y": 168,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Squeaky Mallet 48px splash (common)"
+    },
+    "relic_mossyBrick_48": {
+      "frame": {
+        "x": 49,
+        "y": 168,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Mossy Brick 48px splash (common)"
+    },
+    "relic_pocketLintPouch_48": {
+      "frame": {
+        "x": 98,
+        "y": 168,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Pocket Lint Pouch 48px splash (common)"
+    },
+    "relic_ironRivet_48": {
+      "frame": {
+        "x": 147,
+        "y": 168,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Iron Rivet 48px splash (common)"
+    },
+    "relic_tinWhistle_48": {
+      "frame": {
+        "x": 196,
+        "y": 168,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Tin Whistle 48px splash (common)"
+    },
+    "relic_rubberDuckOfRage_48": {
+      "frame": {
+        "x": 245,
+        "y": 168,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Rubber Duck of Rage 48px splash (rare)"
+    },
+    "relic_owlMonocle_48": {
+      "frame": {
+        "x": 294,
+        "y": 168,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Owl Monocle 48px splash (rare)"
+    },
+    "relic_bouncyPebble_48": {
+      "frame": {
+        "x": 0,
+        "y": 217,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Bouncy Pebble 48px splash (rare)"
+    },
+    "relic_trollBaneToothpick_48": {
+      "frame": {
+        "x": 49,
+        "y": 217,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Troll-Bane Toothpick 48px splash (rare)"
+    },
+    "relic_spicedMortar_48": {
+      "frame": {
+        "x": 98,
+        "y": 217,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Spiced Mortar 48px splash (rare)"
+    },
+    "relic_briarHeart_48": {
+      "frame": {
+        "x": 147,
+        "y": 217,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Briar Heart 48px splash (rare)"
+    },
+    "relic_dragonPepper_48": {
+      "frame": {
+        "x": 196,
+        "y": 217,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Dragon Pepper 48px splash (epic)"
+    },
+    "relic_echoBell_48": {
+      "frame": {
+        "x": 245,
+        "y": 217,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Echo Bell 48px splash (epic)"
+    },
+    "relic_jestersLoadedDie_48": {
+      "frame": {
+        "x": 294,
+        "y": 217,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Jester's Loaded Die 48px splash (epic)"
+    },
+    "relic_goldenGooseEgg_48": {
+      "frame": {
+        "x": 0,
+        "y": 266,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Golden Goose Egg 48px splash (epic)"
+    },
+    "relic_thunderShard_48": {
+      "frame": {
+        "x": 49,
+        "y": 266,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Thunder Shard 48px splash (epic)"
+    },
+    "relic_doubleJointedGlove_48": {
+      "frame": {
+        "x": 98,
+        "y": 266,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Double-Jointed Glove 48px splash (epic)"
+    },
+    "relic_crownShard_48": {
+      "frame": {
+        "x": 147,
+        "y": 266,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Shard of the First Crown 48px splash (legendary)"
+    },
+    "relic_grannysThimbleOfDoom_48": {
+      "frame": {
+        "x": 196,
+        "y": 266,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Granny's Thimble of Doom 48px splash (legendary)"
+    },
+    "relic_horseshoeOfFortune_48": {
+      "frame": {
+        "x": 245,
+        "y": 266,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Horseshoe of Fortune 48px splash (legendary)"
+    },
+    "relic_royalWaxSeal_48": {
+      "frame": {
+        "x": 294,
+        "y": 266,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "Royal Wax Seal 48px splash (legendary)"
+    }
+  },
+  "meta": {
+    "app": "hand-authored pixel art (src/relics/)",
+    "version": "1.4",
+    "image": "relics.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 384,
+      "h": 314
+    },
+    "scale": "1",
+    "palette": "castle-clicker-warm-25",
+    "usage": "this.load.atlas('relics', 'relics.png', 'relics.json'); drop sprites use {iconKey}_spin at origin (0.5, 1.0); UI icons and the 48px splash use origin (0.5, 0.5).",
+    "bob": "Vertical bob is NOT in the spin frames. Apply a ~2px sine offset in code (~1 Hz) after the 10fps spin.",
+    "iconKeys": [
+      "relic_rustyCrown_16",
+      "relic_goblinTooth_16",
+      "relic_luckyClover_16",
+      "relic_squeakyMallet_16",
+      "relic_mossyBrick_16",
+      "relic_pocketLintPouch_16",
+      "relic_ironRivet_16",
+      "relic_tinWhistle_16",
+      "relic_rubberDuckOfRage_16",
+      "relic_owlMonocle_16",
+      "relic_bouncyPebble_16",
+      "relic_trollBaneToothpick_16",
+      "relic_spicedMortar_16",
+      "relic_briarHeart_16",
+      "relic_dragonPepper_16",
+      "relic_echoBell_16",
+      "relic_jestersLoadedDie_16",
+      "relic_goldenGooseEgg_16",
+      "relic_thunderShard_16",
+      "relic_doubleJointedGlove_16",
+      "relic_crownShard_16",
+      "relic_grannysThimbleOfDoom_16",
+      "relic_horseshoeOfFortune_16",
+      "relic_royalWaxSeal_16"
+    ],
+    "splashKeys": [
+      "relic_rustyCrown_48",
+      "relic_goblinTooth_48",
+      "relic_luckyClover_48",
+      "relic_squeakyMallet_48",
+      "relic_mossyBrick_48",
+      "relic_pocketLintPouch_48",
+      "relic_ironRivet_48",
+      "relic_tinWhistle_48",
+      "relic_rubberDuckOfRage_48",
+      "relic_owlMonocle_48",
+      "relic_bouncyPebble_48",
+      "relic_trollBaneToothpick_48",
+      "relic_spicedMortar_48",
+      "relic_briarHeart_48",
+      "relic_dragonPepper_48",
+      "relic_echoBell_48",
+      "relic_jestersLoadedDie_48",
+      "relic_goldenGooseEgg_48",
+      "relic_thunderShard_48",
+      "relic_doubleJointedGlove_48",
+      "relic_crownShard_48",
+      "relic_grannysThimbleOfDoom_48",
+      "relic_horseshoeOfFortune_48",
+      "relic_royalWaxSeal_48"
+    ],
+    "spin": "6-frame fake-3D horizontal squash at 10fps (angles 0/35/90/180/270/325). Animation name is {iconKey}_spin.",
+    "sourceList": "/workspace/castle-progression/relics_for_art.md (v1.4)"
+  },
+  "animations": {
+    "relic_rustyCrown_16_spin": {
+      "key": "relic_rustyCrown_16_spin",
+      "frames": [
+        "relic_rustyCrown_16_spin_0",
+        "relic_rustyCrown_16_spin_1",
+        "relic_rustyCrown_16_spin_2",
+        "relic_rustyCrown_16_spin_3",
+        "relic_rustyCrown_16_spin_4",
+        "relic_rustyCrown_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_goblinTooth_16_spin": {
+      "key": "relic_goblinTooth_16_spin",
+      "frames": [
+        "relic_goblinTooth_16_spin_0",
+        "relic_goblinTooth_16_spin_1",
+        "relic_goblinTooth_16_spin_2",
+        "relic_goblinTooth_16_spin_3",
+        "relic_goblinTooth_16_spin_4",
+        "relic_goblinTooth_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_luckyClover_16_spin": {
+      "key": "relic_luckyClover_16_spin",
+      "frames": [
+        "relic_luckyClover_16_spin_0",
+        "relic_luckyClover_16_spin_1",
+        "relic_luckyClover_16_spin_2",
+        "relic_luckyClover_16_spin_3",
+        "relic_luckyClover_16_spin_4",
+        "relic_luckyClover_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_squeakyMallet_16_spin": {
+      "key": "relic_squeakyMallet_16_spin",
+      "frames": [
+        "relic_squeakyMallet_16_spin_0",
+        "relic_squeakyMallet_16_spin_1",
+        "relic_squeakyMallet_16_spin_2",
+        "relic_squeakyMallet_16_spin_3",
+        "relic_squeakyMallet_16_spin_4",
+        "relic_squeakyMallet_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_mossyBrick_16_spin": {
+      "key": "relic_mossyBrick_16_spin",
+      "frames": [
+        "relic_mossyBrick_16_spin_0",
+        "relic_mossyBrick_16_spin_1",
+        "relic_mossyBrick_16_spin_2",
+        "relic_mossyBrick_16_spin_3",
+        "relic_mossyBrick_16_spin_4",
+        "relic_mossyBrick_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_pocketLintPouch_16_spin": {
+      "key": "relic_pocketLintPouch_16_spin",
+      "frames": [
+        "relic_pocketLintPouch_16_spin_0",
+        "relic_pocketLintPouch_16_spin_1",
+        "relic_pocketLintPouch_16_spin_2",
+        "relic_pocketLintPouch_16_spin_3",
+        "relic_pocketLintPouch_16_spin_4",
+        "relic_pocketLintPouch_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_ironRivet_16_spin": {
+      "key": "relic_ironRivet_16_spin",
+      "frames": [
+        "relic_ironRivet_16_spin_0",
+        "relic_ironRivet_16_spin_1",
+        "relic_ironRivet_16_spin_2",
+        "relic_ironRivet_16_spin_3",
+        "relic_ironRivet_16_spin_4",
+        "relic_ironRivet_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_tinWhistle_16_spin": {
+      "key": "relic_tinWhistle_16_spin",
+      "frames": [
+        "relic_tinWhistle_16_spin_0",
+        "relic_tinWhistle_16_spin_1",
+        "relic_tinWhistle_16_spin_2",
+        "relic_tinWhistle_16_spin_3",
+        "relic_tinWhistle_16_spin_4",
+        "relic_tinWhistle_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_rubberDuckOfRage_16_spin": {
+      "key": "relic_rubberDuckOfRage_16_spin",
+      "frames": [
+        "relic_rubberDuckOfRage_16_spin_0",
+        "relic_rubberDuckOfRage_16_spin_1",
+        "relic_rubberDuckOfRage_16_spin_2",
+        "relic_rubberDuckOfRage_16_spin_3",
+        "relic_rubberDuckOfRage_16_spin_4",
+        "relic_rubberDuckOfRage_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_owlMonocle_16_spin": {
+      "key": "relic_owlMonocle_16_spin",
+      "frames": [
+        "relic_owlMonocle_16_spin_0",
+        "relic_owlMonocle_16_spin_1",
+        "relic_owlMonocle_16_spin_2",
+        "relic_owlMonocle_16_spin_3",
+        "relic_owlMonocle_16_spin_4",
+        "relic_owlMonocle_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_bouncyPebble_16_spin": {
+      "key": "relic_bouncyPebble_16_spin",
+      "frames": [
+        "relic_bouncyPebble_16_spin_0",
+        "relic_bouncyPebble_16_spin_1",
+        "relic_bouncyPebble_16_spin_2",
+        "relic_bouncyPebble_16_spin_3",
+        "relic_bouncyPebble_16_spin_4",
+        "relic_bouncyPebble_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_trollBaneToothpick_16_spin": {
+      "key": "relic_trollBaneToothpick_16_spin",
+      "frames": [
+        "relic_trollBaneToothpick_16_spin_0",
+        "relic_trollBaneToothpick_16_spin_1",
+        "relic_trollBaneToothpick_16_spin_2",
+        "relic_trollBaneToothpick_16_spin_3",
+        "relic_trollBaneToothpick_16_spin_4",
+        "relic_trollBaneToothpick_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_spicedMortar_16_spin": {
+      "key": "relic_spicedMortar_16_spin",
+      "frames": [
+        "relic_spicedMortar_16_spin_0",
+        "relic_spicedMortar_16_spin_1",
+        "relic_spicedMortar_16_spin_2",
+        "relic_spicedMortar_16_spin_3",
+        "relic_spicedMortar_16_spin_4",
+        "relic_spicedMortar_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_briarHeart_16_spin": {
+      "key": "relic_briarHeart_16_spin",
+      "frames": [
+        "relic_briarHeart_16_spin_0",
+        "relic_briarHeart_16_spin_1",
+        "relic_briarHeart_16_spin_2",
+        "relic_briarHeart_16_spin_3",
+        "relic_briarHeart_16_spin_4",
+        "relic_briarHeart_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_dragonPepper_16_spin": {
+      "key": "relic_dragonPepper_16_spin",
+      "frames": [
+        "relic_dragonPepper_16_spin_0",
+        "relic_dragonPepper_16_spin_1",
+        "relic_dragonPepper_16_spin_2",
+        "relic_dragonPepper_16_spin_3",
+        "relic_dragonPepper_16_spin_4",
+        "relic_dragonPepper_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_echoBell_16_spin": {
+      "key": "relic_echoBell_16_spin",
+      "frames": [
+        "relic_echoBell_16_spin_0",
+        "relic_echoBell_16_spin_1",
+        "relic_echoBell_16_spin_2",
+        "relic_echoBell_16_spin_3",
+        "relic_echoBell_16_spin_4",
+        "relic_echoBell_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_jestersLoadedDie_16_spin": {
+      "key": "relic_jestersLoadedDie_16_spin",
+      "frames": [
+        "relic_jestersLoadedDie_16_spin_0",
+        "relic_jestersLoadedDie_16_spin_1",
+        "relic_jestersLoadedDie_16_spin_2",
+        "relic_jestersLoadedDie_16_spin_3",
+        "relic_jestersLoadedDie_16_spin_4",
+        "relic_jestersLoadedDie_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_goldenGooseEgg_16_spin": {
+      "key": "relic_goldenGooseEgg_16_spin",
+      "frames": [
+        "relic_goldenGooseEgg_16_spin_0",
+        "relic_goldenGooseEgg_16_spin_1",
+        "relic_goldenGooseEgg_16_spin_2",
+        "relic_goldenGooseEgg_16_spin_3",
+        "relic_goldenGooseEgg_16_spin_4",
+        "relic_goldenGooseEgg_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_thunderShard_16_spin": {
+      "key": "relic_thunderShard_16_spin",
+      "frames": [
+        "relic_thunderShard_16_spin_0",
+        "relic_thunderShard_16_spin_1",
+        "relic_thunderShard_16_spin_2",
+        "relic_thunderShard_16_spin_3",
+        "relic_thunderShard_16_spin_4",
+        "relic_thunderShard_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_doubleJointedGlove_16_spin": {
+      "key": "relic_doubleJointedGlove_16_spin",
+      "frames": [
+        "relic_doubleJointedGlove_16_spin_0",
+        "relic_doubleJointedGlove_16_spin_1",
+        "relic_doubleJointedGlove_16_spin_2",
+        "relic_doubleJointedGlove_16_spin_3",
+        "relic_doubleJointedGlove_16_spin_4",
+        "relic_doubleJointedGlove_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_crownShard_16_spin": {
+      "key": "relic_crownShard_16_spin",
+      "frames": [
+        "relic_crownShard_16_spin_0",
+        "relic_crownShard_16_spin_1",
+        "relic_crownShard_16_spin_2",
+        "relic_crownShard_16_spin_3",
+        "relic_crownShard_16_spin_4",
+        "relic_crownShard_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_grannysThimbleOfDoom_16_spin": {
+      "key": "relic_grannysThimbleOfDoom_16_spin",
+      "frames": [
+        "relic_grannysThimbleOfDoom_16_spin_0",
+        "relic_grannysThimbleOfDoom_16_spin_1",
+        "relic_grannysThimbleOfDoom_16_spin_2",
+        "relic_grannysThimbleOfDoom_16_spin_3",
+        "relic_grannysThimbleOfDoom_16_spin_4",
+        "relic_grannysThimbleOfDoom_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_horseshoeOfFortune_16_spin": {
+      "key": "relic_horseshoeOfFortune_16_spin",
+      "frames": [
+        "relic_horseshoeOfFortune_16_spin_0",
+        "relic_horseshoeOfFortune_16_spin_1",
+        "relic_horseshoeOfFortune_16_spin_2",
+        "relic_horseshoeOfFortune_16_spin_3",
+        "relic_horseshoeOfFortune_16_spin_4",
+        "relic_horseshoeOfFortune_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "relic_royalWaxSeal_16_spin": {
+      "key": "relic_royalWaxSeal_16_spin",
+      "frames": [
+        "relic_royalWaxSeal_16_spin_0",
+        "relic_royalWaxSeal_16_spin_1",
+        "relic_royalWaxSeal_16_spin_2",
+        "relic_royalWaxSeal_16_spin_3",
+        "relic_royalWaxSeal_16_spin_4",
+        "relic_royalWaxSeal_16_spin_5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    }
+  }
+}

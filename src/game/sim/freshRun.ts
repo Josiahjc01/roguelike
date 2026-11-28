@@ -34,7 +34,7 @@ export type FreshReport = {
   waves: FreshWave[]
 }
 
-const HANDS = UPGRADES.filter((upgrade) => upgrade.section === 'hands')
+const HANDS = UPGRADES.filter((upgrade) => upgrade.branch === 'hands')
 
 function buyNextHand(sim: RunSim): boolean {
   const affordable = HANDS.filter((upgrade) => {
@@ -51,14 +51,13 @@ function buyNextHand(sim: RunSim): boolean {
   return sim.buy(affordable[0].id)
 }
 
-/**
- * A first-time tapper: no meta, buys only hand upgrades, taps the front enemy
- * four times a second, and spends a few seconds reading the shop.
- * Not a player feature.
- */
-export function simulateFreshRun(seed = 1, metaRanks: Record<string, number> = {}): FreshReport {
+export function simulateFreshRun(
+  seed = 1,
+  metaRanks: Record<string, number> = {},
+  tapIntervalMs = FRESH_TAP_MS,
+): FreshReport {
   const bus = new EventBus<GameEventMap>()
-  const sim = new RunSim({ bus, metaRanks, rng: mulberry32(seed) })
+  const sim = new RunSim({ bus, metaRanks, rng: mulberry32(seed), seed })
   bus.on('onCrit', () => sim.requestHitstop(juice.hitstop.critMs))
   bus.on('onKill', (event) => {
     if (event.isBoss) sim.requestHitstop(juice.hitstop.bossDeathMs)
@@ -68,7 +67,7 @@ export function simulateFreshRun(seed = 1, metaRanks: Record<string, number> = {
   let shops = 0
   let tapAcc = 0
   let guard = 0
-  while (sim.phase !== 'ended' && guard < 50000) {
+  while (sim.phase !== 'ended' && guard < 120000) {
     guard++
     if (sim.phase === 'recap') {
       sim.openShop()
@@ -84,8 +83,8 @@ export function simulateFreshRun(seed = 1, metaRanks: Record<string, number> = {
     }
     wall += 0.05
     tapAcc += 50
-    while (tapAcc >= FRESH_TAP_MS) {
-      tapAcc -= FRESH_TAP_MS
+    while (tapAcc >= tapIntervalMs) {
+      tapAcc -= tapIntervalMs
       sim.tapFront()
     }
     sim.update(50)
@@ -109,8 +108,8 @@ export function simulateFreshRun(seed = 1, metaRanks: Record<string, number> = {
     waves: sim.waveStats.map((stat) => ({
       wave: stat.wave,
       durationS: stat.durationS,
-    damage: stat.castleDamageTaken.toNumber(),
-    gold: stat.goldEarned.toNumber(),
+      damage: stat.castleDamageTaken.toNumber(),
+      gold: stat.goldEarned.toNumber(),
       kills: stat.kills,
       outcome: stat.outcome,
     })),

@@ -1,50 +1,46 @@
 import { describe, expect, it } from 'vitest'
-import { SFX, pitchJitter, renderSfx, type SfxId } from '../src/game/audio/sfx'
-import { rollRelicDrop } from '../src/game/data/relics'
+import { RELICS, relicDropChance, rollWaveRelic, type HeldRelic } from '../src/game/data/relics'
 import { EventBus } from '../src/game/events/bus'
 import type { GameEventMap } from '../src/game/events/types'
-import { RunSim } from '../src/game/sim/sim'
 import { mulberry32 } from '../src/game/sim/rng'
+import { RunSim } from '../src/game/sim/sim'
 
-describe('wave recap, sound, relics', () => {
-  it('refuses the shop until the recap continue, and counts misses', () => {
-    const sim = new RunSim({ bus: new EventBus<GameEventMap>(), rng: mulberry32(4) })
-    expect(sim.buy('whetstone')).toBe(false)
-    sim.noteTap(false)
-    sim.noteTap(false)
-    sim.update(1500)
-    expect(sim.tapFront()).toBe(true)
-    const stat = sim.waveStats[0]
-    expect(stat.taps).toBe(3)
-    expect(stat.hits).toBe(1)
-    expect(stat.taps - stat.hits).toBe(2)
-    while (sim.phase === 'combat') {
-      sim.tapFront()
-      sim.update(50)
+describe('wave relic drop rules', () => {
+  it('never drops a relic before wave 10', () => {
+    for (let w = 1; w <= 9; w++) {
+      const res = rollWaveRelic(w, 1.0, () => 0, [])
+      expect(res.relic).toBeNull()
     }
-    expect(sim.phase).toBe('recap')
-    expect(sim.buy('whetstone')).toBe(false)
-    sim.openShop()
-    expect(sim.phase).toBe('intermission')
-    expect(sim.waveStats[0].killsByType.goblin).toBeGreaterThan(0)
   })
 
-  it('drops no relics while the catalog is empty', () => {
-    expect(rollRelicDrop(1, () => 0, [])).toBeNull()
-    const sim = new RunSim({ bus: new EventBus<GameEventMap>(), rng: mulberry32(2), metaRanks: {} })
-    sim.luck = 1
-    while (sim.phase === 'combat') sim.update(50)
-    expect(sim.relics).toEqual([])
+  it('computes drop chance using min(0.15, 0.05 * (1 + 2 * luck) * luck_mult)', () => {
+    expect(relicDropChance(0, 1)).toBeCloseTo(0.05, 5)
+    expect(relicDropChance(0.3, 1)).toBeCloseTo(0.08, 5)
+    expect(relicDropChance(1.0, 1)).toBeCloseTo(0.15, 5)
+    expect(relicDropChance(0.5, 2)).toBeCloseTo(0.15, 5)
   })
 
-  it('synthesizes every sfx key and jitters pitch', () => {
-    const ids = Object.keys(SFX) as SfxId[]
-    expect(ids).toEqual(['tapHit', 'crit', 'miss', 'kill', 'coin', 'castleHit', 'purchase', 'waveClear', 'uiClick'])
-    const a = renderSfx(SFX.tapHit, 1, 8000, () => 0.5)
-    const b = renderSfx(SFX.tapHit, 1.1, 8000, () => 0.5)
-    expect(a.some((sample) => Math.abs(sample) > 0.01)).toBe(true)
-    expect(a.some((sample, index) => sample !== b[index])).toBe(true)
-    const rolls = new Set([0, 1, 2, 3].map((n) => pitchJitter(() => n / 10)))
-    expect(rolls.size).toBeGreaterThan(1)
+  it('respects minWave and maxPerRun = 4', () => {
+    const res10 = rollWaveRelic(10, 0.3, () => 0.01, [], 1, true)
+    expect(res10.relic).not.toBeNull()
+    expect(res10.relic!.minWave).toBeLessThanOrEqual(10)
+
+    const fourHeld: HeldRelic[] = RELICS.slice(0, 4).map((r) => ({ id: r.id, stacks: 1 }))
+    const capped = rollWaveRelic(50, 1.0, () => 0, fourHeld, 1, true)
+    expect(capped.relic).toBeNull()
+  })
+
+  it('produces deterministic seeded drops', () => {
+    const a = rollWaveRelic(25, 0.3, mulberry32(99), [], 1, true)
+    const b = rollWaveRelic(25, 0.3, mulberry32(99), [], 1, true)
+    expect(a.relic?.id).toBe(b.relic?.id)
+  })
+
+  it('does not leak held relics after loss', () => {
+    const sim = new RunSim({ bus: new EventBus<GameEventMap>(), rng: mulberry32(1), seed: 1 })
+    sim.grantRelic(RELICS[0].id)
+    expect(sim.relics.length).toBe(1)
+    sim.forfeit()
+    expect(sim.relics.length).toBe(0)
   })
 })

@@ -1,0 +1,114 @@
+{
+  "frames": {
+    "tavern_barkeep_idle_0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tavern_barkeep_shrug_0": {
+      "frame": {
+        "x": 33,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tavern_barkeep_shrug_1": {
+      "frame": {
+        "x": 66,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    }
+  },
+  "animations": {
+    "tavern_barkeep_idle": {
+      "key": "tavern_barkeep_idle",
+      "frames": [
+        "tavern_barkeep_idle_0"
+      ],
+      "frameRate": 1,
+      "repeat": -1
+    },
+    "tavern_barkeep_shrug": {
+      "key": "tavern_barkeep_shrug",
+      "frames": [
+        "tavern_barkeep_shrug_0",
+        "tavern_barkeep_shrug_1",
+        "tavern_barkeep_shrug_1",
+        "tavern_barkeep_shrug_1",
+        "tavern_barkeep_shrug_0",
+        "tavern_barkeep_idle_0"
+      ],
+      "frameRate": 8,
+      "repeat": 0,
+      "note": "gamble-loss beat: hold shrug_1 ~375ms, then settle back to idle"
+    }
+  },
+  "meta": {
+    "app": "hand-authored pixel art (src/ui/tavern_barkeep.py)",
+    "image": "tavern_barkeep.png",
+    "size": {
+      "w": 98,
+      "h": 32
+    },
+    "frameSize": {
+      "w": 32,
+      "h": 32
+    },
+    "pivot": "bottom-center; the bar counter top is row y=23, place the sprite so it sits on the tavern bar",
+    "palette": "castle-clicker-warm-24"
+  }
+}

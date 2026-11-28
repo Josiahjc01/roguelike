@@ -1,5 +1,8 @@
-import { unlock } from '../../modules/achievements'
+import { ACHIEVEMENTS as FEATS, unlock } from '../../modules/achievements'
+import { changeSettings } from '../../modules/settings'
+import { AUTO_TAP_CAP } from '../balance'
 import { ENEMIES } from '../data/enemies'
+import { RELICS, relicDropChance } from '../data/relics'
 import { Big } from '../num/Big'
 import { session, pokeSession } from '../session'
 import { waveStatsToCsv } from '../sim/csv'
@@ -88,7 +91,9 @@ export function makeDevContext(note: (text: string) => void): DevContext {
     },
     time: () => session.sim?.timeScale ?? 1,
     setAuto: (rate) => {
-      session.autoTapRate = rate
+      const clamped = Math.max(0, Math.min(AUTO_TAP_CAP, rate))
+      session.autoTapRate = clamped
+      session.save?.setAutoTapRate(clamped)
       pokeSession()
     },
     auto: () => session.autoTapRate,
@@ -149,7 +154,7 @@ export function registerBuiltInCommands(): void {
     page: 'combat',
     kind: 'choice',
     label: 'Crit chance',
-    options: [-1, 0, 0.25, 0.5, 1],
+    options: [-1, 0, 0.25, 0.4],
     optionLabel: (value) => (value < 0 ? 'Auto' : `${Math.round(value * 100)}%`),
     get: (ctx) => ctx.critValue(),
     set: (ctx, value) => ctx.setCrit(value < 0 ? null : value),
@@ -198,8 +203,8 @@ export function registerBuiltInCommands(): void {
     page: 'wave',
     kind: 'choice',
     label: 'QA auto-tap /s',
-    options: [0, 2, 5, 10, 20],
-    optionLabel: (value) => (value === 0 ? 'Off' : `${value}`),
+    options: [0, 0.25, 0.5, 0.75],
+    optionLabel: (value) => (value === 0 ? 'Off' : `${value}/s`),
     get: (ctx) => ctx.auto(),
     set: (ctx, value) => ctx.setAuto(value),
   })
@@ -218,6 +223,101 @@ export function registerBuiltInCommands(): void {
     kind: 'button',
     label: (ctx) => (ctx.hitboxesOn() ? 'Hitboxes: on' : 'Hitboxes: off'),
     run: (ctx) => ctx.toggleHitboxes(),
+  })
+  registerDevCommand({
+    id: 'seed.show',
+    page: 'view',
+    kind: 'button',
+    label: () => `Seed: ${session.sim?.seed ?? 'none'}`,
+    run: (ctx) => ctx.note(`Seed ${session.sim?.seed ?? 'none'} | TPS ${session.sim?.liveTapsPerSecond() ?? 0}/20`),
+  })
+  registerDevCommand({
+    id: 'seed.set',
+    page: 'view',
+    kind: 'choice',
+    label: 'Preset seed',
+    options: [1, 42, 1337, 9999],
+    optionLabel: (v) => `#${v}`,
+    get: () => session.sim?.seed ?? 1,
+    set: (ctx, value) => {
+      ctx.note(`Next run seed: ${value}`)
+      ;(session as unknown as { nextSeed?: number }).nextSeed = value
+    },
+  })
+
+  // Relics & luck dev commands
+  registerDevCommand({
+    id: 'relic.forceDrop',
+    page: 'modules',
+    kind: 'button',
+    label: 'Force next relic',
+    run: (ctx) => {
+      if (!requireSim(ctx)) return
+      session.sim!.forceNextRelicDrop()
+      ctx.note('Next wave will drop a relic')
+    },
+  })
+  registerDevCommand({
+    id: 'relic.grant',
+    page: 'modules',
+    kind: 'button',
+    label: 'Grant Rusty Crown',
+    run: (ctx) => {
+      if (!requireSim(ctx)) return
+      const pick = RELICS[0]
+      if (pick) {
+        session.sim!.grantRelic(pick.id)
+        session.save?.discoverRelic(pick.id)
+        ctx.note(`Granted ${pick.name}`)
+      }
+    },
+  })
+  registerDevCommand({
+    id: 'relic.luck',
+    page: 'modules',
+    kind: 'button',
+    label: 'Luck & drop rate',
+    run: (ctx) => {
+      const luck = session.sim?.luck ?? 0
+      const mult = session.sim?.luckMult ?? 1
+      ctx.note(`Luck ${luck.toFixed(2)} | Drop ${(relicDropChance(luck, mult) * 100).toFixed(1)}%`)
+    },
+  })
+  registerDevCommand({
+    id: 'relic.dropRate',
+    page: 'modules',
+    kind: 'choice',
+    label: 'Relic drop mult',
+    options: [1, 2, 3],
+    optionLabel: (v) => `${v}x`,
+    get: () => session.sim?.luckMult ?? 1,
+    set: (_ctx, v) => {
+      if (session.sim) session.sim.luckMult = v
+    },
+  })
+
+  // Juice dev commands
+  registerDevCommand({
+    id: 'juice.toast',
+    page: 'modules',
+    kind: 'button',
+    label: 'Test toast',
+    run: () => session.bus.emit('onAchievement', { id: 'first-blood' }),
+  })
+  registerDevCommand({
+    id: 'juice.shake',
+    page: 'modules',
+    kind: 'button',
+    label: 'Test shake',
+    run: () =>
+      session.bus.emit('onCastleDamaged', {
+        damage: Big.from(5),
+        hp: session.sim?.castleHp ?? Big.from(95),
+        maxHp: session.sim?.stats.maxHp ?? Big.from(100),
+        x: 120,
+        y: 200,
+        sourceId: 'dev',
+      }),
   })
 
   registerDevCommand({
@@ -253,14 +353,26 @@ export function registerBuiltInCommands(): void {
     },
   })
   registerDevCommand({
+    id: 'mod-spy',
+    page: 'modules',
+    kind: 'button',
+    label: 'Tavern spy',
+    run: (ctx) => {
+      if (!requireSim(ctx)) return
+      session.bus.emit('onRequestTavernSpy', {})
+      const spy = session.sim?.tavernSpyState
+      ctx.note(spy ? (spy.succeeded ? 'Spy buff ready' : 'Spy caught!') : 'Spy skipped')
+    },
+  })
+  registerDevCommand({
     id: 'mod-research',
     page: 'modules',
     kind: 'button',
-    label: 'Study grip',
+    label: 'Study steel',
     run: (ctx) => {
       if (!requireSim(ctx)) return
-      session.bus.emit('onRequestResearch', { id: 'grip' })
-      ctx.note(`Grip ${session.sim?.researchRanks.grip ?? 0}`)
+      session.bus.emit('onRequestResearch', { id: 'res_sharpened_steel' })
+      ctx.note(`Steel ${session.sim?.researchRanks.res_sharpened_steel ?? 0}`)
     },
   })
   registerDevCommand({
@@ -269,7 +381,7 @@ export function registerBuiltInCommands(): void {
     kind: 'button',
     label: 'Unlock feats',
     run: () => {
-      for (const id of ['first-blood', 'wave-5', 'wave-10', 'boss', 'crown']) unlock(id)
+      for (const feat of FEATS.slice(0, 6)) unlock(feat.id)
       pokeSession()
     },
   })
@@ -283,12 +395,51 @@ export function registerBuiltInCommands(): void {
     get: () => (session.save?.data.displayScale === 'auto' ? 0 : session.save?.data.displayScale ?? 0),
     set: (_ctx, value) => {
       const displayScale = value === 0 ? 'auto' : (value as 1 | 2 | 3 | 4)
-      session.bus.emit('onSettingsChanged', {
-        screenshakeIntensity: session.save?.data.screenshakeIntensity ?? 1,
-        sfxVolume: session.save?.data.sfx ?? 0.8,
-        displayScale,
-      })
+      changeSettings({ displayScale })
       pokeSession()
     },
   })
+
+  // Screens: jump to any screen (QA / screenshots). Routed through the active scene.
+  const screens: Array<[string, string]> = [
+    ['menu:main', 'Main menu'],
+    ['menu:crown', 'Crown Tree'],
+    ['menu:relics', 'Relic collection'],
+    ['menu:bestiary', 'Bestiary'],
+    ['menu:feats', 'Feats'],
+    ['menu:stats', 'Stats (menu)'],
+    ['menu:settings', 'Settings (menu)'],
+    ['hud', 'HUD / combat'],
+    ['shop:tap', 'Shop: Tap'],
+    ['shop:castle', 'Shop: Castle'],
+    ['shop:env', 'Shop: Environment'],
+    ['shop:stats', 'Shop: Crowns'],
+    ['recap', 'Wave recap'],
+    ['splash', 'Relic splash'],
+    ['chamber', 'Relic Chamber'],
+    ['tavern', 'Tavern'],
+    ['lab', 'Research Lab'],
+    ['pause', 'Pause menu'],
+    ['settings', 'Settings (run)'],
+    ['stats', 'Stats (run)'],
+    ['retreat', 'Retreat confirm'],
+    ['quit', 'Save and quit'],
+    ['gameover', 'Game over'],
+  ]
+  for (const [id, label] of screens) {
+    registerDevCommand({
+      id: `screen.${id}`,
+      page: 'screens',
+      kind: 'button',
+      label,
+      run: (ctx) => {
+        const open = session.openScreen
+        if (!open) return ctx.note('No screen router')
+        session.devOpen = false
+        const err = open(id)
+        if (err) ctx.note(err)
+        pokeSession()
+      },
+    })
+  }
 }

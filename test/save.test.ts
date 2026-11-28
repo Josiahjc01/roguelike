@@ -26,7 +26,8 @@ describe('save', () => {
     const save = new SaveGame(backend)
     await save.load()
     save.addCrowns(Big.from(20))
-    expect(save.buyMeta('keenTap')).toBe(true)
+    expect(save.buyMeta('cr_royal_seal')).toBe(true)
+    expect(save.buyMeta('cr_sc_might')).toBe(true)
     await save.persist()
     const loaded = parseSave(serializeSave(save.data))
     const sim = new RunSim({
@@ -35,6 +36,6 @@ describe('save', () => {
       rng: mulberry32(1),
     })
     expect(sim.stats.tapDamage.gt(BASE_TAP)).toBe(true)
-    expect(loaded.crowns.toNumber()).toBe(15)
+    expect(loaded.crowns.toNumber()).toBe(18)
   })
 })

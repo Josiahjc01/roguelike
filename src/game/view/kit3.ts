@@ -1,0 +1,583 @@
+import Phaser from 'phaser'
+import { session } from '../session'
+import { kitSlice, type Control, type PointerUi } from './ui'
+
+/** Locked Tapkeep palette (GEMINI_ART_RULES.md). */
+export const C = {
+  outline: 0x2a1a14,
+  woodDark: 0x4a2e22,
+  woodMid: 0x6e4630,
+  woodLight: 0x9a6a44,
+  leather: 0xc8925c,
+  parchShadow: 0xb5a07a,
+  parch: 0xd8cca2,
+  parchLight: 0xece2c2,
+  cream: 0xf8f0da,
+  sky: 0xaaccdf,
+  skyDeep: 0x7c9cc0,
+  grass: 0x7c9a5a,
+  red: 0xcc3a2e,
+  rust: 0x844030,
+  gold: 0xeab544,
+  goldDark: 0xb07a24,
+  steel: 0xbab4aa,
+  steelDark: 0x6f6a6a,
+  iron: 0x48403e,
+  night: 0x140e14,
+} as const
+
+type Part = { key: string; l: number; r: number; t: number; b: number }
+
+/** ui_kit3 nine-slice borders (mirrors ui_kit3.json meta.slices). */
+const P3: Record<string, Part> = {}
+const SLICES: Record<string, [number, number, number, number]> = {
+  modal: [6, 6, 6, 6],
+  card: [3, 3, 3, 3],
+  tab_on: [5, 5, 5, 2],
+  tab_off: [5, 5, 5, 2],
+  tile_norm: [4, 4, 4, 4],
+  tile_gold: [4, 4, 4, 4],
+  tile_lock: [4, 4, 4, 4],
+  tile_dark: [4, 4, 4, 4],
+  badge: [3, 3, 3, 3],
+  sq_normal: [5, 5, 5, 5],
+  sq_hover: [5, 5, 5, 5],
+  sq_pressed: [5, 5, 5, 5],
+  scroll_track: [2, 2, 3, 3],
+  scroll_thumb: [2, 2, 3, 3],
+  wood_bar: [6, 6, 5, 5],
+  wood_frame: [6, 6, 6, 6],
+  slot_normal: [5, 5, 5, 5],
+  slot_ready: [5, 5, 5, 5],
+  slot_press: [5, 5, 5, 5],
+  bar_track: [3, 3, 3, 3],
+  bar_fill_red: [1, 1, 2, 2],
+  bar_fill_teal: [1, 1, 2, 2],
+  bar_fill_gold: [1, 1, 2, 2],
+  bar_fill_green: [1, 1, 2, 2],
+}
+for (const [name, [l, r, t, b]] of Object.entries(SLICES)) P3[name] = { key: `ui_kit3:${name}`, l, r, t, b }
+
+/** ui_kit2 wide buttons (meta.codeKeyMapping): brown / gold / grey / red. */
+const BTN: Record<BtnVariant, { normal: string; hover: string; pressed: string }> = {
+  brown: { normal: 'btn_wide_normal', hover: 'btn_wide_hover', pressed: 'btn_wide_pressed' },
+  gold: { normal: 'btn_wide_gold_normal', hover: 'btn_wide_gold_hover', pressed: 'btn_wide_gold_pressed' },
+  grey: { normal: 'btn_wide_disabled', hover: 'btn_wide_disabled', pressed: 'btn_wide_disabled' },
+  red: { normal: 'btn_wide_red_normal', hover: 'btn_wide_red_hover', pressed: 'btn_wide_red_pressed' },
+}
+
+export type BtnVariant = 'brown' | 'gold' | 'grey' | 'red'
+export type IconRef = { key: string; frame: string }
+
+export function nine(scene: Phaser.Scene, name: string, w: number, h: number): string {
+  const part = P3[name]
+  return kitSlice(scene, part, `k3-${name}-${Math.round(w)}x${Math.round(h)}`, w, h)
+}
+
+function btnTex(scene: Phaser.Scene, frame: string, w: number, h: number): string {
+  return kitSlice(scene, { key: `ui_kit2:${frame}`, l: 6, r: 6, t: 6, b: 5 }, `k2-${frame}-${w}x${h}`, w, h)
+}
+
+// ------------------------------------------------------------------ text
+
+export type TextStyle = 'bold' | 'body' | 'title' | 'light'
+
+/** Text colours: warm browns on parchment (never near-black), cream on wood. */
+export const INK = { body: 0x5a3a28, bold: 0x4a2e22, title: 0xa8743e, light: 0xf8f0da, muted: 0x7a5a40 } as const
+/** Visual cap height (px) of each style, for vertical centring. */
+export const CAP_H: Record<TextStyle, number> = { body: 7, bold: 7, light: 7, title: 18 }
+
+/**
+ * Tapkeep UI pixel font (tools/art/font_ui.py): mixed case, 1px letter gaps, integer sizes only.
+ * body: regular strokes in warm ink. bold: baked heavier strokes for names/buttons.
+ * title: bold + baked dark outline at 2x (fill tinted light brown). light: bold cream on wood with a soft shadow.
+ */
+export function txt(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+  style: TextStyle = 'body',
+  tint?: number,
+): Phaser.GameObjects.BitmapText {
+  text = text.replace(/[—–]/g, '-').replace(/…/g, '...')
+  const font = style === 'body' ? 'font_ui' : style === 'title' ? 'font_ui_title' : 'font_ui_bold'
+  const label = scene.add.bitmapText(Math.round(x), Math.round(y), font, text)
+  label.setFontSize(style === 'title' ? 22 : style === 'body' ? 9 : 9)
+  label.setLineSpacing(style === 'title' ? 2 : 2)
+  label.setTint(tint ?? INK[style])
+  if (style === 'light') label.setDropShadow(1, 1, C.outline, 0.85)
+  return label
+}
+
+// ------------------------------------------------------------------ buttons
+
+export type BtnOptions = {
+  label?: string
+  icon?: IconRef | null
+  variant?: BtnVariant
+  onPress?: () => void
+  /** Small cream label under/next to the icon (e.g. quick-buy cost). */
+  textStyle?: TextStyle
+}
+
+/** Wood/gold/grey/red pixel button with hover + press states. */
+export class Btn {
+  readonly image: Phaser.GameObjects.Image
+  readonly parts: Phaser.GameObjects.GameObject[] = []
+  private label: Phaser.GameObjects.BitmapText | null = null
+  private iconImg: Phaser.GameObjects.Image | null = null
+  private variant: BtnVariant
+  private down = false
+
+  constructor(
+    private scene: Phaser.Scene,
+    parent: Phaser.GameObjects.Container,
+    ui: PointerUi | null,
+    readonly x: number,
+    readonly y: number,
+    readonly w: number,
+    readonly h: number,
+    opts: BtnOptions,
+  ) {
+    this.variant = opts.variant ?? 'brown'
+    this.image = scene.add.image(x, y, btnTex(scene, BTN[this.variant].normal, w, h)).setOrigin(0, 0)
+    this.parts.push(this.image)
+    const hasIcon = Boolean(opts.icon)
+    let contentW = 0
+    if (opts.label) {
+      const style: TextStyle = opts.textStyle ?? (this.variant === 'gold' ? 'bold' : 'light')
+      this.label = txt(scene, 0, 0, opts.label, style, this.variant === 'gold' ? C.woodDark : undefined)
+      contentW += this.label.width
+    }
+    if (hasIcon) contentW += 16 + (opts.label ? 2 : 0)
+    let cx = Math.round(x + (w - contentW) / 2)
+    if (opts.icon) {
+      this.iconImg = scene.add.image(cx, Math.round(y + h / 2 - 8), opts.icon.key, opts.icon.frame).setOrigin(0, 0)
+      this.parts.push(this.iconImg)
+      cx += 18
+    }
+    if (this.label) {
+      this.label.setPosition(cx, Math.round(y + (h - 7) / 2))
+      if (this.variant === 'grey') this.label.setAlpha(0.75)
+      this.parts.push(this.label)
+    }
+    parent.add(this.parts)
+    if (ui && opts.onPress) ui.add(this.control(opts.onPress))
+  }
+
+  control(onPress: () => void): Control {
+    return {
+      x: this.x,
+      y: this.y,
+      w: this.w,
+      h: this.h,
+      onPress,
+      setDown: (d) => this.setDown(d),
+      setHover: (o) => this.setHover(o),
+    }
+  }
+
+  private setDown(down: boolean): void {
+    if (!this.image.scene) return
+    this.down = down
+    this.image.setTexture(btnTex(this.scene, down ? BTN[this.variant].pressed : BTN[this.variant].normal, this.w, this.h))
+    const dy = down ? 1 : 0
+    if (this.label) this.label.y = Math.round(this.y + (this.h - 7) / 2) + dy
+    if (this.iconImg) this.iconImg.y = Math.round(this.y + this.h / 2 - 8) + dy
+  }
+
+  private setHover(over: boolean): void {
+    if (!this.image.scene || this.down) return
+    this.image.setTexture(btnTex(this.scene, over ? BTN[this.variant].hover : BTN[this.variant].normal, this.w, this.h))
+  }
+}
+
+/** Small square wood button with a 16px icon (pause, arrows). */
+export function sqButton(
+  scene: Phaser.Scene,
+  parent: Phaser.GameObjects.Container,
+  ui: PointerUi | null,
+  x: number,
+  y: number,
+  size: number,
+  icon: IconRef,
+  onPress: () => void,
+): Control {
+  const img = scene.add.image(x, y, nine(scene, 'sq_normal', size, size)).setOrigin(0, 0)
+  const ic = scene.add.image(Math.round(x + size / 2 - 8), Math.round(y + size / 2 - 8), icon.key, icon.frame).setOrigin(0, 0)
+  parent.add([img, ic])
+  const control: Control = {
+    x,
+    y,
+    w: size,
+    h: size,
+    onPress,
+    setDown: (d) => {
+      if (!img.scene) return
+      img.setTexture(nine(scene, d ? 'sq_pressed' : 'sq_normal', size, size))
+      ic.y = Math.round(y + size / 2 - 8) + (d ? 1 : 0)
+    },
+    setHover: (o) => {
+      if (img.scene) img.setTexture(nine(scene, o ? 'sq_hover' : 'sq_normal', size, size))
+    },
+  }
+  ui?.add(control)
+  return control
+}
+
+export function closeButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, ui: PointerUi, x: number, y: number, onPress: () => void): void {
+  const img = scene.add.image(x, y, 'ui_kit3', 'close_normal').setOrigin(0, 0)
+  parent.add(img)
+  ui.add({
+    x: x - 2,
+    y: y - 2,
+    w: 18,
+    h: 18,
+    onPress,
+    setDown: (d) => img.scene && img.setFrame(d ? 'close_pressed' : 'close_normal'),
+    setHover: (o) => img.scene && img.setFrame(o ? 'close_hover' : 'close_normal'),
+  })
+}
+
+// ------------------------------------------------------------------ modal
+
+export type ModalOptions = {
+  x?: number
+  y?: number
+  w: number
+  h: number
+  title: string
+  onClose?: () => void
+  dim?: number
+  /** Folder tabs above the panel's top-left. */
+  tabs?: Array<{ id: string; icon: IconRef; label?: string }>
+  activeTab?: string
+  onTab?: (id: string) => void
+}
+
+export type ModalFrame = { x: number; y: number; w: number; h: number; top: number; left: number; right: number; bottom: number }
+
+/** Cream parchment modal: dim backdrop, drop shadow, chunky title + divider, close X, optional folder tabs. */
+export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui: PointerUi, o: ModalOptions): ModalFrame {
+  const x = Math.round(o.x ?? (640 - o.w) / 2)
+  const y = Math.round(o.y ?? (360 - o.h) / 2)
+  if (o.dim !== 0) root.add(scene.add.rectangle(0, 0, 640, 360, C.night, o.dim ?? 0.45).setOrigin(0, 0))
+  ui.add({ x: 0, y: 0, w: 640, h: 360, silent: true })
+  const tabW = 34
+  const drawTab = (tab: { id: string; icon: IconRef }, i: number, active: boolean) => {
+    const tx = x + 8 + i * (tabW + 2)
+    const ty = y - (active ? 17 : 15)
+    const img = scene.add.image(tx, ty, nine(scene, active ? 'tab_on' : 'tab_off', tabW, active ? 20 : 18)).setOrigin(0, 0)
+    const ic = scene.add.image(tx + tabW / 2 - 8, ty + 2, tab.icon.key, tab.icon.frame).setOrigin(0, 0)
+    if (!active) ic.setAlpha(0.8)
+    root.add([img, ic])
+    ui.add({ x: tx, y: ty, w: tabW, h: 18, onPress: () => o.onTab?.(tab.id) })
+  }
+  o.tabs?.forEach((tab, i) => {
+    if (tab.id !== o.activeTab) drawTab(tab, i, false)
+  })
+  root.add(scene.add.rectangle(x + 3, y + 3, o.w, o.h, C.outline, 0.35).setOrigin(0, 0))
+  root.add(scene.add.image(x, y, nine(scene, 'modal', o.w, o.h)).setOrigin(0, 0))
+  ui.add({ x, y, w: o.w, h: o.h, silent: true })
+  o.tabs?.forEach((tab, i) => {
+    if (tab.id === o.activeTab) drawTab(tab, i, true)
+  })
+  const title = txt(scene, x + 12, y + 8, o.title, 'title')
+  root.add(title)
+  divider(scene, root, x + 10, y + 32, o.w - 20)
+  if (o.onClose) closeButton(scene, root, ui, x + o.w - 22, y + 8, o.onClose)
+  return { x, y, w: o.w, h: o.h, top: y + 38, left: x + 12, right: x + o.w - 12, bottom: y + o.h - 8 }
+}
+
+export function divider(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number, w: number, color: number = C.woodLight): void {
+  root.add(scene.add.rectangle(x, y, w, 1, color).setOrigin(0, 0))
+  root.add(scene.add.rectangle(x, y + 1, w, 1, C.cream).setOrigin(0, 0))
+}
+
+export function hline(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number, w: number, color: number = C.parchShadow): void {
+  root.add(scene.add.rectangle(x, y, w, 1, color).setOrigin(0, 0))
+}
+
+// ------------------------------------------------------------------ pieces
+
+export function iconTile(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  x: number,
+  y: number,
+  icon: IconRef | null,
+  kind: 'norm' | 'gold' | 'lock' | 'dark' = 'norm',
+  size = 22,
+  silhouette?: number,
+): Phaser.GameObjects.Image | null {
+  root.add(scene.add.image(x, y, nine(scene, `tile_${kind}`, size, size)).setOrigin(0, 0))
+  if (!icon) return null
+  const img = scene.add.image(x + size / 2, y + size / 2, icon.key, icon.frame).setOrigin(0.5, 0.5)
+  if (silhouette !== undefined) img.setTintFill(silhouette)
+  root.add(img)
+  return img
+}
+
+/** Level pips: up to 10 squares; for long tracks each pip stands for max/10 levels. */
+export function pips(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number, level: number, max: number, slots = 10): number {
+  const n = Math.min(slots, Math.max(1, max))
+  const per = max / n
+  const filled = level >= max ? n : Math.floor(level / per)
+  for (let i = 0; i < n; i++) {
+    const frame = level >= max ? 'pip_gold' : i < filled ? 'pip_on' : 'pip_off'
+    root.add(scene.add.image(x + i * 6, y, 'ui_kit3', frame).setOrigin(0, 0))
+  }
+  return n * 6
+}
+
+export function badge(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number, text: string): number {
+  const label = txt(scene, 0, 0, text, 'light')
+  const w = label.width + 10
+  root.add(scene.add.image(x, y, nine(scene, 'badge', w, 14)).setOrigin(0, 0))
+  label.setPosition(x + 5, y + 3)
+  root.add(label)
+  return w
+}
+
+export function bar(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  ratio: number,
+  kind: 'red' | 'teal' | 'gold' | 'green' = 'red',
+): void {
+  root.add(scene.add.image(x, y, nine(scene, 'bar_track', w, h)).setOrigin(0, 0))
+  const fw = Math.round((w - 2) * Math.max(0, Math.min(1, ratio)))
+  if (fw >= 2) root.add(scene.add.image(x + 1, y + 1, nine(scene, `bar_fill_${kind}`, fw, h - 2)).setOrigin(0, 0))
+  if (kind === 'teal' && fw > 8) {
+    for (let sx = x + 6; sx < x + fw - 2; sx += 13) {
+      root.add(scene.add.image(sx, y + Math.floor(h / 2) - 1 + ((sx / 13) % 2 === 0 ? -1 : 0), 'ui_kit3', 'sparkle').setOrigin(0, 0))
+    }
+  }
+}
+
+export function card(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number, w: number, h: number): void {
+  root.add(scene.add.image(x, y, nine(scene, 'card', w, h)).setOrigin(0, 0))
+}
+
+/** Framed icon + CAPS label + value (Stats modal cell). */
+export function statCell(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  x: number,
+  y: number,
+  icon: IconRef,
+  label: string,
+  value: string,
+): Phaser.GameObjects.BitmapText {
+  iconTile(scene, root, x, y, icon, 'norm', 22)
+  root.add(txt(scene, x + 27, y + 1, label.toUpperCase(), 'body', C.woodMid))
+  const v = txt(scene, x + 27, y + 10, value, 'bold')
+  root.add(v)
+  return v
+}
+
+// ------------------------------------------------------------------ list rows
+
+export type RowSpec = {
+  icon: IconRef | null
+  name: string
+  level?: number
+  max?: number
+  effect?: string
+  sub?: string
+  badge?: string
+  price?: { text: string; icon?: IconRef | null; variant: BtnVariant }
+  onBuy?: () => void
+  tile?: 'norm' | 'gold' | 'lock' | 'dark'
+  silhouette?: number
+}
+
+export const ROW_H = 30
+
+/** One shop/lab row: icon tile, underlined bold name, pips, effect, optional wave badge, wide price button. */
+export function row(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui: PointerUi, x: number, y: number, w: number, spec: RowSpec): void {
+  iconTile(scene, root, x, y + 3, spec.icon, spec.tile ?? 'norm', 24, spec.silhouette)
+  const name = txt(scene, x + 30, y + 3, spec.name, 'bold')
+  root.add(name)
+  root.add(scene.add.rectangle(x + 30, y + 15, Math.min(name.width, 150), 1, C.woodLight).setOrigin(0, 0))
+  if (spec.max !== undefined && spec.level !== undefined) {
+    const pw = pips(scene, root, x + 30, y + 19, spec.level, spec.max)
+    root.add(txt(scene, x + 32 + pw, y + 17, `${spec.level}/${spec.max}`, 'body', C.woodMid))
+  } else if (spec.sub) {
+    root.add(txt(scene, x + 30, y + 17, spec.sub, 'body', C.woodMid))
+  }
+  const priceW = spec.price ? 74 : 0
+  const priceX = x + w - priceW
+  let badgeW = 0
+  if (spec.badge) {
+    const bw = txt(scene, -100, -100, spec.badge, 'light')
+    badgeW = bw.width + 10
+    bw.destroy()
+    badge(scene, root, priceX - badgeW - 6, y + 8, spec.badge)
+  }
+  if (spec.effect) {
+    const fx = x + 30 + 158
+    const ew = priceX - (spec.badge ? badgeW + 10 : 6) - fx
+    const eff = txt(scene, fx + Math.max(0, ew) / 2, y + 10, spec.effect, 'bold', C.woodMid).setOrigin(0.5, 0)
+    root.add(eff)
+  }
+  if (spec.price) {
+    new Btn(scene, root, ui, priceX, y + 5, priceW, 20, {
+      label: spec.price.text,
+      icon: spec.price.icon ?? null,
+      variant: spec.price.variant,
+      onPress: spec.onBuy,
+    })
+  }
+  hline(scene, root, x, y + ROW_H - 1, w)
+}
+
+// ------------------------------------------------------------------ scrolling list
+
+const scrollOffsets = new Map<string, number>()
+
+export function resetScroll(id?: string): void {
+  if (id) scrollOffsets.delete(id)
+  else scrollOffsets.clear()
+}
+
+/**
+ * A clipped list: renders only rows that fit in h (offset by whole rows), with a slim scrollbar,
+ * mouse-wheel and drag scrolling. Re-renders itself into its own container.
+ */
+export function scrollList(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  ui: PointerUi,
+  o: { id: string; x: number; y: number; w: number; h: number; rowH: number; count: number; render: (i: number, y: number, c: Phaser.GameObjects.Container) => void },
+): void {
+  const container = scene.add.container(0, 0)
+  root.add(container)
+  const visible = Math.max(1, Math.floor(o.h / o.rowH))
+  const maxOffset = Math.max(0, o.count - visible)
+  const base = ui.size
+  const draw = () => {
+    container.removeAll(true)
+    ui.truncate(base)
+    const offset = Math.max(0, Math.min(maxOffset, scrollOffsets.get(o.id) ?? 0))
+    scrollOffsets.set(o.id, offset)
+    for (let i = offset; i < Math.min(o.count, offset + visible); i++) o.render(i, o.y + (i - offset) * o.rowH, container)
+    if (maxOffset > 0) {
+      const tx = o.x + o.w + 4
+      container.add(scene.add.image(tx, o.y, nine(scene, 'scroll_track', 6, visible * o.rowH)).setOrigin(0, 0))
+      const trackH = visible * o.rowH
+      const thumbH = Math.max(14, Math.round((trackH * visible) / o.count))
+      const ty = o.y + Math.round(((trackH - thumbH) * offset) / maxOffset)
+      container.add(scene.add.image(tx, ty, nine(scene, 'scroll_thumb', 6, thumbH)).setOrigin(0, 0))
+      ui.add({
+        x: tx - 3,
+        y: o.y,
+        w: 12,
+        h: trackH,
+        onDrag: (_px, py) => {
+          const next = Math.round(((py - o.y - thumbH / 2) / Math.max(1, trackH - thumbH)) * maxOffset)
+          if (next !== scrollOffsets.get(o.id)) {
+            scrollOffsets.set(o.id, Math.max(0, Math.min(maxOffset, next)))
+            draw()
+          }
+        },
+      })
+    }
+  }
+  draw()
+  session.wheel = (dy) => {
+    if (!container.scene) return
+    const cur = scrollOffsets.get(o.id) ?? 0
+    const next = Math.max(0, Math.min(maxOffset, cur + (dy > 0 ? 1 : -1)))
+    if (next !== cur) {
+      scrollOffsets.set(o.id, next)
+      draw()
+    }
+  }
+}
+
+// ------------------------------------------------------------------ toggles + sliders (ui_kit2)
+
+export function slider(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  ui: PointerUi,
+  x: number,
+  y: number,
+  w: number,
+  value: number,
+  onChange: (v: number) => void,
+): void {
+  const track = kitSlice(scene, { key: 'ui_kit2:slider_track', l: 4, r: 4, t: 0, b: 0 }, `k2-slider-${w}`, w, 8)
+  root.add(scene.add.image(x, y + 3, track).setOrigin(0, 0))
+  const fillW = Math.round((w - 4) * value)
+  if (fillW > 0) root.add(scene.add.image(x + 2, y + 5, 'ui_kit2', 'slider_fill').setOrigin(0, 0).setDisplaySize(fillW, 4))
+  const knob = scene.add.image(x + Math.round((w - 9) * value), y, 'ui_kit2', 'slider_knob_normal').setOrigin(0, 0)
+  root.add(knob)
+  ui.add({
+    x: x - 4,
+    y: y - 4,
+    w: w + 8,
+    h: 22,
+    onDrag: (px) => {
+      const v = Math.round(Math.max(0, Math.min(1, (px - x) / w)) * 20) / 20
+      if (Math.abs(v - value) > 0.001) onChange(v)
+    },
+    setHover: (o) => knob.scene && knob.setFrame(o ? 'slider_knob_hover' : 'slider_knob_normal'),
+  })
+}
+
+export function toggle(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui: PointerUi, x: number, y: number, on: boolean, onChange: (v: boolean) => void): void {
+  root.add(scene.add.image(x, y, 'ui_kit2', on ? 'toggle_on' : 'toggle_off').setOrigin(0, 0))
+  ui.add({ x: x - 2, y: y - 3, w: 28, h: 18, onPress: () => onChange(!on) })
+}
+
+export function icon(key: string, frame: string): IconRef {
+  return { key, frame }
+}
+
+export const I = {
+  gold: icon('icons', 'icon_gold'),
+  crown: icon('icons', 'icon_crown'),
+  heart: icon('icons', 'icon_heart'),
+  shield: icon('icons', 'icon_shield'),
+  sword: icon('icons', 'icon_sword'),
+  crit: icon('icons', 'icon_crit'),
+  multitap: icon('icons', 'icon_multitap'),
+  autotap: icon('icons', 'icon_autotap'),
+  tower: icon('icons', 'icon_archer_tower'),
+  repair: icon('icons', 'icon_repair'),
+  moat: icon('icons', 'icon_moat'),
+  weather: icon('icons', 'icon_weather'),
+  terrain: icon('icons', 'icon_terrain'),
+  skull: icon('icons', 'icon_skull'),
+  flag: icon('icons', 'icon_wave_flag'),
+  accuracy: icon('statIcons', 'icon_stat_accuracy'),
+  wasted: icon('statIcons', 'icon_stat_wasted_tap'),
+  time: icon('statIcons', 'icon_stat_time'),
+  trophy: icon('statIcons', 'icon_stat_trophy'),
+  gear: icon('ui_kit3', 'icon_gear'),
+  door: icon('ui_kit3', 'icon_door'),
+  book: icon('ui_kit3', 'icon_book'),
+  chest: icon('ui_kit3', 'icon_chest'),
+  lock: icon('ui_kit3', 'icon_lock'),
+  mug: icon('ui_kit3', 'icon_mug'),
+  flask: icon('ui_kit3', 'icon_flask'),
+  gem: icon('ui_kit3', 'icon_gem'),
+  pause: icon('ui_kit3', 'icon_pause'),
+  scroll: icon('ui_kit3', 'icon_scroll'),
+  chart: icon('ui_kit3', 'icon_chart'),
+  speaker: icon('ui_kit3', 'icon_speaker'),
+  note: icon('ui_kit3', 'icon_note'),
+  window: icon('ui_kit3', 'icon_window'),
+  shake: icon('ui_kit3', 'icon_shake'),
+  motion: icon('ui_kit3', 'icon_motion'),
+  play: icon('ui_kit3', 'icon_play'),
+  tree: icon('ui_kit3', 'icon_tree'),
+  back: icon('ui_kit3', 'icon_back'),
+}

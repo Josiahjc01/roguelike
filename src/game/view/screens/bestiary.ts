@@ -1,0 +1,53 @@
+import { ENEMIES } from '../../data/enemies'
+import { session } from '../../session'
+import { atlases } from '../assets'
+import { Btn, C, card, divider, modal, txt } from '../kit3'
+import type { ScreenCtx } from './common'
+
+let selected = ENEMIES[0]?.id ?? ''
+
+/** Bestiary: 3x3 cards with idle art (or a locked silhouette), name, title and lifetime kills. */
+export function drawBestiary(ctx: ScreenCtx): void {
+  const { scene, root, ui } = ctx
+  const save = session.save?.data
+  const seen = new Set(save?.discovered ?? [])
+  const f = modal(scene, root, ui, { w: 500, h: 300, title: 'Bestiary', onClose: ctx.close })
+  root.add(txt(scene, f.right - 20, f.y + 14, `${ENEMIES.filter((e) => seen.has(e.id)).length}/${ENEMIES.length}`, 'bold').setOrigin(1, 0))
+  const cw = 156
+  const ch = 58
+  ENEMIES.forEach((enemy, i) => {
+    const x = f.left + (i % 3) * (cw + 4)
+    const y = f.top + Math.floor(i / 3) * (ch + 4)
+    const known = seen.has(enemy.id)
+    card(scene, root, x, y, cw, ch)
+    if (enemy.id === selected) {
+      const ring = scene.add.graphics()
+      ring.lineStyle(1, C.gold, 1).strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1)
+      root.add(ring)
+    }
+    const art = atlases(scene).get(enemy.artKey)
+    if (art) {
+      const sprite = scene.add.sprite(x + 26, y + ch - 6, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
+      const big = art.frameHeight > 40
+      if (big) sprite.setScale(0.75)
+      if (known) sprite.play(`${enemy.artKey}:idle`)
+      else sprite.setTintFill(0x6e5a48)
+      root.add(sprite)
+    }
+    root.add(txt(scene, x + 52, y + 6, known ? enemy.name : '???', 'bold', known ? C.woodDark : C.steelDark).setMaxWidth(cw - 56))
+    root.add(txt(scene, x + 52, y + 20, known ? enemy.title : 'Not yet seen', 'body', C.woodMid))
+    const kills = save?.killsByType[enemy.id] ?? 0
+    root.add(scene.add.image(x + 52, y + 34, 'icons', 'icon_skull').setOrigin(0, 0).setScale(0.75))
+    root.add(txt(scene, x + 66, y + 37, known ? `${kills} defeated` : '-', 'body', C.woodMid))
+    ui.add({ x, y, w: cw, h: ch, onPress: () => { selected = enemy.id; ctx.redraw() } })
+  })
+  const sel = ENEMIES.find((e) => e.id === selected)
+  const by = f.top + 3 * (ch + 4)
+  divider(scene, root, f.left, by, f.w - 24)
+  if (sel) {
+    const known = seen.has(sel.id)
+    const line = known ? `${sel.name}: ${sel.blurb}  HP ${sel.hp}  Speed ${sel.speed}  Gold ${sel.gold}` : `${'???'}: Defeat or meet one in battle to learn more. Appears from wave ${sel.unlockWave}.`
+    root.add(txt(scene, f.left, by + 5, line, 'body').setMaxWidth(f.w - 24))
+  }
+  new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 26, 140, 20, { label: 'Close', onPress: ctx.close })
+}

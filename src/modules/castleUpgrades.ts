@@ -1,26 +1,33 @@
-import { Big } from '../game/num/Big'
+import type { Big } from '../game/num/Big'
+import { CASTLE_UPGRADES, upgradeById, upgradeNodeCost } from '../game/data/upgrades'
 import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { session } from '../game/session'
 
-/** Run-only wall levels. Reset when a new run starts. Bought with gold. */
-export const CASTLE_MAX_LEVEL = 4
-export const CASTLE_HP_PER_LEVEL = 3
+/**
+ * Castle upgrades now come directly from castle_upgrades.json (Stone Walls, Shingle Armor, etc.).
+ * No separate third wall line is maintained.
+ */
+export const CASTLE_PRIMARY_ID = 'cas_stone_walls'
+export const CASTLE_MAX_LEVEL = upgradeById(CASTLE_PRIMARY_ID).maxLevel
+export const CASTLE_HP_PER_LEVEL = 20
 
 export function castleUpgradeCost(level: number): Big {
-  return Big.from(8).times(Big.from(1.6).pow(level)).round()
+  return upgradeNodeCost(upgradeById(CASTLE_PRIMARY_ID), level)
+}
+
+export function getCastleUpgrades() {
+  return CASTLE_UPGRADES
 }
 
 export function bindCastleUpgrades(bus: EventBus<GameEventMap>): void {
   bus.on('onRequestCastleUpgrade', () => {
     const sim = session.sim
     if (!sim || sim.phase !== 'intermission') return
-    if (sim.castleLevel >= CASTLE_MAX_LEVEL) return
-    const cost = castleUpgradeCost(sim.castleLevel)
-    if (!sim.spendGold(cost)) return
-    sim.castleLevel += 1
-    sim.recomputePublic()
-    bus.emit('onCastleLevel', { level: sim.castleLevel, cost })
-    bus.emit('onPurchase', { kind: 'upgrade', id: 'castle-wall', cost, level: sim.castleLevel, x: 320, y: 180 })
+    if (sim.buy(CASTLE_PRIMARY_ID)) {
+      const level = sim.level(CASTLE_PRIMARY_ID)
+      sim.castleLevel = level
+      bus.emit('onCastleLevel', { level, cost: castleUpgradeCost(Math.max(0, level - 1)) })
+    }
   })
 }

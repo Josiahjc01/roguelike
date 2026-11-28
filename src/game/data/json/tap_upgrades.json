@@ -1,0 +1,411 @@
+{
+  "$schema": "./schema.json",
+  "version": "1.0.0",
+  "title": "Tap Upgrades",
+  "description": "Bought with gold between waves. Reset on prestige.",
+  "nodes": [
+    {
+      "id": "tap_pointy_finger",
+      "name": "Pointy Finger",
+      "category": "tap",
+      "description": "+1 tap damage per level (base tap = 6). The bread and butter.",
+      "currency": "gold",
+      "base_cost": 15,
+      "cost_curve": {
+        "type": "piecewise",
+        "params": {
+          "segments": [
+            {
+              "from_level": 0,
+              "growth": 1.15
+            },
+            {
+              "from_level": 40,
+              "growth": 1.19
+            }
+          ]
+        }
+      },
+      "max_level": 120,
+      "effect": {
+        "stat": "tap_damage",
+        "op": "add",
+        "base": 1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 1
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "core",
+        "damage"
+      ]
+    },
+    {
+      "id": "tap_iron_thimble",
+      "name": "Iron Thimble",
+      "category": "tap",
+      "description": "+6% tap damage per level (multiplies Pointy Finger).",
+      "currency": "gold",
+      "base_cost": 90,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.22
+        }
+      },
+      "max_level": 50,
+      "effect": {
+        "stat": "tap_damage_mult",
+        "op": "mult",
+        "base": 0.06,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.06
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "tap_pointy_finger",
+          "level": 5
+        }
+      ],
+      "tags": [
+        "damage",
+        "multiplier"
+      ]
+    },
+    {
+      "id": "tap_lucky_clover",
+      "name": "Lucky Clover",
+      "category": "tap",
+      "description": "+1.5% crit chance per level (hard cap 40% total).",
+      "currency": "gold",
+      "base_cost": 60,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.32
+        }
+      },
+      "max_level": 15,
+      "effect": {
+        "stat": "crit_chance",
+        "op": "add",
+        "base": 0.015,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.015
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "crit"
+      ]
+    },
+    {
+      "id": "tap_gnome_hammer",
+      "name": "Gnome Hammer",
+      "category": "tap",
+      "description": "+0.2x crit multiplier per level (hard cap 5x total).",
+      "currency": "gold",
+      "base_cost": 90,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.32
+        }
+      },
+      "max_level": 15,
+      "effect": {
+        "stat": "crit_mult",
+        "op": "add",
+        "base": 0.2,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.2
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "tap_lucky_clover",
+          "level": 2
+        }
+      ],
+      "tags": [
+        "crit"
+      ]
+    },
+    {
+      "id": "tap_double_poke",
+      "name": "Double Poke",
+      "category": "tap",
+      "description": "+2% chance a tap hits twice (cap 35%).",
+      "currency": "gold",
+      "base_cost": 180,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.35
+        }
+      },
+      "max_level": 15,
+      "effect": {
+        "stat": "multi_tap_chance",
+        "op": "add",
+        "base": 0.02,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.02
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "tap_pointy_finger",
+          "level": 8
+        }
+      ],
+      "tags": [
+        "damage"
+      ]
+    },
+    {
+      "id": "tap_squire",
+      "name": "Squire Assistant",
+      "category": "tap",
+      "description": "A squire pokes for you: +0.1 auto-taps/sec. Auto-taps deal flat tap damage only (no multipliers, crits or crown bonuses). Auto-tap is hard-capped at 0.75/s (15% of the 5 tps reference tapper) by design: active tapping is the main power source.",
+      "currency": "gold",
+      "base_cost": 200,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.3
+        }
+      },
+      "max_level": 6,
+      "effect": {
+        "stat": "auto_tap_rate",
+        "op": "add",
+        "base": 0.1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.1
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "idle",
+        "damage",
+        "capped"
+      ]
+    },
+    {
+      "id": "tap_rhythm_drum",
+      "name": "Rhythm Drum",
+      "category": "tap",
+      "description": "OPTIONAL node (can be cut without breaking the economy): +4% max combo damage per level while you keep tapping (~60% uptime at 5 tps, rising to ~100% at the 20 tps cap). RUNAWAY RISK: it scales with tap speed, so it is capped at +40% and the sim checks it at 20 tps. The Game Feel combo counter is cosmetic and separate.",
+      "currency": "gold",
+      "base_cost": 120,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.3
+        }
+      },
+      "max_level": 10,
+      "effect": {
+        "stat": "combo_bonus_max",
+        "op": "add",
+        "base": 0.04,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.04
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "damage",
+        "active",
+        "optional",
+        "runaway_risk"
+      ]
+    },
+    {
+      "id": "tap_ricochet",
+      "name": "Ricochet Pebble",
+      "category": "tap",
+      "description": "+6% of tap damage splashes to the next goblin in line.",
+      "currency": "gold",
+      "base_cost": 250,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.35
+        }
+      },
+      "max_level": 10,
+      "effect": {
+        "stat": "splash_pct",
+        "op": "add",
+        "base": 0.06,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.06
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "tap_double_poke",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "damage",
+        "crowd"
+      ]
+    },
+    {
+      "id": "tap_shield_cracker",
+      "name": "Shield Cracker",
+      "category": "tap",
+      "description": "+5% armor pierce vs Shieldbearers, Ogres and the Troll (cap 50%).",
+      "currency": "gold",
+      "base_cost": 90,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.25
+        }
+      },
+      "max_level": 10,
+      "effect": {
+        "stat": "armor_pierce",
+        "op": "add",
+        "base": 0.05,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.05
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "tap_pointy_finger",
+          "level": 3
+        }
+      ],
+      "tags": [
+        "anti_armor"
+      ]
+    },
+    {
+      "id": "tap_giants_bane",
+      "name": "Giant's Bane",
+      "category": "tap",
+      "description": "+10% damage to elites and bosses per level.",
+      "currency": "gold",
+      "base_cost": 250,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.22
+        }
+      },
+      "max_level": 20,
+      "effect": {
+        "stat": "boss_damage_mult",
+        "op": "mult",
+        "base": 0.1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.1
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "tap_pointy_finger",
+          "level": 10
+        }
+      ],
+      "tags": [
+        "boss"
+      ]
+    },
+    {
+      "id": "tap_frenzy_bell",
+      "name": "Frenzy Bell",
+      "category": "tap",
+      "description": "Milestone: x1.25 tap damage per level (stacking x1.25, x1.56, x1.95).",
+      "currency": "gold",
+      "base_cost": 1500,
+      "cost_curve": {
+        "type": "piecewise",
+        "params": {
+          "segments": [
+            {
+              "from_level": 0,
+              "growth": 6.0
+            },
+            {
+              "from_level": 2,
+              "growth": 8.0
+            }
+          ]
+        }
+      },
+      "max_level": 3,
+      "effect": {
+        "stat": "tap_damage_mult",
+        "op": "mult",
+        "base": 0.25,
+        "per_level": {
+          "type": "exponential",
+          "params": {
+            "ratio": 1.25
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "tap_iron_thimble",
+          "level": 8
+        }
+      ],
+      "tags": [
+        "milestone",
+        "multiplier"
+      ]
+    }
+  ]
+}

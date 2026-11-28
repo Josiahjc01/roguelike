@@ -1,16 +1,30 @@
 import Phaser from 'phaser'
 import juice from '../data/juice.json'
-import type { MenuScreenId } from '../../modules/menuScreens'
-import { ENEMIES, enemyById } from '../data/enemies'
+import { enemyById } from '../data/enemies'
 import { CASTLE_X, CONTACT_X, GROUND_Y } from '../data/layout'
-import { UPGRADES } from '../data/upgrades'
+import { RELICS, relicById } from '../data/relics'
+import { upgradeById, upgradeRequirementsMet } from '../data/upgrades'
 import type { RunEndPayload } from '../events/types'
 import { session } from '../session'
 import type { EnemyInst, RunSim } from '../sim/sim'
+import { AUTO_TAP_CAP } from '../balance'
+import { desktopShell } from '../../modules/settings'
 import { atlases, type AtlasDef } from './assets'
-import { attachJuice } from './juice'
-import { drawModulePage } from './modulePages'
-import { inkText, nineSlice, PixButton, PointerUi } from './ui'
+import { attachJuice, type Juice } from './juice'
+import { C, I, nine, resetScroll, sqButton, txt } from './kit3'
+import { iconForEffects } from './labels'
+import { drawRelicChamber, drawRelicSplash } from './relicChamber'
+import { startNewRun } from './runLauncher'
+import type { ScreenCtx } from './screens/common'
+import { drawGameOver } from './screens/gameOver'
+import { drawLab } from './screens/lab'
+import { drawPause } from './screens/pause'
+import { drawRecap } from './screens/recap'
+import { drawConfirm, drawSettings } from './screens/settings'
+import { drawShop, type ShopTab } from './screens/shop'
+import { drawStats } from './screens/stats'
+import { drawTavern } from './screens/tavern'
+import { PointerUi } from './ui'
 
 type Actor = {
   sprite: Phaser.GameObjects.Sprite
@@ -20,39 +34,88 @@ type Actor = {
   dying: boolean
 }
 
+type Overlay = 'none' | 'pause' | 'settings' | 'stats' | 'retreat' | 'tavern' | 'lab' | 'chamber' | 'quit'
+
+/** Held-relic strip in the bottom wood bar. */
+const RELIC_BAR_X = 398
+const RELIC_BAR_Y = 333
+const RELIC_STEP = 26
+const RELIC_SLOTS = 7
+const TOP_H = 24
+const BOTTOM_Y = 330
+/** Quick-buy slots in the bottom bar (usable between waves; the sim refuses mid-wave buys). */
+const QUICK_BUY = ['tap_pointy_finger', 'tap_lucky_clover', 'cas_stone_walls', 'cas_archer_tower']
+const CASTLE_TIERS = [
+  'tier_01_palisade',
+  'tier_02_stone_base',
+  'tier_03_timber_keep',
+  'tier_04_banner_keep',
+  'tier_05_iron_keep',
+  'tier_06_twin_turret',
+  'tier_07_tiled_bastion',
+  'tier_08_grand_fortress',
+  'tier_09_gilded_fortress',
+  'tier_10_royal_citadel',
+]
+const HP_X = 236
+const HP_W = 168
+
+type Slot = { id: string; bg: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image; cost: Phaser.GameObjects.BitmapText; coin: Phaser.GameObjects.Image; state: string; down: boolean }
+
 export class GameScene extends Phaser.Scene {
   private world!: Phaser.GameObjects.Container
   private ui = new PointerUi()
   private actors = new Map<number, Actor>()
   private castle!: Phaser.GameObjects.Sprite
-  private squire!: Phaser.GameObjects.Sprite
   private clouds: Phaser.GameObjects.Image[] = []
   private bars!: Phaser.GameObjects.Graphics
   private boxes!: Phaser.GameObjects.Graphics
   private briar!: Phaser.GameObjects.Image
   private shopRoot!: Phaser.GameObjects.Container
-  private endRoot!: Phaser.GameObjects.Container
+  private hudRoot!: Phaser.GameObjects.Container
   private goldText!: Phaser.GameObjects.BitmapText
   private hpText!: Phaser.GameObjects.BitmapText
+  private hpFill!: Phaser.GameObjects.Image
+  private hpFillW = -1
   private killText!: Phaser.GameObjects.BitmapText
   private crownText!: Phaser.GameObjects.BitmapText
   private waveText!: Phaser.GameObjects.BitmapText
+  private gemText!: Phaser.GameObjects.BitmapText
+  private gemIcon!: Phaser.GameObjects.Image
   private hintText!: Phaser.GameObjects.BitmapText
   private qaText!: Phaser.GameObjects.BitmapText
-  private forfeit!: PixButton
-  private gear!: PixButton
-  private shopButtons: PixButton[] = []
+  private slots: Slot[] = []
   private shown = ''
-  private settings = false
-  private menu: MenuScreenId | null = null
-  private confirm = false
+  private overlay: Overlay = 'none'
+  private resetConfirm = false
   private autoAcc = 0
   private castleFlash = 0
-  private squireSwing = 0
   private off: Array<() => void> = []
+  private juiceRig: Juice | null = null
+  private relicBar!: Phaser.GameObjects.Container
+  private shopTab: ShopTab = 'tap'
+  private splashQueue: string[] = []
+  private redrawTick = 0
+  private bestAtStart = 0
+  private pendingScreen: string | null = null
+  /** Finishers for relics mid-flight to the bar (so a wave end collects them synchronously). */
+  private worldRelicsInFlight: Array<() => void> = []
 
   constructor() {
     super('game')
+  }
+
+  init(data?: { screen?: string }): void {
+    this.pendingScreen = data?.screen ?? null
+    this.overlay = 'none'
+    this.shown = ''
+    this.splashQueue = []
+    this.slots = []
+    this.actors = new Map()
+    this.worldRelics = []
+    this.worldRelicsInFlight = []
+    this.hpFillW = -1
+    this.resetConfirm = false
   }
 
   create(): void {
@@ -60,45 +123,56 @@ export class GameScene extends Phaser.Scene {
       this.scene.start('meta')
       return
     }
+    this.bestAtStart = session.save?.data.bestWave ?? 0
     this.cameras.main.setRoundPixels(true)
     this.world = this.add.container(0, 0)
     this.world.add(this.add.image(0, 0, 'field').setOrigin(0, 0))
     this.clouds = [70, 240, 430].map((x, index) => {
-      const cloud = this.add.image(x, 28 + index * 10, 'cloud').setOrigin(0, 0)
+      const cloud = this.add.image(x, 30 + index * 10, 'cloud').setOrigin(0, 0)
       this.world.add(cloud)
       return cloud
     })
-    const arts = atlases(this)
-    const castleArt = arts.get('castle')!
-    this.castle = this.add.sprite(CASTLE_X, GROUND_Y, 'castle', 0).setOrigin(castleArt.pivot.x, castleArt.pivot.y)
-    this.castle.play('castle:idle')
+    this.castle = this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', 'tier_01_palisade_pristine').setOrigin(0.5, 1)
     this.world.add(this.castle)
-    const squireArt = arts.get('squire')!
-    this.squire = this.add.sprite(CASTLE_X + 36, GROUND_Y, 'squire', 0).setOrigin(squireArt.pivot.x, squireArt.pivot.y)
-    this.squire.play('squire:idle')
-    this.world.add(this.squire)
     this.briar = this.add.image(CONTACT_X + 36, GROUND_Y, 'briar').setOrigin(0.5, 1)
     this.world.add(this.briar)
     this.bars = this.add.graphics()
     this.boxes = this.add.graphics()
     this.world.add(this.bars)
     this.world.add(this.boxes)
-    const juiceRig = attachJuice(this, this.world, this.actors, () => session.sim, () => this.castle)
-    this.off.push(() => juiceRig.destroy())
+    this.hudRoot = this.add.container(0, 0).setDepth(850)
     this.buildHud()
+    this.juiceRig = attachJuice(
+      this,
+      this.world,
+      this.actors,
+      () => session.sim,
+      () => this.castle,
+      () => this.goldText,
+    )
+    this.off.push(() => this.juiceRig?.destroy())
+    this.relicBar = this.add.container(RELIC_BAR_X, RELIC_BAR_Y).setDepth(852)
+    this.refreshRelicBar()
     this.shopRoot = this.add.container(0, 0).setDepth(900)
-    this.endRoot = this.add.container(0, 0).setDepth(950)
     session.pointer = (pointer, phase) => {
       if (phase === 'down') this.onDown(pointer)
       if (phase === 'move') this.ui.move(pointer.id, pointer.x, pointer.y)
       if (phase === 'up') this.ui.up(pointer.id)
     }
+    session.openScreen = (id) => this.openScreen(id)
     this.off.push(
-      session.bus.on('onHit', (event) => {
-        if (event.source === 'tap') this.squireSwing = 180
-      }),
       session.bus.on('onCastleDamaged', () => {
         this.castleFlash = juice.flash.durationMs
+      }),
+      session.bus.on('onWaveEnd', () => {
+        if (session.sim) session.save?.saveActiveRun(session.sim.exportRunState())
+      }),
+      session.bus.on('onRelicDropped', (event) => {
+        this.spawnWorldRelic(event.relicId, event.x, event.y)
+      }),
+      session.bus.on('onRelicPickedUp', (event) => {
+        session.save?.discoverRelic(event.relicId)
+        this.refreshRelicBar()
       }),
       session.bus.on('onRunEnd', (event) => {
         session.save?.commitRun(event)
@@ -106,270 +180,525 @@ export class GameScene extends Phaser.Scene {
     )
     const onKey = (event: KeyboardEvent) => {
       if (session.devOpen) return
-      if (event.key === ' ' || event.key === 'Enter') {
+      const sim = session.sim
+      if (!sim) return
+      if (event.key === 'Escape') {
+        if (event.defaultPrevented) return
         event.preventDefault()
-        if (session.sim?.phase === 'recap') session.sim.openShop()
-        else if (session.sim?.phase === 'intermission') session.sim.beginNextWave()
+        if (sim.phase === 'ended') return
+        if (this.overlay === 'none') this.setOverlay('pause')
+        else if (this.overlay === 'settings' || this.overlay === 'stats' || this.overlay === 'retreat' || this.overlay === 'quit')
+          this.setOverlay(sim.phase === 'combat' ? 'pause' : 'none')
+        else this.setOverlay('none')
+        return
+      }
+      if ((event.key === ' ' || event.key === 'Enter') && this.overlay === 'none') {
+        event.preventDefault()
+        if (sim.phase === 'recap' && this.splashQueue.length === 0) this.continueFromRecap()
+        else if (sim.phase === 'intermission') sim.beginNextWave()
       }
     }
     window.addEventListener('keydown', onKey)
     this.events.once('shutdown', () => {
       window.removeEventListener('keydown', onKey)
       for (const unsub of this.off) unsub()
+      this.off = []
       if (session.pointer) session.pointer = null
+      session.openScreen = null
+      session.wheel = null
+      if (session.sim) session.sim.paused = false
     })
+    if (this.pendingScreen) {
+      const id = this.pendingScreen
+      this.pendingScreen = null
+      this.openScreen(id)
+    }
   }
 
   update(_time: number, delta: number): void {
     const sim = session.sim
     if (!sim) return
-    if (session.autoTapRate > 0 && sim.phase === 'combat' && !sim.paused && !session.devOpen) {
+    const effectiveAuto = Math.min(AUTO_TAP_CAP, Math.max(session.autoTapRate, sim.stats.autoTapRate))
+    if (effectiveAuto > 0 && sim.phase === 'combat' && !sim.paused && !session.devOpen) {
       this.autoAcc += delta
-      const step = 1000 / session.autoTapRate
+      const step = 1000 / effectiveAuto
       while (this.autoAcc >= step) {
         this.autoAcc -= step
-        sim.tapFront()
+        sim.autoTapFront()
       }
     }
     sim.update(delta)
+    this.juiceRig?.update(delta)
     this.syncActors(delta)
     this.syncCastle(delta)
-    this.driftClouds(delta)
-    const signature = `${sim.phase}:${this.settings}:${this.confirm}:${this.menu}:${sim.wave}:${sim.castleLevel}:${sim.tavernDebt.toJSON()}`
+    if (!sim.paused) this.driftClouds(delta)
+    const money = sim.phase === 'intermission' ? `${sim.gold.toJSON()}:${sim.gems}:${sim.tavernDebt.toJSON()}:${session.save?.data.crowns.toJSON()}` : ''
+    const signature = `${sim.phase}:${this.overlay}:${this.resetConfirm}:${this.shopTab}:${this.splashQueue.length}:${sim.wave}:${this.redrawTick}:${money}`
     if (signature !== this.shown) {
       this.shown = signature
       this.layout(sim)
     }
     this.refreshHud(sim)
-    if (sim.phase === 'intermission') this.refreshShop(sim)
   }
+
+  // ------------------------------------------------------------------ HUD
 
   private buildHud(): void {
-    const bar = nineSlice(this, 'wood', 'hud-bar', 640, 26, 8)
-    this.add.image(0, 0, bar).setOrigin(0, 0).setDepth(850)
-    this.add.image(6, 5, 'icon_gold').setDepth(851)
-    this.add.image(110, 5, 'icon_heart').setDepth(851)
-    this.add.image(230, 5, 'icon_skull').setDepth(851)
-    this.add.image(330, 5, 'icon_crown').setDepth(851)
-    const light = 0xfff6dc
-    this.goldText = inkText(this, 24, 8, '0', 8, light).setDepth(851)
-    this.hpText = inkText(this, 128, 8, '0', 8, light).setDepth(851)
-    this.killText = inkText(this, 248, 8, '0', 8, light).setDepth(851)
-    this.crownText = inkText(this, 348, 8, '0', 8, light).setDepth(851)
-    this.waveText = inkText(this, 430, 8, 'Wave 1', 8, light).setDepth(851)
-    this.hintText = inkText(this, 200, 40, '', 8, light).setDepth(851)
-    this.qaText = inkText(this, 8, 332, '', 8, 0xffd35a).setDepth(851)
-    this.forfeit = new PixButton(this, 600, 36, 32, 22, 'Go')
-    this.gear = new PixButton(this, 600, 64, 32, 22, 'Set')
-    this.forfeit.image.setDepth(851)
-    this.forfeit.label.setDepth(852)
-    this.gear.image.setDepth(851)
-    this.gear.label.setDepth(852)
+    const h = this.hudRoot
+    // Wood frame around the playfield, then the top + bottom bars over it.
+    h.add(this.add.image(0, TOP_H - 4, nine(this, 'wood_frame', 640, BOTTOM_Y - TOP_H + 8)).setOrigin(0, 0))
+    h.add(this.add.image(0, 0, nine(this, 'wood_bar', 640, TOP_H)).setOrigin(0, 0))
+    h.add(this.add.image(0, BOTTOM_Y, nine(this, 'wood_bar', 640, 360 - BOTTOM_Y)).setOrigin(0, 0))
+    const icon = (x: number, ref: { key: string; frame: string }) => h.add(this.add.image(x, 4, ref.key, ref.frame).setOrigin(0, 0))
+    icon(8, I.gold)
+    this.goldText = txt(this, 27, 7, '0', 'light')
+    icon(92, I.crown)
+    this.crownText = txt(this, 111, 7, '0', 'light')
+    this.gemIcon = this.add.image(160, 4, 'ui_kit3', 'icon_gem').setOrigin(0, 0)
+    this.gemText = txt(this, 178, 7, '0', 'light')
+    icon(HP_X - 20, I.heart)
+    h.add(this.add.image(HP_X, 6, nine(this, 'bar_track', HP_W, 12)).setOrigin(0, 0))
+    this.hpFill = this.add.image(HP_X + 2, 8, nine(this, 'bar_fill_red', HP_W - 4, 8)).setOrigin(0, 0)
+    this.hpText = txt(this, HP_X + HP_W / 2, 7, '0', 'light').setOrigin(0.5, 0)
+    icon(424, I.flag)
+    this.waveText = txt(this, 443, 7, 'Wave 1', 'light')
+    icon(524, I.skull)
+    this.killText = txt(this, 543, 7, '0', 'light')
+    h.add([this.goldText, this.crownText, this.gemIcon, this.gemText, this.hpFill, this.hpText, this.waveText, this.killText])
+    this.hintText = txt(this, 320, 40, '', 'light').setOrigin(0.5, 0)
+    this.qaText = txt(this, 12, 312, '', 'light', C.gold)
+    h.add([this.hintText, this.qaText])
+    // Quick-buy slots
+    QUICK_BUY.forEach((id, i) => {
+      const x = 8 + i * 92
+      const y = BOTTOM_Y + 3
+      const def = upgradeById(id)
+      const bg = this.add.image(x, y, nine(this, 'slot_normal', 88, 24)).setOrigin(0, 0)
+      const ic = iconForEffects(def.effects)
+      const iconImg = this.add.image(x + 5, y + 4, ic.key, ic.frame).setOrigin(0, 0)
+      const coin = this.add.image(x + 25, y + 4, 'icons', 'icon_gold').setOrigin(0, 0).setScale(0.75)
+      const cost = txt(this, x + 39, y + 6, '', 'light')
+      h.add([bg, iconImg, coin, cost])
+      this.slots.push({ id, bg, icon: iconImg, cost, coin, state: '', down: false })
+    })
+    h.add(this.add.image(RELIC_BAR_X - 6, BOTTOM_Y + 6, 'ui_kit3', 'icon_chest').setOrigin(1, 0).setAlpha(0.9))
   }
 
-  private layout(sim: RunSim): void {
-    this.ui.clear()
-    this.shopRoot.removeAll(true)
-    this.endRoot.removeAll(true)
-    this.shopButtons = []
-    sim.paused = this.settings && sim.phase !== 'ended'
-    if (sim.phase !== 'ended') {
-      this.ui.add(this.forfeit.control(() => {
-        this.confirm = !this.confirm
-        this.shown = ''
-      }))
-      this.ui.add(this.gear.control(() => {
-        this.settings = !this.settings
-        this.shown = ''
-      }))
-    }
-    if (this.confirm && sim.phase !== 'ended') this.buildConfirm(sim)
-    if (this.settings && sim.phase !== 'ended') this.buildSettings()
-    if (sim.phase === 'recap') this.buildRecap(sim)
-    if (this.menu && sim.phase === 'intermission') {
-      drawModulePage(this, this.shopRoot, this.ui, this.menu, () => {
-        this.menu = null
-        this.shown = ''
-      }, sim, () => {
-        this.shown = ''
+  /** HUD controls (pause + quick-buy) go first so modals stack above them. */
+  private addHudControls(sim: RunSim): void {
+    if (sim.phase === 'ended') return
+    const pause = this.add.container(0, 0)
+    this.shopRoot.add(pause)
+    sqButton(this, pause, this.ui, 600, 3, 18, I.pause, () => this.setOverlay(this.overlay === 'pause' ? 'none' : 'pause'))
+    this.slots.forEach((slot, i) => {
+      const x = 8 + i * 92
+      this.ui.add({
+        x,
+        y: BOTTOM_Y + 3,
+        w: 88,
+        h: 24,
+        onPress: () => this.quickBuy(slot),
+        setDown: (d) => {
+          slot.down = d
+          slot.state = ''
+        },
       })
+    })
+    // Relic strip opens the chamber between waves.
+    this.ui.add({
+      x: RELIC_BAR_X - 24,
+      y: BOTTOM_Y + 3,
+      w: 24 + RELIC_SLOTS * RELIC_STEP,
+      h: 24,
+      onPress: () => {
+        if (sim.phase === 'intermission' && this.overlay === 'none') this.setOverlay('chamber')
+      },
+    })
+  }
+
+  private quickBuy(slot: Slot): void {
+    const sim = session.sim
+    if (!sim) return
+    const x = 8 + this.slots.indexOf(slot) * 92 + 44
+    if (sim.phase !== 'intermission') {
+      session.bus.emit('onPurchaseDenied', { id: slot.id, x, y: BOTTOM_Y })
+      this.flashHint('Spend gold between waves')
       return
     }
-    if (sim.phase === 'intermission') this.buildShop(sim)
-    if (sim.phase === 'ended' && sim.result) this.buildEnd(sim.result)
+    if (sim.buy(slot.id, x, BOTTOM_Y)) this.redrawTick += 1
   }
 
-  private buildConfirm(sim: RunSim): void {
-    const panel = this.add.image(180, 120, nineSlice(this, 'parchment', 'confirm', 280, 90, 8)).setOrigin(0, 0)
-    const copy = inkText(this, 200, 136, 'Really retreat?')
-    const stay = new PixButton(this, 200, 164, 100, 28, 'Stay')
-    const go = new PixButton(this, 320, 164, 110, 28, 'Retreat')
-    this.endRoot.add([panel, copy, stay.image, stay.label, go.image, go.label])
-    this.ui.add(stay.control(() => {
-      this.confirm = false
-      this.shown = ''
-    }))
-    this.ui.add(go.control(() => sim.forfeit()))
+  private hintTimer: Phaser.Time.TimerEvent | null = null
+  private flashHint(text: string): void {
+    this.hintOverride = text
+    this.hintTimer?.remove()
+    this.hintTimer = this.time.delayedCall(1400, () => (this.hintOverride = ''))
   }
-
-  private buildSettings(): void {
-    const save = session.save
-    if (!save) return
-    const panel = this.add.image(160, 80, nineSlice(this, 'parchment', 'settings', 320, 150, 8)).setOrigin(0, 0)
-    const label = inkText(this, 180, 96, `Rattle ${Math.round(save.data.screenshakeIntensity * 100)}%`)
-    const track = this.add.rectangle(180, 116, 180, 8, 0xc9a878).setOrigin(0, 0)
-    const knob = this.add.rectangle(180 + save.data.screenshakeIntensity * 168, 112, 10, 14, 0x3a2418).setOrigin(0, 0)
-    const sound = inkText(this, 180, 136, `Sound ${Math.round(save.data.sfx * 100)}%`)
-    const soundTrack = this.add.rectangle(180, 156, 180, 8, 0xc9a878).setOrigin(0, 0)
-    const soundKnob = this.add.rectangle(180 + save.data.sfx * 168, 152, 10, 14, 0x3a2418).setOrigin(0, 0)
-    const close = new PixButton(this, 180, 176, 90, 24, 'Close')
-    this.endRoot.add([panel, label, track, knob, sound, soundTrack, soundKnob, close.image, close.label])
-    this.ui.add({
-      x: 180,
-      y: 106,
-      w: 180,
-      h: 22,
-      onDrag: (x) => {
-        save.setShake(Math.round(Math.max(0, Math.min(1, (x - 180) / 180)) * 20) / 20)
-        this.shown = ''
-      },
-    })
-    this.ui.add({
-      x: 180,
-      y: 146,
-      w: 180,
-      h: 22,
-      onDrag: (x) => {
-        save.setSfx(Math.round(Math.max(0, Math.min(1, (x - 180) / 180)) * 20) / 20)
-        this.shown = ''
-      },
-    })
-    this.ui.add(close.control(() => {
-      this.settings = false
-      this.shown = ''
-    }))
-  }
-
-  private buildRecap(sim: RunSim): void {
-    const stat = sim.waveStats[sim.waveStats.length - 1]
-    const panel = this.add.image(90, 36, nineSlice(this, 'parchment', 'recap', 460, 280, 8)).setOrigin(0, 0)
-    const title = inkText(this, 320, 48, `Wave ${sim.wave} done`, 16).setOrigin(0.5, 0)
-    const accuracy = stat && stat.taps > 0 ? Math.round((stat.hits / stat.taps) * 100) : 100
-    const wasted = stat ? stat.taps - stat.hits : 0
-    const lines = inkText(
-      this,
-      112,
-      76,
-      `Tap accuracy ${accuracy}%\nWasted taps ${wasted}\nGold gained ${stat?.goldEarned.format() ?? '0'}`,
-    )
-    this.shopRoot.add([panel, title, lines])
-    const defeated = ENEMIES.filter((enemy) => (stat?.killsByType[enemy.id] ?? 0) > 0)
-    defeated.forEach((enemy, index) => {
-      const x = 120 + (index % 5) * 80
-      const y = 150 + Math.floor(index / 5) * 52
-      const art = atlases(this).get(enemy.artKey)
-      const sprite = this.add.sprite(x, y + 28, enemy.artKey, 0).setOrigin(art?.pivot.x ?? 0.5, art?.pivot.y ?? 1)
-      if (this.anims.exists(`${enemy.artKey}:idle`)) sprite.play(`${enemy.artKey}:idle`)
-      const count = inkText(this, x + 16, y + 8, `x${stat?.killsByType[enemy.id] ?? 0}`)
-      this.shopRoot.add([sprite, count])
-    })
-    if (defeated.length === 0) {
-      this.shopRoot.add(inkText(this, 112, 160, 'Nothing defeated.'))
-    }
-    const next = new PixButton(this, 112, 250, 160, 28, 'Continue')
-    this.shopRoot.add([next.image, next.label])
-    this.ui.add(next.control(() => sim.openShop()))
-  }
-
-  private buildShop(sim: RunSim): void {
-    const panel = this.add.image(80, 40, nineSlice(this, 'parchment', 'shop', 460, 270, 8)).setOrigin(0, 0)
-    const header = inkText(this, 96, 48, `Between waves. Gold ${sim.gold.format()}`)
-    const help = inkText(this, 96, 60, 'Tap harder. The gate only buys time.')
-    this.shopRoot.add([panel, header, help])
-    UPGRADES.forEach((upgrade, index) => {
-      const col = index % 2
-      const row = Math.floor(index / 2)
-      const x = 96 + col * 220
-      const y = 78 + row * 36
-      const button = new PixButton(this, x, y, 208, 32, upgrade.name)
-      this.shopButtons.push(button)
-      this.shopRoot.add([button.image, button.label])
-      this.ui.add(button.control(() => {
-        const cost = sim.cost(upgrade.id)
-        const bought = cost ? sim.buy(upgrade.id) : false
-        if (bought && cost) {
-          session.bus.emit('onPurchase', {
-            kind: 'upgrade',
-            id: upgrade.id,
-            cost,
-            level: sim.level(upgrade.id),
-            x: x + 100,
-            y: y + 16,
-          })
-        }
-        this.refreshShop(sim)
-      }))
-    })
-    const tavern = new PixButton(this, 310, 268, 70, 28, 'Tavern')
-    const lab = new PixButton(this, 384, 268, 54, 28, 'Lab')
-    const walls = new PixButton(this, 442, 268, 70, 28, 'Walls')
-    this.shopRoot.add([tavern.image, tavern.label, lab.image, lab.label, walls.image, walls.label])
-    this.ui.add(tavern.control(() => { this.menu = 'tavern'; this.shown = '' }))
-    this.ui.add(lab.control(() => { this.menu = 'researchLab'; this.shown = '' }))
-    this.ui.add(walls.control(() => { this.menu = 'castle'; this.shown = '' }))
-    const next = new PixButton(this, 96, 268, 200, 28, `Start wave ${sim.wave + 1}`)
-    this.shopRoot.add([next.image, next.label])
-    this.ui.add(next.control(() => sim.beginNextWave()))
-    this.refreshShop(sim)
-  }
-
-  private buildEnd(result: RunEndPayload): void {
-    const panel = this.add.image(140, 70, nineSlice(this, 'parchment', 'end', 360, 180, 8)).setOrigin(0, 0)
-    const title = inkText(this, 320, 88, result.reason === 'death' ? 'The gate fell.' : 'You leg it.', 16).setOrigin(0.5, 0)
-    const body = inkText(this, 160, 120, `Cleared ${result.cleared}   Died on ${result.wave}\nKills ${result.kills}`)
-    const crowns = inkText(this, 320, 160, `${result.crowns.format()} crowns`, 16).setOrigin(0.5, 0)
-    const back = new PixButton(this, 220, 200, 200, 28, 'Back to the keep')
-    this.endRoot.add([panel, title, body, crowns, back.image, back.label])
-    this.ui.add(back.control(() => {
-      session.sim = null
-      this.scene.start('meta')
-    }))
-  }
+  private hintOverride = ''
 
   private refreshHud(sim: RunSim): void {
     this.goldText.setText(sim.gold.format())
-    this.hpText.setText(`${sim.castleHp.format()}/${sim.stats.maxHp.format()}`)
-    this.killText.setText(String(sim.kills))
     this.crownText.setText(session.save?.data.crowns.format() ?? '0')
-    const waveLabel =
-      sim.phase === 'recap' ? `Wave ${sim.wave} recap` : sim.phase === 'intermission' ? `Wave ${sim.wave} shop` : `Wave ${sim.wave}`
-    this.waveText.setText(waveLabel)
-    this.hintText.setText(sim.wave === 1 && sim.phase === 'combat' && sim.kills < 3 ? 'Tap the goblins.' : '')
+    const gems = sim.gems ?? 0
+    this.gemIcon.setVisible(gems > 0)
+    this.gemText.setVisible(gems > 0).setText(String(gems))
+    const max = sim.stats.maxHp.max(1)
+    const ratio = Math.max(0, Math.min(1, sim.castleHp.div(max).toNumber()))
+    const fw = Math.round((HP_W - 4) * ratio)
+    if (fw !== this.hpFillW) {
+      this.hpFillW = fw
+      this.hpFill.setVisible(fw >= 3)
+      if (fw >= 3) this.hpFill.setTexture(nine(this, 'bar_fill_red', fw, 8))
+    }
+    this.hpText.setText(`${sim.castleHp.format()}/${max.format()}`)
+    this.waveText.setText(`Wave ${sim.wave}`)
+    this.killText.setText(String(sim.kills))
+    const hint = this.hintOverride || (sim.wave === 1 && sim.phase === 'combat' && sim.kills < 3 && this.overlay === 'none' ? 'Tap the goblins!' : '')
+    this.hintText.setText(hint)
     const notes = []
     if (session.autoTapRate > 0) notes.push(`QA auto ${session.autoTapRate}/s`)
     if (sim.timeScale !== 1) notes.push(`QA ${sim.timeScale}x`)
     if (sim.godMode) notes.push('QA god')
     this.qaText.setText(notes.join('  '))
     this.briar.setVisible(sim.stats.zoneSlow > 0 || (session.save?.rank('longGrass') ?? 0) > 0)
+    const open = sim.phase === 'intermission'
+    for (const slot of this.slots) {
+      const def = upgradeById(slot.id)
+      const level = sim.level(slot.id)
+      const cost = sim.cost(slot.id)
+      const maxed = level >= def.maxLevel || !cost
+      const locked = !upgradeRequirementsMet(def, Object.fromEntries(def.prereqs.map((r) => [r.id, sim.level(r.id)])))
+      const can = open && !maxed && !locked && Boolean(cost && sim.gold.gte(cost))
+      const label = maxed ? 'MAX' : cost!.format()
+      const state = `${slot.down}:${can}:${open}:${label}`
+      if (state === slot.state) continue
+      slot.state = state
+      slot.bg.setTexture(nine(this, slot.down ? 'slot_press' : can ? 'slot_ready' : 'slot_normal', 88, 24))
+      slot.cost.setText(label).setTint(can ? C.gold : 0xffffff)
+      const a = open ? (can || maxed ? 1 : 0.7) : 0.55
+      slot.icon.setAlpha(a)
+      slot.coin.setAlpha(a).setVisible(!maxed)
+      slot.cost.setAlpha(a)
+    }
   }
 
-  private refreshShop(sim: RunSim): void {
-    UPGRADES.forEach((upgrade, index) => {
-      const button = this.shopButtons[index]
-      if (!button) return
-      const level = sim.level(upgrade.id)
-      const cost = sim.cost(upgrade.id)
-      const price = cost ? cost.format() : 'MAX'
-      button.setText(`${upgrade.name} ${level} ${price}`)
-      button.label.setTint(!cost || sim.gold.gte(cost) ? 0x3a2418 : 0x8a6848)
+  private refreshRelicBar(): void {
+    if (!this.relicBar) return
+    this.relicBar.removeAll(true)
+    const held = session.sim?.relics ?? []
+    for (let i = 0; i < RELIC_SLOTS; i++) {
+      const h = held[i]
+      const x = i * RELIC_STEP
+      this.relicBar.add(this.add.image(x, 0, 'relic_frames', h ? 'hud_slot' : 'hud_slot_empty').setOrigin(0, 0))
+      if (!h) continue
+      const def = relicById(h.id)
+      if (!def) continue
+      this.relicBar.add(this.add.image(x + 12, 12, 'relics', def.iconKey).setOrigin(0.5, 0.5))
+      if (h.stacks > 1) this.relicBar.add(txt(this, x + 16, 12, `${h.stacks}`, 'light'))
+    }
+    if (held.length > RELIC_SLOTS) this.relicBar.add(txt(this, RELIC_SLOTS * RELIC_STEP + 2, 6, `+${held.length - RELIC_SLOTS}`, 'light'))
+  }
+
+  private syncCastle(delta: number): void {
+    const sim = session.sim
+    if (!sim) return
+    const ratio = sim.castleHp.div(sim.stats.maxHp.max(1)).toNumber()
+    const state = ratio <= 0 ? 'rubble' : ratio < 0.4 ? 'damaged' : ratio < 0.75 ? 'cracked' : 'pristine'
+    const tier = CASTLE_TIERS[Math.max(0, Math.min(CASTLE_TIERS.length - 1, sim.castleTier()))]
+    const frame = `${tier}_${state}`
+    if (this.castleFlash > 0) {
+      this.castleFlash -= delta
+      this.castle.setTintFill(0xfff6dc)
+    } else {
+      this.castle.clearTint()
+      if (this.castle.frame.name !== frame) this.castle.setFrame(frame)
+    }
+  }
+
+  // ------------------------------------------------------------------ overlays
+
+  private setOverlay(next: Overlay): void {
+    if (next !== 'settings') this.resetConfirm = false
+    if (next !== this.overlay) resetScroll()
+    this.overlay = next
+    this.shown = ''
+  }
+
+  private continueFromRecap(): void {
+    const sim = session.sim
+    if (!sim || sim.phase !== 'recap') return
+    sim.openShop()
+    session.save?.saveActiveRun(sim.exportRunState())
+  }
+
+  private ctx(sim: RunSim): ScreenCtx {
+    return {
+      scene: this,
+      root: this.shopRoot,
+      ui: this.ui,
+      sim,
+      redraw: () => {
+        this.redrawTick += 1
+      },
+      close: () => this.setOverlay(sim.phase === 'combat' && this.overlay !== 'pause' && this.overlay !== 'none' ? 'pause' : 'none'),
+    }
+  }
+
+  private layout(sim: RunSim): void {
+    this.ui.clear()
+    session.wheel = null
+    this.shopRoot.removeAll(true)
+    this.refreshRelicBar()
+    if (sim.phase === 'ended') this.overlay = 'none'
+    // Mid-wave only the pause family of overlays applies.
+    if (sim.phase !== 'intermission' && (this.overlay === 'tavern' || this.overlay === 'lab' || this.overlay === 'chamber')) this.overlay = 'none'
+    sim.paused = sim.phase === 'combat' && this.overlay !== 'none'
+    // With no overlay the HUD (pause, quick-buy, relic strip) stays live above the shop/recap modal.
+    const hudOnTop = this.overlay === 'none'
+    if (!hudOnTop) this.addHudControls(sim)
+    const ctx = this.ctx(sim)
+    try {
+      this.drawScreens(ctx, sim)
+    } finally {
+      if (hudOnTop) this.addHudControls(sim)
+    }
+  }
+
+  private drawScreens(ctx: ScreenCtx, sim: RunSim): void {
+    if (sim.phase === 'ended' && sim.result) {
+      this.splashQueue = []
+      this.drawEnd(ctx, sim.result)
+      return
+    }
+    if (sim.phase === 'recap' && this.overlay === 'none') {
+      this.flushWorldRelics()
+      this.splashQueue.push(...sim.consumePendingRelicSplashes())
+      const next = this.splashQueue[0]
+      const def = next ? relicById(next) : undefined
+      if (def) {
+        const stacks = sim.relics.find((r) => r.id === def.id)?.stacks ?? 1
+        drawRelicSplash(this, this.shopRoot, this.ui, def, stacks, () => {
+          this.splashQueue.shift()
+          this.shown = ''
+        })
+        return
+      }
+      this.splashQueue = []
+      drawRecap(ctx, () => this.continueFromRecap())
+      return
+    }
+    if (sim.phase === 'intermission') {
+      if (this.overlay === 'chamber') {
+        drawRelicChamber(this, this.shopRoot, this.ui, {
+          mode: 'run',
+          held: sim.relics,
+          discovered: session.save?.data.discoveredRelics ?? [],
+          sim,
+          onClose: () => this.setOverlay('none'),
+        })
+        return
+      }
+      if (this.overlay === 'tavern') return drawTavern(ctx)
+      if (this.overlay === 'lab') return drawLab(ctx)
+      if (this.overlay === 'none' || this.overlay === 'pause' || this.overlay === 'settings' || this.overlay === 'stats' || this.overlay === 'retreat' || this.overlay === 'quit') {
+        drawShop(ctx, {
+          tab: this.shopTab,
+          setTab: (t) => {
+            this.shopTab = t
+            resetScroll()
+            this.shown = ''
+          },
+          openTavern: () => this.setOverlay('tavern'),
+          openLab: () => this.setOverlay('lab'),
+          openRelics: () => this.setOverlay('chamber'),
+        })
+      }
+    }
+    this.drawPauseFamily(ctx, sim)
+  }
+
+  private drawPauseFamily(ctx: ScreenCtx, sim: RunSim): void {
+    const back = () => this.setOverlay(sim.phase === 'combat' ? 'pause' : 'none')
+    switch (this.overlay) {
+      case 'pause':
+        drawPause(
+          { ...ctx, close: () => this.setOverlay('none') },
+          {
+            onResume: () => this.setOverlay('none'),
+            onSettings: () => this.setOverlay('settings'),
+            onStats: () => this.setOverlay('stats'),
+            onRetreat: () => this.setOverlay('retreat'),
+            onQuit: () => this.setOverlay('quit'),
+          },
+        )
+        break
+      case 'settings':
+        drawSettings(
+          { ...ctx, close: back },
+          {
+            confirming: this.resetConfirm,
+            setConfirming: (v) => {
+              this.resetConfirm = v
+              this.shown = ''
+            },
+            onReset: () => {
+              const save = session.save
+              session.sim = null
+              void save?.wipe().then(() => this.scene.start('meta'))
+            },
+          },
+        )
+        break
+      case 'stats':
+        drawStats({ ...ctx, close: back })
+        break
+      case 'retreat':
+        drawConfirm(
+          { ...ctx, close: back },
+          {
+            title: 'Retreat?',
+            body: 'End this run now and bank the crowns you have earned so far.',
+            yes: 'Retreat',
+            no: 'Stay',
+            onYes: () => {
+              this.overlay = 'none'
+              sim.forfeit()
+            },
+            onNo: back,
+          },
+        )
+        break
+      case 'quit':
+        drawConfirm(
+          { ...ctx, close: back },
+          {
+            title: desktopShell() ? 'Save & quit?' : 'Save & exit?',
+            body: 'Your run is saved at the start of this wave. Resume it from the main menu.',
+            yes: 'Save & quit',
+            no: 'Stay',
+            danger: false,
+            onYes: () => this.saveAndExit(),
+            onNo: back,
+          },
+        )
+        break
+      default:
+        break
+    }
+  }
+
+  private saveAndExit(): void {
+    const sim = session.sim
+    if (sim && sim.phase !== 'ended') session.save?.saveActiveRun(sim.exportRunState())
+    session.sim = null
+    this.scene.start('meta')
+  }
+
+  private drawEnd(ctx: ScreenCtx, result: RunEndPayload): void {
+    drawGameOver(ctx, result, this.bestAtStart, {
+      onMenu: () => {
+        session.sim = null
+        this.scene.start('meta')
+      },
+      onRetry: () => startNewRun(this),
     })
-    const header = this.shopRoot.list.find((child) => child instanceof Phaser.GameObjects.BitmapText) as Phaser.GameObjects.BitmapText | undefined
-    header?.setText(`Between waves. Gold ${sim.gold.format()}`.toUpperCase())
+  }
+
+  // ------------------------------------------------------------------ dev screen router
+
+  /** Dev/QA: jump straight to a screen. Returns a note on failure. */
+  openScreen(id: string): string | null {
+    const sim = session.sim
+    if (!sim) return 'No run'
+    if (id.startsWith('menu')) {
+      if (sim.phase !== 'ended') session.save?.saveActiveRun(sim.exportRunState())
+      this.scene.start('meta', { screen: id.split(':')[1] ?? 'main' })
+      return null
+    }
+    if (id === 'gameover') {
+      sim.forfeit()
+      this.overlay = 'none'
+      this.shown = ''
+      return null
+    }
+    if (sim.phase === 'ended') return 'Run ended; start a new run'
+    const toIntermission = () => {
+      if (sim.phase === 'combat') sim.skipWave()
+      if (sim.phase === 'recap') {
+        this.splashQueue = []
+        sim.consumePendingRelicSplashes()
+        sim.openShop()
+      }
+    }
+    const toRecap = () => {
+      if (sim.phase === 'combat') sim.skipWave()
+      sim.phase = 'recap'
+    }
+    switch (id) {
+      case 'hud':
+        if (sim.phase !== 'combat') {
+          toIntermission()
+          sim.beginNextWave()
+        }
+        this.setOverlay('none')
+        break
+      case 'shop':
+      case 'shop:tap':
+      case 'shop:castle':
+      case 'shop:env':
+      case 'shop:stats':
+        toIntermission()
+        this.shopTab = (id.split(':')[1] as ShopTab) ?? 'tap'
+        this.setOverlay('none')
+        break
+      case 'recap':
+        toRecap()
+        this.setOverlay('none')
+        break
+      case 'splash': {
+        toRecap()
+        const unheld = RELICS.filter((r) => !sim.relics.some((h) => h.id === r.id))
+        const pick = unheld[Math.floor(Math.random() * unheld.length)] ?? RELICS[0]
+        sim.grantRelic(pick.id)
+        this.setOverlay('none')
+        break
+      }
+      case 'chamber':
+      case 'tavern':
+      case 'lab':
+        toIntermission()
+        this.setOverlay(id)
+        break
+      case 'pause':
+      case 'settings':
+      case 'stats':
+      case 'retreat':
+      case 'quit':
+        this.setOverlay(id)
+        break
+      default:
+        return `Unknown screen ${id}`
+    }
+    this.shown = ''
+    return null
+  }
+
+  /** A relic still lying on the field when the wave ends is picked up before the recap/splash. */
+  private flushWorldRelics(): void {
+    for (const r of [...this.worldRelics]) r.collect()
+    for (const r of this.worldRelicsInFlight.splice(0)) r()
   }
 
   private syncActors(delta: number): void {
     const sim = session.sim
     if (!sim) return
+    const activeUids = new Set(sim.enemies.map((e) => e.uid))
+    for (const [uid, actor] of this.actors.entries()) {
+      if (!activeUids.has(uid) && !actor.dying) {
+        actor.sprite.destroy()
+        this.actors.delete(uid)
+      }
+    }
     const arts = atlases(this)
     for (const enemy of sim.enemies) {
       let actor = this.actors.get(enemy.uid)
@@ -377,7 +706,7 @@ export class GameScene extends Phaser.Scene {
         const def = enemyById(enemy.defId)
         const art = arts.get(def.artKey)
         if (!art) continue
-        const sprite = this.add.sprite(enemy.x, enemy.y, art.key, 0).setOrigin(art.pivot.x, art.pivot.y)
+        const sprite = this.add.sprite(enemy.x, enemy.y, art.key, `${art.key}_walk_0`).setOrigin(art.pivot.x, art.pivot.y)
         sprite.play(`${art.key}:walk`)
         this.world.add(sprite)
         actor = { sprite, art, flash: 0, squash: 0, dying: false }
@@ -388,7 +717,6 @@ export class GameScene extends Phaser.Scene {
       actor.sprite.setDepth(180 + enemy.y)
       if (actor.flash > 0) {
         actor.flash -= delta
-        actor.sprite.setFrame(actor.art.animations.flash?.start ?? 0)
       } else if (!actor.dying) {
         const key = `${actor.art.key}:${enemy.state === 'attack' ? 'idle' : 'walk'}`
         if (actor.sprite.anims.currentAnim?.key !== key) actor.sprite.play(key)
@@ -421,26 +749,87 @@ export class GameScene extends Phaser.Scene {
     this.bars.fillRect(x - 1, y, width + 2, 3)
     this.bars.fillStyle(ratio > 0.35 ? 0x6fbf45 : 0xd4534c, 1)
     this.bars.fillRect(x, y + 1, Math.round(width * ratio), 1)
+    if (enemy.siegeStacks > 0) {
+      this.bars.fillStyle(0xff4a4a, 1)
+      for (let i = 0; i < enemy.siegeStacks; i++) {
+        this.bars.fillRect(x + i * 3, y - 3, 2, 2)
+      }
+    }
   }
 
-  private syncCastle(delta: number): void {
-    const sim = session.sim
-    if (!sim) return
-    if (this.castleFlash > 0) {
-      this.castleFlash -= delta
-      const art = atlases(this).get('castle')
-      if (art?.animations.flash) this.castle.setFrame(art.animations.flash.start)
-    } else {
-      const ratio = sim.castleHp.div(sim.stats.maxHp.max(1)).toNumber()
-      const damaged = ratio < 0.5 && this.anims.exists('castle:damaged')
-      const key = damaged ? 'castle:damaged' : 'castle:idle'
-      if (this.castle.anims.currentAnim?.key !== key) this.castle.play(key)
+  private spawnWorldRelic(relicId: string, x: number, y: number): void {
+    const def = relicById(relicId)
+    if (!def) return
+    const spinKey = `${def.iconKey}_spin`
+    if (!this.anims.exists(spinKey) && this.textures.get('relics').has(`${spinKey}_0`)) {
+      this.anims.create({
+        key: spinKey,
+        frames: [0, 1, 2, 3, 4, 5].map((i) => ({ key: 'relics', frame: `${spinKey}_${i}` })),
+        frameRate: 10,
+        repeat: -1,
+      })
     }
-    if (this.squireSwing > 0) {
-      this.squireSwing -= delta
-      if (this.squire.anims.currentAnim?.key !== 'squire:hit') this.squire.play('squire:hit')
-    } else if (this.squire.anims.currentAnim?.key !== 'squire:idle') {
-      this.squire.play('squire:idle')
+    // Drop sprites sit on the ground with origin (0.5, 1) per relics atlas meta.
+    const sprite = this.add.sprite(x, y, 'relics', def.iconKey).setOrigin(0.5, 1).setDepth(490)
+    if (this.anims.exists(spinKey)) sprite.play(spinKey)
+    this.world.add(sprite)
+    const bob = this.tweens.add({
+      targets: sprite,
+      y: y - juice.relic.bobPx,
+      duration: 500,
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+      repeat: -1,
+    })
+    let collected = false
+    const collect = () => {
+      if (collected || !sprite.scene) return
+      collected = true
+      this.worldRelics = this.worldRelics.filter((r) => r.sprite !== sprite)
+      bob.stop()
+      sprite.stop()
+      sprite.setFrame(def.iconKey).setOrigin(0.5, 0.5)
+      this.relicSparkle(sprite.x, sprite.y - 8)
+      const slot = session.sim?.relics.length ?? 0
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        this.worldRelicsInFlight = this.worldRelicsInFlight.filter((f) => f !== finish)
+        if (sprite.scene) sprite.destroy()
+        session.sim?.collectRelic(relicId)
+      }
+      this.worldRelicsInFlight.push(finish)
+      this.tweens.add({
+        targets: sprite,
+        x: RELIC_BAR_X + Math.min(slot, RELIC_SLOTS - 1) * RELIC_STEP + 12 - this.world.x,
+        y: RELIC_BAR_Y + 12 - this.world.y,
+        duration: juice.relic.flyMs,
+        ease: 'Quad.easeIn',
+        onComplete: finish,
+      })
+    }
+    this.worldRelics.push({ sprite, collect })
+    this.time.delayedCall(juice.relic.pickupDelayMs, collect)
+  }
+
+  /** Tap on a dropped relic collects it immediately (relics.json pickup.manualCollect). */
+  private worldRelics: Array<{ sprite: Phaser.GameObjects.Sprite; collect: () => void }> = []
+
+  private relicSparkle(x: number, y: number): void {
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * 2 * i) / 6
+      const p = this.add.image(x, y, 'pixel').setTint(0xffd35a).setScale(2).setDepth(491)
+      this.world.add(p)
+      this.tweens.add({
+        targets: p,
+        x: x + Math.cos(a) * 10,
+        y: y + Math.sin(a) * 10,
+        alpha: 0,
+        duration: 260,
+        ease: 'Quad.easeOut',
+        onComplete: () => p.destroy(),
+      })
     }
   }
 
@@ -454,7 +843,15 @@ export class GameScene extends Phaser.Scene {
   private onDown(pointer: { id: number; x: number; y: number }): void {
     if (this.ui.down(pointer.id, pointer.x, pointer.y)) return
     const sim = session.sim
-    if (!sim || sim.phase !== 'combat' || sim.paused) return
+    if (!sim || sim.paused) return
+    const wx = pointer.x - this.world.x
+    const wy = pointer.y - this.world.y
+    const relic = this.worldRelics.find((r) => Math.abs(r.sprite.x - wx) <= 12 && Math.abs(r.sprite.y - 8 - wy) <= 14)
+    if (relic) {
+      relic.collect()
+      return
+    }
+    if (sim.phase !== 'combat') return
     const enemy = pickEnemy(sim, pointer.x - this.world.x, pointer.y - this.world.y)
     if (enemy) sim.tap(enemy.uid)
     else {

@@ -1,0 +1,499 @@
+{
+  "$schema": "./schema.json#/$defs/economy",
+  "version": "1.0.0",
+  "title": "Economy & Scaling",
+  "notes": "All formulas use wave w (1-indexed). 'exp_piecewise' = base * product of per-wave growth factors, where the growth factor for wave k is taken from the last segment with from_wave <= k. boss_step (optional): extra one-time multiplier applied for every boss wave already passed (w > boss wave), i.e. the 'bump' after each boss.",
+  "currencies": {
+    "gold": {
+      "scope": "run",
+      "icon": "coin",
+      "source": "goblin kills + wave-clear bonus + interest",
+      "spent_on": [
+        "tap_upgrades",
+        "castle_upgrades"
+      ]
+    },
+    "gems": {
+      "scope": "run",
+      "icon": "blue crystal (HUD ref2)",
+      "source": "1 per 5th wave cleared + 1 per boss + Gem Mine",
+      "spent_on": [
+        "environmental_effects",
+        "rerolls"
+      ]
+    },
+    "crowns": {
+      "scope": "meta",
+      "icon": "crown",
+      "source": "end of run (death or forfeit), see prestige",
+      "spent_on": [
+        "crown_prestige_tree"
+      ]
+    }
+  },
+  "tuning": {
+    "maxTapsPerSecond": 20,
+    "dropTapsAboveCap": true,
+    "simAssumedTapsPerSecond": 5,
+    "burstProfileTapsPerSecond": 8,
+    "stressTestTapsPerSecond": 20,
+    "autoTapMaxFractionOfManualDps": 0.15,
+    "autoTapDamageFactor": 1.0,
+    "autoTapDamageRule": "Auto-taps deal flat tap_damage (Pointy Finger + base) only; tap multipliers, crit, multi-tap, splash and crown bonuses apply to manual taps only. Keeps idle DPS falling further behind with depth, so idle-only stays near or under ~50-60% of an active player's best wave (needed because enemy HP is exponential: any fixed DPS fraction becomes a fixed wave offset).",
+    "tapRateSoftCapStart": 12,
+    "tapRateSoftCapFactor": 0.5,
+    "_doc": "maxTapsPerSecond: input layer drops taps above this rate (anti-autoclicker). simAssumedTapsPerSecond: the reference human used for pacing targets. tapRateSoftCap: taps above 12/s count at 50% (so 20 tps = 16 effective); real 12-15 tps bursts lose at most ~10%. Base start_wave_frac 0.2 = every run starts at 20% of best wave for free (Royal Charter adds more, cap 50%), so post-prestige early waves are skipped instead of one-shot. Auto-tap rate hard cap = autoTapMaxFractionOfManualDps * simAssumedTapsPerSecond = 0.75 taps/s. QA: fast humans burst 12-15 tps, so the 20 tps cap should never clip a real player. burstProfile = balanced build at 8 tps; stressTest = balanced build at the 20 tps cap, checked against the one-shot/runaway tripwires. The rapid-tap combo counter from Game Feel is cosmetic only; the only combo DAMAGE is the optional Rhythm Drum node (capped +40%)."
+  },
+  "design_pillars": [
+    "Active tapping is the primary power source (Josiah, 2026-11-25). Auto-tap <= 15% of manual DPS; castle towers are support; crown Scepter branch is the strongest."
+  ],
+  "player": {
+    "taps_per_second_assumed": 5,
+    "combo_uptime_at_max_tps": 1.0,
+    "combo_uptime_assumed": 0.6,
+    "base_stats": {
+      "tap_damage": 6,
+      "tap_damage_mult": 1,
+      "crit_chance": 0.05,
+      "crit_mult": 2.0,
+      "multi_tap_chance": 0,
+      "auto_tap_rate": 0,
+      "combo_bonus_max": 0,
+      "splash_pct": 0,
+      "armor_pierce": 0,
+      "boss_damage_mult": 1,
+      "castle_hp": 100,
+      "castle_hp_mult": 1,
+      "castle_armor_pct": 0,
+      "repair_pct": 0.05,
+      "tower_dps": 2,
+      "tower_dps_mult": 1,
+      "flying_damage_mult": 1,
+      "moat_slow": 0,
+      "moat_dps": 0,
+      "gold_mult": 1,
+      "wave_bonus_mult": 1,
+      "interest_rate": 0,
+      "cost_reduction": 0,
+      "gem_bonus": 0,
+      "bomb_damage_reduction": 0,
+      "crown_mult": 1,
+      "start_gold": 0,
+      "start_wave_frac": 0.0,
+      "start_gems": 0,
+      "revive_count": 0,
+      "luck": 0,
+      "enemy_hp_mult": 1,
+      "enemy_speed_mult": 1,
+      "enemy_count_mult": 1,
+      "shaman_weight_mult": 1,
+      "bat_weight_mult": 1,
+      "gold_per_kill": 0,
+      "wave_bonus_add": 0,
+      "boss_damage_flat": 0
+    },
+    "splash_crowd_factor": 0.5,
+    "moat_exposure_fraction": 0.5
+  },
+  "caps": {
+    "_doc": "hard_cap clamps the final stat. soft_cap: value above soft_cap counts at soft_factor. Applied after all sources (gold, crowns, environment) are combined.",
+    "crit_chance": {
+      "hard_cap": 0.4
+    },
+    "crit_mult": {
+      "hard_cap": 5.0
+    },
+    "multi_tap_chance": {
+      "hard_cap": 0.35
+    },
+    "armor_pierce": {
+      "hard_cap": 0.5
+    },
+    "castle_armor_pct": {
+      "hard_cap": 0.6
+    },
+    "moat_slow": {
+      "hard_cap": 0.5
+    },
+    "repair_pct": {
+      "soft_cap": 0.3,
+      "soft_factor": 0.5,
+      "hard_cap": 0.5
+    },
+    "interest_rate": {
+      "hard_cap": 0.1
+    },
+    "cost_reduction": {
+      "hard_cap": 0.25
+    },
+    "start_wave_frac": {
+      "hard_cap": 0.5
+    },
+    "bomb_damage_reduction": {
+      "hard_cap": 0.8
+    },
+    "auto_tap_rate": {
+      "hard_cap": 0.75,
+      "_doc": "15% of tuning.simAssumedTapsPerSecond (5). Josiah 2026-11-25: active tapping is the main power source."
+    },
+    "gold_mult": {
+      "soft_cap": 6.0,
+      "soft_factor": 0.5
+    },
+    "crown_mult": {
+      "soft_cap": 3.0,
+      "soft_factor": 0.5
+    },
+    "enemy_speed_mult": {
+      "hard_min": 0.5
+    },
+    "luck": {
+      "hard_cap": 1.0
+    }
+  },
+  "waves": {
+    "enemy_count": {
+      "formula": "min(max, floor(base + per_wave*(w-1)))",
+      "base": 6,
+      "per_wave": 0.8,
+      "max": 40
+    },
+    "spawn_window_s": {
+      "formula": "min(max, base + per_wave*(w-1))",
+      "base": 20,
+      "per_wave": 1.5,
+      "max": 42
+    },
+    "lane_px": 520,
+    "base_speed_px_s": 40,
+    "enemy_hp": {
+      "type": "exp_piecewise",
+      "base": 20,
+      "segments": [
+        {
+          "from_wave": 1,
+          "growth": 1.22
+        },
+        {
+          "from_wave": 12,
+          "growth": 1.12
+        },
+        {
+          "from_wave": 24,
+          "growth": 1.16
+        },
+        {
+          "from_wave": 31,
+          "growth": 1.145
+        },
+        {
+          "from_wave": 61,
+          "growth": 1.15
+        },
+        {
+          "from_wave": 66,
+          "growth": 1.16,
+          "growth_accel_per_wave": 0.01
+        }
+      ],
+      "endless": true,
+      "soft_wall_doc": "v1.2 ENDLESS: no wave cap. From w66 growth escalates: growth(w) = 1.16 + 0.01*(w-66) (w70 x1.20, w80 x1.30, w100 x1.50). Gold keeps x1.088, so every build hits a soft wall; best players push a few waves further with effort. growth_accel_per_wave is optional on any segment (default 0).",
+      "boss_step": 1.0
+    },
+    "enemy_damage": {
+      "type": "exp_piecewise",
+      "base": 5,
+      "segments": [
+        {
+          "from_wave": 1,
+          "growth": 1.1
+        }
+      ],
+      "attack_interval_s": 1.0
+    },
+    "kill_gold": {
+      "type": "exp_piecewise",
+      "base": 2,
+      "segments": [
+        {
+          "from_wave": 1,
+          "growth": 1.088
+        },
+        {
+          "from_wave": 12,
+          "growth": 1.07
+        }
+      ],
+      "boss_step": 1.0
+    },
+    "wave_bonus_gold": {
+      "type": "exp_piecewise",
+      "base": 6,
+      "segments": [
+        {
+          "from_wave": 1,
+          "growth": 1.088
+        },
+        {
+          "from_wave": 12,
+          "growth": 1.07
+        }
+      ],
+      "boss_step": 1.0
+    },
+    "interest_max_payout": "1x the wave-clear bonus (after multipliers)",
+    "gems": {
+      "per_fifth_wave": 1,
+      "per_boss": 1
+    },
+    "boss_every": 10,
+    "boss_rotation": [
+      "goblin_king",
+      "mossy_siege_troll"
+    ],
+    "boss_wave_trash_fraction": 0.75,
+    "spawn_mix": "shuffle-bag: each wave spawns counts proportional to unlocked weights (largest-remainder rounding), in shuffled order. Keeps wave-to-wave castle damage variance low (QA 2x tripwire).",
+    "elite_count": {
+      "formula": "0 if w < unlock else 1 + floor((w - unlock)/15)",
+      "type": "ogre_brute"
+    },
+    "leak_model": {
+      "big_target_work_weight": 0.5,
+      "doc": "v1.1: boss/elite tap-work counts at big_target_work_weight in rho (one slow target distracts less than a crowd). Crowding: rho = total tap-work in the wave / spawn window. Fast enemies (speed_mult >= fast_speed_mult: Sprinter, Bomb Goblin, Bat Swarm) slip to the wall with p = min(max_p, p_ref * (rho / rho_ref)^exponent). A power law keeps wave-over-wave castle damage growth under ~1.5x until the queue truly overflows (rho > 1). Slipped Bombs explode; others land hits_when_slipped hits before dying. Sim uses expected values.",
+      "p_ref": 0.25,
+      "rho_ref": 0.6,
+      "exponent": 3,
+      "max_p": 0.9,
+      "fast_speed_mult": 1.2,
+      "hits_when_slipped": 2
+    },
+    "siegeRage": {
+      "perHit": 0.15,
+      "scope": "perEnemy",
+      "resetOn": [
+        "enemyDeath",
+        "waveEnd"
+      ],
+      "maxStacks": 6,
+      "_doc": "APPROVED rule (Game Dev, v1.1). Each goblin that reaches the wall keeps its own stack. Its hit k (0-based) deals (1 + perHit * min(k, maxStacks)) x its damage, so a goblin tops out at x1.9 after 6 stacked hits. A goblin's stack clears when it dies; all stacks clear when the wave ends. Stacks never carry between goblins or waves. maxStacks (v1.1) softens boss/elite spikes that used to grow quadratically."
+    },
+    "shaman_heal": {
+      "per_shaman_hp_bonus": 0.04,
+      "max_bonus": 0.3,
+      "doc": "Shamans heal allies; modeled as +4% effective HP to the rest of the wave per shaman (cap +30%)."
+    }
+  },
+  "enemies": {
+    "goblin_grunt": {
+      "name": "Goblin Grunt",
+      "role": "basic",
+      "hp_mult": 1.0,
+      "speed_mult": 1.0,
+      "damage_mult": 1.0,
+      "gold_mult": 1.0,
+      "armor": 0.0,
+      "flying": false,
+      "unlock_wave": 1,
+      "weight": 40
+    },
+    "goblin_sprinter": {
+      "name": "Goblin Sprinter",
+      "role": "fast, fragile",
+      "hp_mult": 0.55,
+      "speed_mult": 2.0,
+      "damage_mult": 0.8,
+      "gold_mult": 0.9,
+      "armor": 0.0,
+      "flying": false,
+      "unlock_wave": 3,
+      "weight": 15
+    },
+    "shieldbearer": {
+      "name": "Shieldbearer",
+      "role": "armored",
+      "hp_mult": 1.4,
+      "speed_mult": 0.8,
+      "damage_mult": 1.0,
+      "gold_mult": 1.4,
+      "armor": 0.5,
+      "flying": false,
+      "unlock_wave": 5,
+      "weight": 12
+    },
+    "bomb_goblin": {
+      "name": "Bomb Goblin",
+      "role": "castle burst; explodes on contact (one hit, then dies)",
+      "hp_mult": 0.8,
+      "speed_mult": 1.2,
+      "damage_mult": 4.0,
+      "gold_mult": 1.2,
+      "armor": 0.0,
+      "flying": false,
+      "unlock_wave": 7,
+      "weight": 8,
+      "explodes_on_contact": true
+    },
+    "mushroom_shaman": {
+      "name": "Mushroom Shaman",
+      "role": "heals allies",
+      "hp_mult": 1.1,
+      "speed_mult": 0.8,
+      "damage_mult": 0.6,
+      "gold_mult": 1.5,
+      "armor": 0.0,
+      "flying": false,
+      "unlock_wave": 9,
+      "weight": 8
+    },
+    "bat_swarm": {
+      "name": "Bat Swarm",
+      "role": "flying; ignores moat",
+      "hp_mult": 0.7,
+      "speed_mult": 1.4,
+      "damage_mult": 0.7,
+      "gold_mult": 1.1,
+      "armor": 0.0,
+      "flying": true,
+      "unlock_wave": 11,
+      "weight": 12
+    },
+    "ogre_brute": {
+      "name": "Ogre Brute",
+      "role": "elite",
+      "hp_mult": 4.0,
+      "speed_mult": 0.6,
+      "damage_mult": 2.0,
+      "gold_mult": 5.0,
+      "armor": 0.2,
+      "flying": false,
+      "unlock_wave": 14,
+      "weight": 0,
+      "elite": true
+    },
+    "goblin_king": {
+      "name": "Goblin King",
+      "role": "boss (waves 10, 30, 50...)",
+      "hp_mult": 8.5,
+      "speed_mult": 0.3,
+      "damage_mult": 1.5,
+      "gold_mult": 15.0,
+      "armor": 0.0,
+      "flying": false,
+      "unlock_wave": 10,
+      "weight": 0,
+      "boss": true
+    },
+    "mossy_siege_troll": {
+      "name": "Mossy Siege Troll",
+      "role": "boss (waves 20, 40, 60...)",
+      "hp_mult": 8.5,
+      "speed_mult": 0.35,
+      "damage_mult": 4.0,
+      "gold_mult": 18.0,
+      "armor": 0.1,
+      "flying": false,
+      "unlock_wave": 20,
+      "weight": 0,
+      "boss": true
+    }
+  },
+  "prestige": {
+    "currency": "crowns",
+    "formula": "crowns = floor(crown_mult * ((W / 1.1) ^ 1.4 + bosses_killed))",
+    "W": "highest wave fully cleared this run (a run that starts later via Royal Charter still counts its real wave number)",
+    "divisor": 1.1,
+    "exponent": 1.4,
+    "per_boss": 1,
+    "forfeit_multiplier": 1.0,
+    "forfeit_doc": "Forfeiting pays the same formula on waves cleared. Because crowns are superlinear in W while time per wave is roughly linear, pushing deeper always pays more crowns per minute than forfeiting early (checked by the prestige-rush archetype).",
+    "examples": {
+      "W=11": "floor((W/1.1)^1.4 + bosses) = 26",
+      "W=15": "floor((W/1.1)^1.4 + bosses) = 39",
+      "W=20": "floor((W/1.1)^1.4 + bosses) = 60",
+      "W=30": "floor((W/1.1)^1.4 + bosses) = 105",
+      "W=50": "floor((W/1.1)^1.4 + bosses) = 214"
+    }
+  },
+  "shop": {
+    "availability": "between_waves_only",
+    "doc": "Shop, upgrades, research and tavern open only on the post-wave results/shop screen (Josiah). Relics are never sold."
+  },
+  "pacing_targets": {
+    "_source": "QA & Balance Tester, Game Studio chat 2026-11-25",
+    "wave1_taps_to_kill_grunt": [
+      3,
+      5
+    ],
+    "typical_kill_time_s_through_w20": [
+      1.0,
+      2.0
+    ],
+    "boss_kill_time_s": [
+      8,
+      15
+    ],
+    "wave_duration_s_early": [
+      20,
+      30
+    ],
+    "wave_duration_s_w20_plus": [
+      40,
+      60
+    ],
+    "first_run_note": "Josiah v1.3: run 1 lasts 5-7 min (aim ~6), castle falls ~w11-13. Each later run is 3-4.5 min longer than the previous one while climbing; once the soft wall (~w65) is reached run length plateaus (INFO).",
+    "first_run_minutes": [
+      5,
+      7
+    ],
+    "run_length_delta_min": [
+      3,
+      4.5
+    ],
+    "run_length_delta_hard_max_min": 4.5,
+    "waymark_tier1_runs": [
+      3,
+      5
+    ],
+    "waymark_tier2_runs": [
+      8,
+      10
+    ],
+    "waymark_note": "Game Dev v1.2: Royal Waymark tier 1 reachable around runs 3-5, tier 2 around runs 8-10 (balanced build).",
+    "soft_wall_band": [
+      65,
+      75
+    ],
+    "first_run_death_wave": [
+      11,
+      13
+    ],
+    "purchases_per_wave": [
+      1,
+      2
+    ],
+    "meaningful_purchase_min_share_of_wave_income": 0.25,
+    "whole_shop_share_of_available_nodes": 0.5,
+    "cheapest_upgrade_max_waves_of_income": 1.5,
+    "first_death_buys_crown_nodes_min": 1,
+    "prestige_best_wave_gain_pct": [
+      15,
+      25
+    ],
+    "first_milestone_run": [
+      5,
+      8
+    ],
+    "idle_only_max_fraction_of_active_best": 0.55,
+    "max_tps_no_one_shot_before_wave": 30,
+    "tripwires": {
+      "castle_damage_jump_ratio": 2.0,
+      "castle_damage_jump_min_pct_of_max_hp": 0.05,
+      "castle_damage_jump_min_new_pct_of_max_hp": 0.15,
+      "no_one_shot_before_wave": 30,
+      "reclimb_zone_frac_of_best": 0.5,
+      "soft_wall_start_wave": 65,
+      "reclimb_doc": "v1.1: fresh runs start at wave 1, so after prestige the first waves are re-climbed with crown power. One-shots at or below 50% of the previous best wave are INFO (re-climb, skippable via Royal Waymark); one-shots above it before w30 in runs 1-5 are CRITICAL runaway.",
+      "gold_behind_hp": "any wave (before the death wave) where the player can afford zero upgrades"
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import economyJson from './json/economy.json'
+
 export type EnemySize = 'standard' | 'elite' | 'boss'
 
 export type EnemyDef = {
@@ -13,99 +15,122 @@ export type EnemyDef = {
   damage: number
   gold: number
   attackInterval: number
-  /** World-pixel lift above the ground line. Art pivot stays on the frame baseline. */
   hover: number
-  /** 1 = ignore slows (fliers). */
   slowResist: number
+  armor: number
+  flying: boolean
+  explodesOnContact: boolean
   boss: boolean
+  elite: boolean
+  unlockWave: number
+  weight: number
+}
+
+type RawEnemy = {
+  name: string
+  role: string
+  hp_mult: number
+  speed_mult: number
+  damage_mult: number
+  gold_mult: number
+  armor: number
+  flying: boolean
+  unlock_wave: number
+  weight: number
+  explodes_on_contact?: boolean
+  elite?: boolean
+  boss?: boolean
+}
+
+const RAW_ENEMIES = economyJson.enemies as Record<string, RawEnemy>
+const BASE_HP = economyJson.waves.enemy_hp.base
+const BASE_SPEED = economyJson.waves.base_speed_px_s
+const BASE_DMG = economyJson.waves.enemy_damage.base
+const BASE_GOLD = economyJson.waves.kill_gold.base
+const ATK_INTERVAL = economyJson.waves.enemy_damage.attack_interval_s
+
+function makeEnemy(
+  id: string,
+  econKey: string,
+  extra: { title: string; blurb: string; barks: string[]; hover?: number; slowResist?: number },
+): EnemyDef {
+  const raw = RAW_ENEMIES[econKey]
+  if (!raw) throw new Error(`Missing enemy ${econKey} in economy.json`)
+  const size: EnemySize = raw.boss ? 'boss' : raw.elite ? 'elite' : 'standard'
+  return {
+    id,
+    artKey: id,
+    name: raw.name,
+    title: extra.title,
+    blurb: extra.blurb,
+    barks: extra.barks,
+    size,
+    hp: Math.round(BASE_HP * raw.hp_mult),
+    speed: Math.round(BASE_SPEED * raw.speed_mult),
+    damage: Math.round(BASE_DMG * raw.damage_mult),
+    gold: Math.max(1, Math.round(BASE_GOLD * raw.gold_mult)),
+    attackInterval: ATK_INTERVAL,
+    hover: extra.hover ?? (raw.flying ? 48 : 0),
+    slowResist: extra.slowResist ?? (raw.flying ? 1 : raw.boss ? 0.5 : 0),
+    armor: raw.armor,
+    flying: raw.flying,
+    explodesOnContact: Boolean(raw.explodes_on_contact),
+    boss: Boolean(raw.boss),
+    elite: Boolean(raw.elite),
+    unlockWave: raw.unlock_wave,
+    weight: raw.weight,
+  }
 }
 
 export const ENEMIES: EnemyDef[] = [
-  {
-    id: 'goblin',
-    artKey: 'goblin',
-    name: 'Goblin Grunt',
+  makeEnemy('goblin_grunt', 'goblin_grunt', {
     title: 'Rent is due',
-    blurb: 'Sweats loudly and swings a rent-axe. Dies in a handful of taps and takes it personally.',
+    blurb: 'Basic raider with a crooked blade. Dies in a few taps.',
     barks: ['Oi!', 'Me shin!', 'Rent!', 'Uncalled for!'],
-    size: 'standard',
-    hp: 13,
-    speed: 30,
-    damage: 3,
-    gold: 4,
-    attackInterval: 1.63,
-    hover: 0,
-    slowResist: 0,
-    boss: false,
-  },
-  {
-    id: 'imp',
-    artKey: 'imp',
-    name: 'Zip Imp',
+  }),
+  makeEnemy('goblin_sprinter', 'goblin_sprinter', {
     title: 'Already late',
-    blurb: 'Runs ahead of the pack and regrets the promotion. Low to the ground, high on bad ideas.',
-    barks: ['Hehe!', 'Missed!', 'Rude!', 'Nyah!'],
-    size: 'standard',
-    hp: 7,
-    speed: 50,
-    damage: 3,
-    gold: 3,
-    attackInterval: 1.35,
-    hover: 0,
-    slowResist: 0,
-    boss: false,
-  },
-  {
-    id: 'moonbat',
-    artKey: 'moonbat',
-    name: 'Moonbat',
+    blurb: 'Sprints ahead of the pack. Fragile, but reaches the gate fast.',
+    barks: ['Hehe!', 'Missed!', 'Zoom!', 'Nyah!'],
+  }),
+  // Economy uses "shieldbearer"; art atlas uses "goblin_shieldbearer"
+  makeEnemy('goblin_shieldbearer', 'shieldbearer', {
+    title: 'Wall of oak',
+    blurb: 'Carries an iron-rimmed shield. Soaks damage until cracked.',
+    barks: ['Clang!', 'Try harder!', 'Blocked!'],
+  }),
+  makeEnemy('bomb_goblin', 'bomb_goblin', {
+    title: 'Short fuse',
+    blurb: 'Explodes on contact with the gate for heavy burst damage.',
+    barks: ['Boom!', 'Hiss!', 'Catch!'],
+  }),
+  makeEnemy('mushroom_shaman', 'mushroom_shaman', {
+    title: 'Spore mender',
+    blurb: 'Bolsters nearby allies with fungal magic.',
+    barks: ['Spore!', 'Grow!', 'Mmf.'],
+  }),
+  makeEnemy('bat_swarm', 'bat_swarm', {
     title: 'Night shift',
-    blurb: 'Flaps over the briars, which it will mention. You cannot slow what will not land.',
-    barks: ['Screee!', 'Moon!', 'Ee!', 'Not down there!'],
-    size: 'standard',
-    hp: 10,
-    speed: 38,
-    damage: 3,
-    gold: 4,
-    attackInterval: 1.5,
-    hover: 54,
+    blurb: 'Flies straight over the moat and briars.',
+    barks: ['Screee!', 'Ee!', 'Flap!'],
+    hover: 48,
     slowResist: 1,
-    boss: false,
-  },
-  {
-    id: 'sulkcap',
-    artKey: 'sulkcap',
-    name: 'Sulkcap',
-    title: 'A grudge with feet',
-    blurb: 'Elite mushroom. Arrives last, stays longest, and would like a word with your gate.',
-    barks: ['Spore you.', 'Mmf.', 'Squish?', '...no.'],
-    size: 'elite',
-    hp: 48,
-    speed: 18,
-    damage: 6,
-    gold: 9,
-    attackInterval: 1.78,
-    hover: 0,
-    slowResist: 0.2,
-    boss: false,
-  },
-  {
-    id: 'bogtyrant',
-    artKey: 'bogtyrant',
-    name: 'Bog Tyrant',
-    title: 'Every fifth wave',
-    blurb: 'King of a puddle. Brings a club, a stolen crown, and enough hit points to make you earn the shop.',
-    barks: ['BOG.', 'Sit.', 'Tiny!', 'Mine.'],
-    size: 'boss',
-    hp: 128,
-    speed: 16,
-    damage: 6,
-    gold: 26,
-    attackInterval: 1.92,
-    hover: 0,
-    slowResist: 0.7,
-    boss: true,
-  },
+  }),
+  makeEnemy('ogre_brute', 'ogre_brute', {
+    title: 'Heavy hitter',
+    blurb: 'Armored elite brute that batters the gate.',
+    barks: ['SMASH.', 'CRUNCH.', 'BIG!'],
+  }),
+  makeEnemy('goblin_king', 'goblin_king', {
+    title: 'Boss (waves 10, 30...)',
+    blurb: 'Sovereign of the horde. Brings a crown and a deep health bar.',
+    barks: ['KNEEL.', 'MINE.', 'TAXES!'],
+  }),
+  makeEnemy('mossy_siege_troll', 'mossy_siege_troll', {
+    title: 'Boss (waves 20, 40...)',
+    blurb: 'Ancient siege troll hauling a battering log.',
+    barks: ['TIMBER.', 'CRUSH.', 'GRRR.'],
+  }),
 ]
 
 const BY_ID = new Map(ENEMIES.map((enemy) => [enemy.id, enemy]))

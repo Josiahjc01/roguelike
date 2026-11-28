@@ -1,27 +1,107 @@
+import tavernJson from '../game/data/json/tavern.data.json'
 import { Big } from '../game/num/Big'
 import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { session } from '../game/session'
+import { waveClearBonusGold } from './waveScaling'
 
-/** A run-only loan. Gold now, a debt skim later. Gone when the run ends. */
-export const TAVERN_LOAN = Big.from(12)
-export const TAVERN_DEBT = Big.from(16)
+export const TAVERN_DATA = tavernJson
+
+const DEFAULT_LOAN_TIER = tavernJson.loan.tiers[0]
+export const TAVERN_LOAN = Big.from(DEFAULT_LOAN_TIER.principal)
+export const TAVERN_LOAN_INTEREST = DEFAULT_LOAN_TIER.interestPerWave // 0.07 (7-9% by tier)
+export const TAVERN_DEFAULT_WAVES = DEFAULT_LOAN_TIER.graceWaves
+export const TAVERN_AUTO_REPAY_FRACTION = tavernJson.loan.autoRepayFractionOfGold
+
+export const TAVERN_SPY_COST = Big.from(tavernJson.spy.cost)
+export const TAVERN_SPY_SUCCESS_CHANCE = tavernJson.spy.successChance
+
+export type TavernSpyState = {
+  tapPct: number
+  critChance: number
+  succeeded: boolean
+}
+
+export function scaledLoanPrincipal(wave: number, tierIndex = 0): Big {
+  const tier = tavernJson.loan.tiers[tierIndex] ?? DEFAULT_LOAN_TIER
+  if (!tavernJson.loan.principalScalesWithWaveGold) return Big.from(tier.principal)
+  const scale = waveClearBonusGold(Math.max(1, wave)).div(6).max(1)
+  return Big.from(tier.principal).times(scale).round()
+}
+
+export function tavernSpyCostForWave(wave: number): Big {
+  const minCost = Big.from(tavernJson.spy.minCost ?? tavernJson.spy.cost)
+  const scaled = waveClearBonusGold(Math.max(1, wave)).times(tavernJson.spy.costWavesOfIncome ?? 0.1).round()
+  return scaled.gt(minCost) ? scaled : minCost
+}
+
+/** Never allows negative gold: repays min(gold, debt). */
+export function repayAmount(gold: Big, debt: Big): Big {
+  if (gold.lte(0) || debt.lte(0)) return Big.zero
+  return gold.min(debt)
+}
+
+/** unpaidAtRunEnd: crowns * (1 - min(0.5, owed / max(1, goldEarnedThisRun))) */
+export function applyUnpaidLoanCrownCut(crowns: Big, owed: Big, goldEarnedThisRun: Big): Big {
+  if (owed.lte(0) || crowns.lte(0)) return crowns
+  const denom = goldEarnedThisRun.gt(1) ? goldEarnedThisRun : Big.from(1)
+  const ratio = Math.min(0.5, owed.div(denom).toNumber())
+  return crowns.times(1 - ratio).floor().max(0)
+}
 
 export function bindTavern(bus: EventBus<GameEventMap>): void {
   bus.on('onRequestTavernLoan', () => {
     const sim = session.sim
     if (!sim || sim.phase !== 'intermission') return
     if (sim.tavernDebt.gt(0)) return
-    sim.addGold(TAVERN_LOAN)
-    sim.tavernDebt = TAVERN_DEBT
-    bus.emit('onTavernLoan', { gold: TAVERN_LOAN, debt: sim.tavernDebt })
+    const tier = DEFAULT_LOAN_TIER
+    const principal = scaledLoanPrincipal(sim.wave, 0)
+    sim.addGold(principal)
+    sim.tavernDebt = principal
+    sim.tavernLoanInterest = tier.interestPerWave
+    sim.tavernLoanGraceWaves = tier.graceWaves
+    sim.tavernLoanWavesOverdue = 0
+    sim.tavernLoanDefaulted = false
+    bus.emit('onTavernLoan', { gold: principal, debt: sim.tavernDebt })
   })
+
   bus.on('onRequestTavernRepay', () => {
     const sim = session.sim
     if (!sim || sim.phase !== 'intermission' || sim.tavernDebt.lte(0)) return
-    const pay = sim.gold.min(sim.tavernDebt)
+    const pay = repayAmount(sim.gold, sim.tavernDebt)
     if (pay.lte(0) || !sim.spendGold(pay)) return
     sim.tavernDebt = sim.tavernDebt.minus(pay)
-    bus.emit('onTavernLoan', { gold: pay, debt: sim.tavernDebt })
+    if (sim.tavernDebt.lte(0)) {
+      sim.tavernDebt = Big.zero
+      sim.tavernLoanWavesOverdue = 0
+      sim.tavernLoanDefaulted = false
+    }
+    bus.emit('onTavernLoan', { gold: pay.times(-1), debt: sim.tavernDebt })
+  })
+
+  bus.on('onRequestTavernSpy', () => {
+    const sim = session.sim
+    if (!sim || sim.phase !== 'intermission' || sim.tavernSpyState !== null) return
+    const cost = tavernSpyCostForWave(sim.wave)
+    if (!sim.spendGold(cost)) return
+    const succeeded = sim.nextRandom() < TAVERN_SPY_SUCCESS_CHANCE
+    const spy: TavernSpyState = succeeded
+      ? {
+          tapPct: tavernJson.spy.successAttackBonus,
+          critChance: tavernJson.spy.successCritBonus,
+          succeeded: true,
+        }
+      : {
+          tapPct: tavernJson.spy.failAttackPenalty,
+          critChance: tavernJson.spy.failCritPenalty,
+          succeeded: false,
+        }
+    sim.tavernSpyState = spy
+    sim.recomputePublic()
+    bus.emit('onTavernSpy', {
+      succeeded,
+      tapPct: spy.tapPct,
+      critChance: spy.critChance,
+    })
   })
 }

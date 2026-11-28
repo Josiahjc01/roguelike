@@ -6,18 +6,28 @@ import type { GameEventMap } from '../src/game/events/types'
 import { RunSim } from '../src/game/sim/sim'
 import { mulberry32 } from '../src/game/sim/rng'
 
-function spendKeenTap(bank: number, ranks: Record<string, number>): number {
-  const node = META_NODES.find((entry) => entry.id === 'keenTap')
-  if (!node) throw new Error('Keen Tap is missing')
+// Crown tree v1.4: Keen Tap was replaced by Royal Seal (root) -> Scepter Might (+25% tap per level).
+const TAP_NODE = 'cr_sc_might'
+
+function buyAll(id: string, bank: number, ranks: Record<string, number>, maxBuys = Infinity): number {
+  const node = META_NODES.find((entry) => entry.id === id)
+  if (!node) throw new Error(`${id} is missing`)
   let left = bank
-  while ((ranks.keenTap ?? 0) < node.maxRank) {
-    const rank = ranks.keenTap ?? 0
+  let bought = 0
+  while ((ranks[id] ?? 0) < node.maxRank && bought < maxBuys) {
+    const rank = ranks[id] ?? 0
     const cost = node.costs[rank] ?? node.costs[node.costs.length - 1]
     if (!metaRequirementsMet(node, ranks) || cost > left) break
     left -= cost
-    ranks.keenTap = rank + 1
+    ranks[id] = rank + 1
+    bought += 1
   }
   return left
+}
+
+function spendKeenTap(bank: number, ranks: Record<string, number>): number {
+  const left = buyAll('cr_royal_seal', bank, ranks)
+  return buyAll(TAP_NODE, left, ranks, 1)
 }
 
 function format(report: ReturnType<typeof simulateFreshRun>): string {
@@ -56,7 +66,7 @@ describe('fresh first run pacing', () => {
     }
   })
 
-  it('each later run that buys Keen Tap lasts 3 to 4.5 minutes longer', () => {
+  it('each later run that buys a Scepter Might rank lasts 3 to 4.5 minutes longer', () => {
     const lines: string[] = []
     for (const seed of [1, 2, 3]) {
       const ranks: Record<string, number> = {}
@@ -66,10 +76,10 @@ describe('fresh first run pacing', () => {
         const report = simulateFreshRun(seed, { ...ranks })
         times.push(report.totalSeconds)
         bank += report.crowns
-        const before = ranks.keenTap ?? 0
+        const before = ranks[TAP_NODE] ?? 0
         bank = spendKeenTap(bank, ranks)
-        if (run < 2) expect(ranks.keenTap, format(report)).toBe(before + 1)
-        lines.push(`seed ${seed} run ${run + 1} ${format(report)} keen ${ranks.keenTap}`)
+        if (run < 2) expect(ranks[TAP_NODE], format(report)).toBe(before + 1)
+        lines.push(`seed ${seed} run ${run + 1} ${format(report)} might ${ranks[TAP_NODE]}`)
       }
       const detail = lines.join('\n\n')
       expect(times[1] - times[0], detail).toBeGreaterThanOrEqual(3 * 60)

@@ -1,0 +1,1034 @@
+{
+  "$schema": "./schema.json",
+  "version": "1.0.0",
+  "title": "Crown Prestige Tree",
+  "description": "Permanent. Bought with Crowns earned when a run ends (castle falls or forfeit). Crown formula lives in economy.json -> prestige.",
+  "branches": {
+    "root": "Royal Seal",
+    "scepter": "Scepter (tap power)",
+    "bulwark": "Bulwark (castle and towers)",
+    "treasury": "Treasury (gold, tempo, crowns)",
+    "capstone": "Crown of Ages"
+  },
+  "nodes": [
+    {
+      "id": "cr_royal_seal",
+      "name": "Royal Seal",
+      "category": "crown",
+      "description": "Root. Start every run with +40 gold.",
+      "currency": "crowns",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.0
+        }
+      },
+      "max_level": 1,
+      "effect": {
+        "stat": "start_gold",
+        "op": "add",
+        "base": 40,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 40
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [],
+      "tags": [
+        "root"
+      ],
+      "branch": "root",
+      "tier": 0
+    },
+    {
+      "id": "cr_sc_might",
+      "name": "Scepter of Might",
+      "category": "crown",
+      "description": "+25% tap damage per level. The strongest branch by design.",
+      "currency": "crowns",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.25,
+          "linear": 0.0
+        }
+      },
+      "max_level": 20,
+      "effect": {
+        "stat": "tap_damage_mult",
+        "op": "mult",
+        "base": 0.25,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.25
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_royal_seal",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "scepter"
+      ],
+      "branch": "scepter",
+      "tier": 1
+    },
+    {
+      "id": "cr_sc_keen_eye",
+      "name": "Keen Eye",
+      "category": "crown",
+      "description": "+2% crit chance per level.",
+      "currency": "crowns",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 5,
+      "effect": {
+        "stat": "crit_chance",
+        "op": "add",
+        "base": 0.02,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.02
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_sc_might",
+          "level": 2
+        }
+      ],
+      "tags": [
+        "scepter",
+        "crit"
+      ],
+      "branch": "scepter",
+      "tier": 2
+    },
+    {
+      "id": "cr_sc_heavy_crown",
+      "name": "Heavy Crown",
+      "category": "crown",
+      "description": "+0.25x crit multiplier per level.",
+      "currency": "crowns",
+      "base_cost": 3,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 6,
+      "effect": {
+        "stat": "crit_mult",
+        "op": "add",
+        "base": 0.25,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.25
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_sc_keen_eye",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "scepter",
+        "crit"
+      ],
+      "branch": "scepter",
+      "tier": 2
+    },
+    {
+      "id": "cr_sc_flurry",
+      "name": "Royal Flurry",
+      "category": "crown",
+      "description": "+3% multi-tap chance per level.",
+      "currency": "crowns",
+      "base_cost": 3,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 5,
+      "effect": {
+        "stat": "multi_tap_chance",
+        "op": "add",
+        "base": 0.03,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.03
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_sc_might",
+          "level": 3
+        }
+      ],
+      "tags": [
+        "scepter"
+      ],
+      "branch": "scepter",
+      "tier": 2
+    },
+    {
+      "id": "cr_sc_page_boy",
+      "name": "Page Boy",
+      "category": "crown",
+      "description": "+0.05 auto-taps/sec per level, every run (shares the 0.75/s auto-tap cap).",
+      "currency": "crowns",
+      "base_cost": 3,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.4,
+          "linear": 0.0
+        }
+      },
+      "max_level": 3,
+      "effect": {
+        "stat": "auto_tap_rate",
+        "op": "add",
+        "base": 0.05,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.05
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_sc_flurry",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "scepter",
+        "idle"
+      ],
+      "branch": "scepter",
+      "tier": 3
+    },
+    {
+      "id": "cr_sc_giantslayer",
+      "name": "Giantslayer",
+      "category": "crown",
+      "description": "+20% damage to elites and bosses per level.",
+      "currency": "crowns",
+      "base_cost": 3,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 8,
+      "effect": {
+        "stat": "boss_damage_mult",
+        "op": "mult",
+        "base": 0.2,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.2
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_sc_heavy_crown",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "scepter",
+        "boss"
+      ],
+      "branch": "scepter",
+      "tier": 3
+    },
+    {
+      "id": "cr_sc_kingslayer",
+      "name": "Kingslayer's Scepter",
+      "category": "crown",
+      "description": "MILESTONE: x1.4 all tap damage.",
+      "currency": "crowns",
+      "base_cost": 90,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.0
+        }
+      },
+      "max_level": 1,
+      "effect": {
+        "stat": "tap_damage_mult",
+        "op": "mult",
+        "base": 0.4,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.4
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_sc_giantslayer",
+          "level": 2
+        },
+        {
+          "id": "cr_sc_flurry",
+          "level": 2
+        }
+      ],
+      "tags": [
+        "scepter",
+        "milestone"
+      ],
+      "branch": "scepter",
+      "tier": 4
+    },
+    {
+      "id": "cr_kp_stone",
+      "name": "Ancestral Stone",
+      "category": "crown",
+      "description": "+10% castle max HP per level.",
+      "currency": "crowns",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.25,
+          "linear": 0.0
+        }
+      },
+      "max_level": 15,
+      "effect": {
+        "stat": "castle_hp_mult",
+        "op": "mult",
+        "base": 0.1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.1
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_royal_seal",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "bulwark"
+      ],
+      "branch": "bulwark",
+      "tier": 1
+    },
+    {
+      "id": "cr_kp_veterans",
+      "name": "Veteran Archers",
+      "category": "crown",
+      "description": "+10% tower DPS per level (support only).",
+      "currency": "crowns",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 6,
+      "effect": {
+        "stat": "tower_dps_mult",
+        "op": "mult",
+        "base": 0.1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.1
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_kp_stone",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "bulwark",
+        "idle"
+      ],
+      "branch": "bulwark",
+      "tier": 2
+    },
+    {
+      "id": "cr_kp_old_tower",
+      "name": "Old Watchtower",
+      "category": "crown",
+      "description": "Start each run with +2.5 tower DPS per level.",
+      "currency": "crowns",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 5,
+      "effect": {
+        "stat": "tower_dps",
+        "op": "add",
+        "base": 2.5,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 2.5
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_kp_veterans",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "bulwark",
+        "idle"
+      ],
+      "branch": "bulwark",
+      "tier": 2
+    },
+    {
+      "id": "cr_kp_masonry",
+      "name": "Royal Masonry",
+      "category": "crown",
+      "description": "+3% repair between waves per level.",
+      "currency": "crowns",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 5,
+      "effect": {
+        "stat": "repair_pct",
+        "op": "add",
+        "base": 0.03,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.03
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_kp_stone",
+          "level": 2
+        }
+      ],
+      "tags": [
+        "bulwark",
+        "sustain"
+      ],
+      "branch": "bulwark",
+      "tier": 2
+    },
+    {
+      "id": "cr_kp_deep_moat",
+      "name": "Deep Moat",
+      "category": "crown",
+      "description": "+4% moat slow per level (still capped at 50% total).",
+      "currency": "crowns",
+      "base_cost": 3,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 5,
+      "effect": {
+        "stat": "moat_slow",
+        "op": "add",
+        "base": 0.04,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.04
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_kp_masonry",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "bulwark",
+        "control"
+      ],
+      "branch": "bulwark",
+      "tier": 3
+    },
+    {
+      "id": "cr_kp_blast_ward",
+      "name": "Blast Ward",
+      "category": "crown",
+      "description": "-10% Bomb Goblin damage per level.",
+      "currency": "crowns",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 5,
+      "effect": {
+        "stat": "bomb_damage_reduction",
+        "op": "add",
+        "base": 0.1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.1
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_kp_stone",
+          "level": 3
+        }
+      ],
+      "tags": [
+        "bulwark",
+        "counter"
+      ],
+      "branch": "bulwark",
+      "tier": 3
+    },
+    {
+      "id": "cr_kp_second_wind",
+      "name": "Second Wind",
+      "category": "crown",
+      "description": "MILESTONE: once per run, the castle survives a fatal blow at 40% HP.",
+      "currency": "crowns",
+      "base_cost": 90,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.0
+        }
+      },
+      "max_level": 1,
+      "effect": {
+        "stat": "revive_count",
+        "op": "add",
+        "base": 1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 1
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_kp_deep_moat",
+          "level": 1
+        },
+        {
+          "id": "cr_kp_veterans",
+          "level": 3
+        }
+      ],
+      "tags": [
+        "bulwark",
+        "milestone"
+      ],
+      "branch": "bulwark",
+      "tier": 4
+    },
+    {
+      "id": "cr_tr_coffers",
+      "name": "Royal Coffers",
+      "category": "crown",
+      "description": "+12% gold per level.",
+      "currency": "crowns",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.25,
+          "linear": 0.0
+        }
+      },
+      "max_level": 20,
+      "effect": {
+        "stat": "gold_mult",
+        "op": "mult",
+        "base": 0.12,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.12
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_royal_seal",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "treasury",
+        "economy"
+      ],
+      "branch": "treasury",
+      "tier": 1
+    },
+    {
+      "id": "cr_tr_waymark",
+      "name": "Royal Waymark",
+      "category": "crown",
+      "description": "UNLOCK: start new runs at 10% of your best wave per level (tier 1 = 10% for 65 crowns, tier 2 = 20% for 195). Fresh runs start at wave 1 until this is bought. Skipped waves pay 60% of their gold and gems.",
+      "currency": "crowns",
+      "base_cost": 65,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 3.0
+        }
+      },
+      "max_level": 2,
+      "effect": {
+        "stat": "start_wave_frac",
+        "op": "add",
+        "base": 0.1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.1
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_tr_coffers",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "treasury",
+        "tempo",
+        "unlock"
+      ],
+      "branch": "treasury",
+      "tier": 2
+    },
+    {
+      "id": "cr_tr_charter",
+      "name": "Royal Charter",
+      "category": "crown",
+      "description": "+6% of your best wave per level on top of Royal Waymark (max 50% total); skipped waves pay 60% of their gold and gems.",
+      "currency": "crowns",
+      "base_cost": 3,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.5,
+          "linear": 0.0
+        }
+      },
+      "max_level": 5,
+      "effect": {
+        "stat": "start_wave_frac",
+        "op": "add",
+        "base": 0.06,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.06
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_tr_waymark",
+          "level": 2
+        }
+      ],
+      "tags": [
+        "treasury",
+        "tempo"
+      ],
+      "branch": "treasury",
+      "tier": 3
+    },
+    {
+      "id": "cr_tr_rabbits_foot",
+      "name": "Royal Rabbit's Foot",
+      "category": "crown",
+      "description": "+10% luck per level: raises the per-wave relic drop chance (see relics.json). Soft-capped: 5% at default luck, 8% at 3 ranks, 15% at max luck.",
+      "currency": "crowns",
+      "base_cost": 4,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.5,
+          "linear": 0.0
+        }
+      },
+      "max_level": 3,
+      "effect": {
+        "stat": "luck",
+        "op": "add",
+        "base": 0.1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.1
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_tr_coffers",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "treasury",
+        "luck"
+      ],
+      "branch": "treasury",
+      "tier": 2
+    },
+    {
+      "id": "cr_tr_tithe",
+      "name": "Crown Tithe",
+      "category": "crown",
+      "description": "+8% crowns earned per level.",
+      "currency": "crowns",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.35,
+          "linear": 0.0
+        }
+      },
+      "max_level": 10,
+      "effect": {
+        "stat": "crown_mult",
+        "op": "mult",
+        "base": 0.08,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.08
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_tr_coffers",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "treasury",
+        "meta"
+      ],
+      "branch": "treasury",
+      "tier": 2
+    },
+    {
+      "id": "cr_tr_gem_purse",
+      "name": "Gem Purse",
+      "category": "crown",
+      "description": "Start each run with +1 gem per level.",
+      "currency": "crowns",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.5,
+          "linear": 0.0
+        }
+      },
+      "max_level": 3,
+      "effect": {
+        "stat": "start_gems",
+        "op": "add",
+        "base": 1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 1
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_tr_coffers",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "treasury",
+        "gems"
+      ],
+      "branch": "treasury",
+      "tier": 2
+    },
+    {
+      "id": "cr_tr_bargain",
+      "name": "Bargain Charter",
+      "category": "crown",
+      "description": "-3% gold cost on all upgrades per level (shared 25% cap).",
+      "currency": "crowns",
+      "base_cost": 3,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.4,
+          "linear": 0.0
+        }
+      },
+      "max_level": 5,
+      "effect": {
+        "stat": "cost_reduction",
+        "op": "add",
+        "base": 0.03,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.03
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_tr_tithe",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "treasury",
+        "economy"
+      ],
+      "branch": "treasury",
+      "tier": 3
+    },
+    {
+      "id": "cr_tr_war_chest",
+      "name": "War Chest",
+      "category": "crown",
+      "description": "+20% wave-clear bonus per level.",
+      "currency": "crowns",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "polynomial",
+        "params": {
+          "power": 1.3,
+          "linear": 0.0
+        }
+      },
+      "max_level": 8,
+      "effect": {
+        "stat": "wave_bonus_mult",
+        "op": "mult",
+        "base": 0.2,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.2
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_tr_coffers",
+          "level": 2
+        }
+      ],
+      "tags": [
+        "treasury",
+        "economy"
+      ],
+      "branch": "treasury",
+      "tier": 3
+    },
+    {
+      "id": "cr_tr_royal_mint",
+      "name": "Royal Mint",
+      "category": "crown",
+      "description": "MILESTONE: x1.3 all gold.",
+      "currency": "crowns",
+      "base_cost": 90,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.0
+        }
+      },
+      "max_level": 1,
+      "effect": {
+        "stat": "gold_mult",
+        "op": "mult",
+        "base": 0.3,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.3
+          }
+        },
+        "source": "crown"
+      },
+      "prereqs": [
+        {
+          "id": "cr_tr_bargain",
+          "level": 1
+        },
+        {
+          "id": "cr_tr_charter",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "treasury",
+        "milestone"
+      ],
+      "branch": "treasury",
+      "tier": 4
+    },
+    {
+      "id": "cr_crown_of_ages",
+      "name": "Crown of Ages",
+      "category": "crown",
+      "description": "CAPSTONE: x1.4 tap damage, +25% crowns. Needs all three milestones.",
+      "currency": "crowns",
+      "base_cost": 180,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.0
+        }
+      },
+      "max_level": 1,
+      "effect": [
+        {
+          "stat": "tap_damage_mult",
+          "op": "mult",
+          "base": 0.4,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.4
+            }
+          },
+          "source": "crown"
+        },
+        {
+          "stat": "crown_mult",
+          "op": "mult",
+          "base": 0.25,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.25
+            }
+          },
+          "source": "crown"
+        }
+      ],
+      "prereqs": [
+        {
+          "id": "cr_sc_kingslayer",
+          "level": 1
+        },
+        {
+          "id": "cr_kp_second_wind",
+          "level": 1
+        },
+        {
+          "id": "cr_tr_royal_mint",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "capstone"
+      ],
+      "branch": "capstone",
+      "tier": 5
+    }
+  ]
+}

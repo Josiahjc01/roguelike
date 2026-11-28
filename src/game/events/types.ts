@@ -1,8 +1,8 @@
 import type { Big } from '../num/Big'
-import type { DisplayScaleChoice } from '../../modules/settings'
+import type { SettingsPatch } from '../../modules/settings'
 import type { MenuScreenId } from '../../modules/menuScreens'
 
-export type HitSource = 'tap' | 'lightning'
+export type HitSource = 'tap' | 'autoTap' | 'lightning' | 'tower'
 
 export type HitPayload = {
   uid: number
@@ -57,25 +57,42 @@ export type RunEndPayload = {
   combatSeconds: number
 }
 
+export type RelicDropPayload = {
+  relicId: string
+  x: number
+  y: number
+}
+
+export type RelicPickupPayload = {
+  relicId: string
+  stacks: number
+  isNew: boolean
+}
+
 export type GameEventMap = {
   onHit: HitPayload
   onCrit: HitPayload
   onKill: KillPayload
   onCastleDamaged: CastleDamagePayload
   onPurchase: PurchasePayload
+  onPurchaseDenied: { id: string; x: number; y: number }
   onWaveStart: WavePayload
   onWaveEnd: WavePayload
   onRunEnd: RunEndPayload
   onMiss: MissPayload
   onUiClick: Record<string, never>
-  onSettingsChanged: { screenshakeIntensity: number; sfxVolume: number; displayScale: DisplayScaleChoice }
+  onSettingsChanged: SettingsPatch
   onAchievement: { id: string }
   onRequestCastleUpgrade: Record<string, never>
   onCastleLevel: { level: number; cost: Big }
   onRequestTavernLoan: Record<string, never>
   onRequestTavernRepay: Record<string, never>
   onTavernLoan: { gold: Big; debt: Big }
+  onRequestTavernSpy: Record<string, never>
+  onTavernSpy: { succeeded: boolean; tapPct: number; critChance: number }
   onRequestResearch: { id: string }
   onResearch: { id: string; rank: number; cost: Big }
-  onMenu: { screen: MenuScreenId }
+  onRelicDropped: RelicDropPayload
+  onRelicPickedUp: RelicPickupPayload
+  onMenu: { screen: MenuScreenId; open?: boolean }
 }

@@ -1,0 +1,569 @@
+{
+  "$schema": "./schema.json",
+  "version": "1.0.0",
+  "title": "Castle Upgrades",
+  "description": "Bought with gold between waves. Reset on prestige.",
+  "nodes": [
+    {
+      "id": "cas_stone_walls",
+      "name": "Stone Walls",
+      "category": "castle",
+      "description": "+20 castle max HP per level.",
+      "currency": "gold",
+      "base_cost": 20,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.17
+        }
+      },
+      "max_level": 100,
+      "effect": {
+        "stat": "castle_hp",
+        "op": "add",
+        "base": 20,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 20
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "defense",
+        "core"
+      ]
+    },
+    {
+      "id": "cas_mortar",
+      "name": "Mortar & Pitch",
+      "category": "castle",
+      "description": "+6% castle max HP per level.",
+      "currency": "gold",
+      "base_cost": 110,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.24
+        }
+      },
+      "max_level": 20,
+      "effect": {
+        "stat": "castle_hp_mult",
+        "op": "mult",
+        "base": 0.06,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.06
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "cas_stone_walls",
+          "level": 5
+        }
+      ],
+      "tags": [
+        "defense",
+        "multiplier"
+      ]
+    },
+    {
+      "id": "cas_shingles",
+      "name": "Shingle Armor",
+      "category": "castle",
+      "description": "Castle takes less damage. Diminishing, caps at 60% reduction.",
+      "currency": "gold",
+      "base_cost": 50,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.25
+        }
+      },
+      "max_level": 25,
+      "effect": {
+        "stat": "castle_armor_pct",
+        "op": "add",
+        "base": 0.04,
+        "per_level": {
+          "type": "diminishing",
+          "params": {
+            "cap": 0.6
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "defense"
+      ]
+    },
+    {
+      "id": "cas_masons",
+      "name": "Mason Guild",
+      "category": "castle",
+      "description": "+2% castle HP repaired between waves (base 5%).",
+      "currency": "gold",
+      "base_cost": 40,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.2
+        }
+      },
+      "max_level": 15,
+      "effect": {
+        "stat": "repair_pct",
+        "op": "add",
+        "base": 0.02,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.02
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "defense",
+        "sustain"
+      ]
+    },
+    {
+      "id": "cas_archer_tower",
+      "name": "Archer Tower",
+      "category": "castle",
+      "description": "+2.5 tower DPS per level; towers shoot the front goblin. Support damage, not a win condition.",
+      "currency": "gold",
+      "base_cost": 25,
+      "cost_curve": {
+        "type": "piecewise",
+        "params": {
+          "segments": [
+            {
+              "from_level": 0,
+              "growth": 1.17
+            },
+            {
+              "from_level": 40,
+              "growth": 1.22
+            }
+          ]
+        }
+      },
+      "max_level": 100,
+      "effect": {
+        "stat": "tower_dps",
+        "op": "add",
+        "base": 2.5,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 2.5
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "idle",
+        "damage",
+        "core"
+      ]
+    },
+    {
+      "id": "cas_longbow",
+      "name": "Longbow Drills",
+      "category": "castle",
+      "description": "+5% tower DPS per level.",
+      "currency": "gold",
+      "base_cost": 150,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.25
+        }
+      },
+      "max_level": 10,
+      "effect": {
+        "stat": "tower_dps_mult",
+        "op": "mult",
+        "base": 0.05,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.05
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "cas_archer_tower",
+          "level": 5
+        }
+      ],
+      "tags": [
+        "idle",
+        "multiplier"
+      ]
+    },
+    {
+      "id": "cas_ballista",
+      "name": "Ballista",
+      "category": "castle",
+      "description": "+7.5 tower DPS per level; heavy bolts.",
+      "currency": "gold",
+      "base_cost": 800,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.28
+        }
+      },
+      "max_level": 20,
+      "effect": {
+        "stat": "tower_dps",
+        "op": "add",
+        "base": 7.5,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 7.5
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "cas_archer_tower",
+          "level": 15
+        }
+      ],
+      "tags": [
+        "idle",
+        "damage"
+      ]
+    },
+    {
+      "id": "cas_bat_nets",
+      "name": "Bat Nets",
+      "category": "castle",
+      "description": "+20% tower damage vs Bat Swarms per level.",
+      "currency": "gold",
+      "base_cost": 110,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.22
+        }
+      },
+      "max_level": 10,
+      "effect": {
+        "stat": "flying_damage_mult",
+        "op": "mult",
+        "base": 0.2,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.2
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "cas_archer_tower",
+          "level": 3
+        }
+      ],
+      "tags": [
+        "anti_air"
+      ]
+    },
+    {
+      "id": "cas_moat",
+      "name": "Moat",
+      "category": "castle",
+      "description": "Slows walking goblins (bats fly over). Diminishing, cap 50%.",
+      "currency": "gold",
+      "base_cost": 60,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.25
+        }
+      },
+      "max_level": 15,
+      "effect": {
+        "stat": "moat_slow",
+        "op": "add",
+        "base": 0.04,
+        "per_level": {
+          "type": "diminishing",
+          "params": {
+            "cap": 0.5
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "control",
+        "defense"
+      ]
+    },
+    {
+      "id": "cas_bramble_moat",
+      "name": "Bramble Moat",
+      "category": "castle",
+      "description": "Thorny moat: +1 DPS to walking goblins while they cross (scales with tower multipliers).",
+      "currency": "gold",
+      "base_cost": 120,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.24
+        }
+      },
+      "max_level": 25,
+      "effect": {
+        "stat": "moat_dps",
+        "op": "add",
+        "base": 1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 1
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "cas_moat",
+          "level": 3
+        }
+      ],
+      "tags": [
+        "idle",
+        "damage"
+      ]
+    },
+    {
+      "id": "cas_tax_collector",
+      "name": "Tax Collector",
+      "category": "castle",
+      "description": "+6% gold from kills per level.",
+      "currency": "gold",
+      "base_cost": 50,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.24
+        }
+      },
+      "max_level": 40,
+      "effect": {
+        "stat": "gold_mult",
+        "op": "mult",
+        "base": 0.06,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.06
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "economy"
+      ]
+    },
+    {
+      "id": "cas_bounty_board",
+      "name": "Bounty Board",
+      "category": "castle",
+      "description": "+25% wave-clear bonus gold per level.",
+      "currency": "gold",
+      "base_cost": 80,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.22
+        }
+      },
+      "max_level": 20,
+      "effect": {
+        "stat": "wave_bonus_mult",
+        "op": "mult",
+        "base": 0.25,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.25
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [],
+      "tags": [
+        "economy"
+      ]
+    },
+    {
+      "id": "cas_royal_treasury",
+      "name": "Royal Treasury",
+      "category": "castle",
+      "description": "+1% interest on banked gold between waves (cap 10%, max payout = wave-clear bonus).",
+      "currency": "gold",
+      "base_cost": 200,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.3
+        }
+      },
+      "max_level": 10,
+      "effect": {
+        "stat": "interest_rate",
+        "op": "add",
+        "base": 0.01,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.01
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "cas_tax_collector",
+          "level": 3
+        }
+      ],
+      "tags": [
+        "economy"
+      ]
+    },
+    {
+      "id": "cas_bomb_shelter",
+      "name": "Bomb Shelter",
+      "category": "castle",
+      "description": "Reduces Bomb Goblin blast damage. Diminishing, cap 75%.",
+      "currency": "gold",
+      "base_cost": 150,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.25
+        }
+      },
+      "max_level": 10,
+      "effect": {
+        "stat": "bomb_damage_reduction",
+        "op": "add",
+        "base": 0.08,
+        "per_level": {
+          "type": "diminishing",
+          "params": {
+            "cap": 0.75
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "cas_stone_walls",
+          "level": 8
+        }
+      ],
+      "tags": [
+        "defense",
+        "counter"
+      ]
+    },
+    {
+      "id": "cas_haggler",
+      "name": "Haggler's Stall",
+      "category": "castle",
+      "description": "-1.5% gold cost on all upgrades per level (cap 25% total).",
+      "currency": "gold",
+      "base_cost": 300,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.35
+        }
+      },
+      "max_level": 10,
+      "effect": {
+        "stat": "cost_reduction",
+        "op": "add",
+        "base": 0.015,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.015
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "cas_tax_collector",
+          "level": 5
+        }
+      ],
+      "tags": [
+        "economy"
+      ]
+    },
+    {
+      "id": "cas_gem_mine",
+      "name": "Gem Mine",
+      "category": "castle",
+      "description": "+1 extra gem each time you clear a 5th wave.",
+      "currency": "gold",
+      "base_cost": 500,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 3.0
+        }
+      },
+      "max_level": 3,
+      "effect": {
+        "stat": "gem_bonus",
+        "op": "add",
+        "base": 1,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 1
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "cas_tax_collector",
+          "level": 5
+        }
+      ],
+      "tags": [
+        "economy",
+        "gems"
+      ]
+    }
+  ]
+}

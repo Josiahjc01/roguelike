@@ -1,0 +1,150 @@
+{
+  "frames": {
+    "icon_gold": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_crown": {
+      "frame": {
+        "x": 16,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_heart": {
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_shield": {
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_sword": {
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_crit": {
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_multitap": {
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_autotap": {
+      "frame": {
+        "x": 112,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_archer_tower": {
+      "frame": {
+        "x": 0,
+        "y": 16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_repair": {
+      "frame": {
+        "x": 16,
+        "y": 16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_moat": {
+      "frame": {
+        "x": 32,
+        "y": 16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_weather": {
+      "frame": {
+        "x": 48,
+        "y": 16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_terrain": {
+      "frame": {
+        "x": 64,
+        "y": 16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_skull": {
+      "frame": {
+        "x": 80,
+        "y": 16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "icon_wave_flag": {
+      "frame": {
+        "x": 96,
+        "y": 16,
+        "w": 16,
+        "h": 16
+      }
+    }
+  },
+  "meta": {
+    "image": "icons.png",
+    "size": {
+      "w": 128,
+      "h": 32
+    },
+    "app": "hand-authored pixel art (src/ui/icons.py)",
+    "cell": 16,
+    "meaning": {
+      "icon_gold": "gold coin",
+      "icon_crown": "crowns (prestige)",
+      "icon_heart": "castle HP",
+      "icon_shield": "defense",
+      "icon_sword": "tap damage",
+      "icon_crit": "crit",
+      "icon_multitap": "multi-tap",
+      "icon_autotap": "auto-tap",
+      "icon_archer_tower": "archer tower",
+      "icon_repair": "repair",
+      "icon_moat": "moat",
+      "icon_weather": "weather",
+      "icon_terrain": "terrain",
+      "icon_skull": "enemies / kills",
+      "icon_wave_flag": "wave"
+    }
+  }
+}

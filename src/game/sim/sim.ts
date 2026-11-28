@@ -1,20 +1,39 @@
+import economyJson from '../data/json/economy.json'
 import {
-  GOLD_GROWTH,
+  MAX_TAPS_PER_SECOND,
   clamp,
   crownsFor,
-  scaled,
   slowMultiplier,
-  upgradeCost,
 } from '../balance'
 import { Big } from '../num/Big'
 import { CONTACT_X, GROUND_Y, SPAWN_X } from '../data/layout'
 import { enemyById, type EnemyDef } from '../data/enemies'
-import { upgradeById, UPGRADES } from '../data/upgrades'
+import { upgradeById, upgradeNodeCost, upgradeRequirementsMet, UPGRADES } from '../data/upgrades'
 import { EventBus } from '../events/bus'
 import type { GameEventMap, HitSource } from '../events/types'
-import { rollRelicDrop, type HeldRelic } from '../data/relics'
-import { damageMultiplier, hpMultiplier } from '../../modules/waveScaling'
+import {
+  relicById,
+  rollWaveRelic,
+  type HeldRelic,
+} from '../data/relics'
+import {
+  waveClearBonusGold,
+  waveDamage,
+  waveHp,
+  waveKillGold,
+} from '../../modules/waveScaling'
+import { sanitizeResearchRanks } from '../../modules/researchLab'
+import {
+  TAVERN_AUTO_REPAY_FRACTION,
+  TAVERN_DEFAULT_WAVES,
+  TAVERN_LOAN_INTEREST,
+  applyUnpaidLoanCrownCut,
+  repayAmount,
+  type TavernSpyState,
+} from '../../modules/tavern'
 import { spawnList } from '../data/waves'
+import { ENVIRONMENTAL_EFFECTS, envCost, envEffectById, type EnvironmentalEffectDef } from '../data/environment'
+import { effectValue } from '../data/effects'
 import { derive, type Derived, type Ranks, type StatOverrides } from './derive'
 import { mulberry32 } from './rng'
 import { type WaveStat } from './csv'
@@ -39,64 +58,159 @@ export type EnemyInst = {
   speed: number
   damage: Big
   gold: Big
+  armor: number
+  flying: boolean
+  explodesOnContact: boolean
   attackInterval: number
   attackT: number
   stopX: number
   slowResist: number
   boss: boolean
+  siegeStacks: number
+  carryingRelicId: string | null
+  carryingRelicFallbackGold: number
   state: 'walk' | 'attack' | 'dead'
+}
+
+export type ActiveRunSnapshot = {
+  seed: number
+  wave: number
+  phase: 'combat' | 'recap' | 'intermission'
+  gold: string | number
+  goldEarnedThisRun: string | number
+  castleHp: string | number
+  levels: Record<string, number>
+  castleLevel: number
+  researchRanks: Record<string, number>
+  envRanks: Record<string, number>
+  tavernDebt: string | number
+  tavernLoanInterest: number
+  tavernLoanGraceWaves: number
+  tavernLoanWavesOverdue: number
+  tavernLoanDefaulted: boolean
+  tavernSpyState: TavernSpyState | null
+  relics: HeldRelic[]
+  kills: number
+  bossKills: number
+  highestCleared: number
+  revivesLeft?: number
+  gems?: number
 }
 
 export type RunOptions = {
   bus: EventBus<GameEventMap>
   metaRanks?: Ranks
   rng?: () => number
+  seed?: number
+  /** Best wave cleared across runs; Royal Waymark/Charter start new runs at a fraction of it. */
+  bestWave?: number
+}
+
+/** cr_kp_second_wind: survive a fatal blow at this fraction of max HP (crown_prestige_tree.json description). */
+const REVIVE_HP_FRAC = 0.4
+/** cr_tr_waymark/charter: skipped waves pay this share of their gold (crown_prestige_tree.json description). */
+const SKIPPED_WAVE_GOLD_SHARE = 0.6
+
+type QueuedSpawn = {
+  id: string
+  delay: number
+  relicId: string | null
+  relicFallbackGold: number
+}
+
+function hashSeed(seed: number, salt: string): number {
+  let h = (seed ^ 0x811c9dc5) >>> 0
+  for (let i = 0; i < salt.length; i++) {
+    h ^= salt.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h || 1
 }
 
 export class RunSim {
   readonly bus: EventBus<GameEventMap>
   readonly metaRanks: Ranks
+  readonly seed: number
   private rng: () => number
+  private relicRng: () => number
   private uid = 1
   private levels: Ranks = {}
   private overrides: StatOverrides = {}
-  private spawnQueue: { id: string; delay: number }[] = []
+  private spawnQueue: QueuedSpawn[] = []
   private spawnWait = 0
   private waveEnding = false
   private clearDelay = 0
   private lightningT = 0
+  private towerT = 0
+  private tapTimestamps: number[] = []
+  private forcedDropNext = false
 
   phase: 'combat' | 'recap' | 'intermission' | 'ended' = 'combat'
   wave = 1
   gold = Big.zero
+  goldEarnedThisRun = Big.zero
   kills = 0
   bossKills = 0
   highestCleared = 0
   elapsed = 0
   waveElapsed = 0
-  castleHp = Big.zero
-  stats: Derived
-  enemies: EnemyInst[] = []
-  waveStats: WaveStat[] = []
-  result: RunResult | null = null
-  /** Run-only relics. Phase 2 fills the catalog and this luck roll. */
-  relics: HeldRelic[] = []
-  luck = 0
-  castleLevel = 0
-  researchRanks: Record<string, number> = {}
-  tavernDebt = Big.zero
   godMode = false
   timeScale = 1
+  luckMult = 1
+
+  castleLevel = 0
+  researchRanks: Record<string, number> = {}
+  envRanks: Record<string, number> = {}
+  tavernDebt = Big.zero
+  tavernLoanInterest = TAVERN_LOAN_INTEREST
+  tavernLoanGraceWaves = TAVERN_DEFAULT_WAVES
+  tavernLoanWavesOverdue = 0
+  tavernLoanDefaulted = false
+  tavernSpyState: TavernSpyState | null = null
+
+  relics: HeldRelic[] = []
+  /** Run currency for environmental effects (economy.json gems: 1 per 5th wave + 1 per boss). */
+  gems = 0
+  pendingRelicSplashes: string[] = []
+  enemies: EnemyInst[] = []
+  waveStats: WaveStat[] = []
+  stats: Derived
+  castleHp: Big
+  result: RunResult | null = null
   paused = false
   hitstopMs = 0
 
   constructor(options: RunOptions) {
     this.bus = options.bus
     this.metaRanks = { ...(options.metaRanks ?? {}) }
-    this.rng = options.rng ?? mulberry32(1)
+    this.seed = options.seed ?? 1
+    this.rng = options.rng ?? mulberry32(this.seed)
+    this.relicRng = mulberry32(hashSeed(this.seed, 'relics'))
     this.stats = derive(this.metaRanks, this.levels, this.overrides, this.relics, this.runMods())
     this.castleHp = this.stats.maxHp
+    if (this.stats.startGold > 0) {
+      this.gold = Big.from(this.stats.startGold)
+    }
+    this.revivesLeft = this.stats.revive
+    this.gems = this.stats.startGems
+    const startAt = Math.floor((options.bestWave ?? 0) * this.stats.startWaveFrac)
+    if (startAt > 1) {
+      let skippedGold = Big.zero
+      for (let w = 1; w < startAt; w++) skippedGold = skippedGold.plus(waveClearBonusGold(w))
+      skippedGold = skippedGold.times(SKIPPED_WAVE_GOLD_SHARE).round()
+      this.gold = this.gold.plus(skippedGold)
+      this.goldEarnedThisRun = this.goldEarnedThisRun.plus(skippedGold)
+      this.wave = startAt
+      this.highestCleared = startAt - 1
+    }
     this.startWave()
+  }
+
+  /** Remaining Second Wind revives this run. */
+  revivesLeft = 0
+
+  get luck(): number {
+    return this.stats.luck
   }
 
   level(id: string): number {
@@ -111,11 +225,17 @@ export class RunSim {
     return this.overrides.crit ?? null
   }
 
+  liveTapsPerSecond(): number {
+    const cutoff = this.elapsed - 1
+    this.tapTimestamps = this.tapTimestamps.filter((t) => t > cutoff)
+    return this.tapTimestamps.length
+  }
+
   cost(id: string): Big | null {
     const def = upgradeById(id)
     const level = this.level(id)
     if (level >= def.maxLevel) return null
-    return upgradeCost(def.baseCost, def.growth, level)
+    return upgradeNodeCost(def, level, this.stats.costReduction)
   }
 
   requestHitstop(ms: number): void {
@@ -140,8 +260,48 @@ export class RunSim {
     this.recompute(this.stats.maxHp)
   }
 
+  forceNextRelicDrop(): void {
+    this.forcedDropNext = true
+  }
+
+  grantRelic(id: string): boolean {
+    const def = relicById(id)
+    if (!def) return false
+    this.collectRelic(def.id)
+    return true
+  }
+
+  collectRelic(id: string): { stacks: number; isNew: boolean } {
+    const def = relicById(id)
+    if (!def || this.phase === 'ended') return { stacks: 0, isNew: false }
+    const existing = this.relics.find((r) => r.id === id)
+    let stacks = 1
+    let isNew = false
+    if (existing) {
+      if (existing.stacks < def.maxStacks) {
+        existing.stacks += 1
+      }
+      stacks = existing.stacks
+    } else {
+      this.relics.push({ id, stacks: 1 })
+      isNew = true
+    }
+    this.pendingRelicSplashes.push(id)
+    this.recompute(this.stats.maxHp)
+    this.bus.emit('onRelicPickedUp', { relicId: id, stacks, isNew })
+    return { stacks, isNew }
+  }
+
+  consumePendingRelicSplashes(): string[] {
+    const out = [...this.pendingRelicSplashes]
+    this.pendingRelicSplashes = []
+    return out
+  }
+
   addGold(amount: number | Big): void {
-    this.gold = this.gold.plus(amount)
+    const val = Big.from(amount)
+    this.gold = this.gold.plus(val)
+    if (val.gt(0)) this.goldEarnedThisRun = this.goldEarnedThisRun.plus(val)
   }
 
   update(ms: number): void {
@@ -160,6 +320,7 @@ export class RunSim {
     this.tickRegen(dt)
     this.tickSpawns(dt)
     this.tickLightning(dt)
+    this.tickTower(dt)
     this.tickEnemies(dt)
     this.enemies = this.enemies.filter((enemy) => enemy.state !== 'dead')
     if (this.phase !== 'combat') return
@@ -180,12 +341,81 @@ export class RunSim {
     this.recompute(this.stats.maxHp)
   }
 
-  private runMods(): { castleLevel: number; researchRanks: Record<string, number> } {
-    return { castleLevel: this.castleLevel, researchRanks: this.researchRanks }
+  private runMods() {
+    return {
+      castleLevel: this.castleLevel,
+      researchRanks: this.researchRanks,
+      tavernSpy: this.tavernSpyState,
+      envRanks: this.envRanks,
+    }
+  }
+
+  exportRunState(): ActiveRunSnapshot {
+    return {
+      seed: this.seed,
+      wave: this.wave,
+      phase: this.phase === 'ended' ? 'intermission' : this.phase,
+      gold: this.gold.toJSON(),
+      goldEarnedThisRun: this.goldEarnedThisRun.toJSON(),
+      castleHp: this.castleHp.toJSON(),
+      levels: { ...this.levels },
+      castleLevel: this.castleLevel,
+      researchRanks: { ...this.researchRanks },
+      envRanks: { ...this.envRanks },
+      tavernDebt: this.tavernDebt.toJSON(),
+      tavernLoanInterest: this.tavernLoanInterest,
+      tavernLoanGraceWaves: this.tavernLoanGraceWaves,
+      tavernLoanWavesOverdue: this.tavernLoanWavesOverdue,
+      tavernLoanDefaulted: this.tavernLoanDefaulted,
+      tavernSpyState: this.tavernSpyState,
+      relics: this.relics.map((r) => ({ ...r })),
+      kills: this.kills,
+      bossKills: this.bossKills,
+      highestCleared: this.highestCleared,
+      revivesLeft: this.revivesLeft,
+      gems: this.gems,
+    }
+  }
+
+  static fromSnapshot(snapshot: ActiveRunSnapshot, options: RunOptions): RunSim {
+    const sim = new RunSim({ ...options, seed: snapshot.seed ?? options.seed ?? 1 })
+    sim.wave = Math.max(1, snapshot.wave)
+    sim.phase = snapshot.phase === 'combat' ? 'intermission' : snapshot.phase
+    sim.enemies = []
+    sim.spawnQueue = []
+    sim.gold = Big.fromJSON(snapshot.gold)
+    sim.goldEarnedThisRun = Big.fromJSON(snapshot.goldEarnedThisRun ?? snapshot.gold)
+    sim.levels = { ...snapshot.levels }
+    sim.castleLevel = Math.max(0, snapshot.castleLevel)
+    sim.researchRanks = sanitizeResearchRanks(snapshot.researchRanks)
+    sim.envRanks = { ...(snapshot.envRanks ?? {}) }
+    sim.tavernDebt = Big.fromJSON(snapshot.tavernDebt)
+    sim.tavernLoanInterest = snapshot.tavernLoanInterest ?? TAVERN_LOAN_INTEREST
+    sim.tavernLoanGraceWaves = snapshot.tavernLoanGraceWaves ?? TAVERN_DEFAULT_WAVES
+    sim.tavernLoanWavesOverdue = snapshot.tavernLoanWavesOverdue ?? 0
+    sim.tavernLoanDefaulted = Boolean(snapshot.tavernLoanDefaulted)
+    sim.tavernSpyState = snapshot.tavernSpyState ?? null
+    sim.relics = Array.isArray(snapshot.relics) ? snapshot.relics.map((r) => ({ ...r })) : []
+    sim.kills = snapshot.kills ?? 0
+    sim.bossKills = snapshot.bossKills ?? 0
+    sim.highestCleared = snapshot.highestCleared ?? Math.max(0, sim.wave - 1)
+    sim.revivesLeft = snapshot.revivesLeft ?? sim.stats.revive
+    sim.gems = Math.max(0, Math.floor(snapshot.gems ?? sim.gems))
+    sim.recompute(Big.fromJSON(snapshot.castleHp))
+    return sim
+  }
+
+  private acceptPlayerTap(): boolean {
+    const cutoff = this.elapsed - 1
+    this.tapTimestamps = this.tapTimestamps.filter((t) => t > cutoff)
+    if (this.tapTimestamps.length >= MAX_TAPS_PER_SECOND) return false
+    this.tapTimestamps.push(this.elapsed)
+    return true
   }
 
   noteTap(hit: boolean): void {
     if (this.phase !== 'combat') return
+    if (!hit && !this.acceptPlayerTap()) return
     const stat = this.currentStat()
     if (!stat) return
     stat.taps += 1
@@ -196,10 +426,51 @@ export class RunSim {
     if (this.paused || this.phase !== 'combat') return false
     const enemy = this.enemies.find((candidate) => candidate.uid === uid && candidate.state !== 'dead')
     if (!enemy) return false
-    this.noteTap(true)
+    if (!this.acceptPlayerTap()) return false
+    const stat = this.currentStat()
+    if (stat) {
+      stat.taps += 1
+      stat.hits += 1
+    }
+
     const crit = this.rng() < this.stats.critChance
-    const damage = this.stats.tapDamage.times(crit ? this.stats.critMult : 1).max(1).round()
+    let base = this.stats.tapDamage
+    if (enemy.boss) {
+      base = base.plus(this.stats.bossTapFlat).times(this.stats.bossTapMult)
+    }
+    const mult = crit ? this.stats.critMult : 1
+    const rawDamage = base.times(mult).max(1).round()
+    const effectiveArmor = enemy.armor * (1 - this.stats.armorPierce)
+    const damage = rawDamage.times(1 - effectiveArmor).max(1).round()
     this.applyHit(enemy, damage, crit, 'tap')
+
+    // Multi-tap chance
+    if (this.stats.multiTapChance > 0 && enemy.state !== 'dead' && this.rng() < this.stats.multiTapChance) {
+      this.applyHit(enemy, damage, false, 'tap')
+    }
+    // Splash % to nearby living enemies
+    if (this.stats.splashPct > 0) {
+      const splashDmg = damage.times(this.stats.splashPct * economyJson.player.splash_crowd_factor).max(1).round()
+      for (const other of this.enemies) {
+        if (other.uid !== enemy.uid && other.state !== 'dead' && Math.abs(other.x - enemy.x) <= 56) {
+          this.applyHit(other, splashDmg, false, 'tap')
+        }
+      }
+    }
+    return true
+  }
+
+  /** Auto-tap deals flat base tap damage only: no crits, no multi-tap. */
+  autoTapFront(): boolean {
+    if (this.paused || this.phase !== 'combat') return false
+    let best: EnemyInst | null = null
+    for (const enemy of this.enemies) {
+      if (enemy.state === 'dead') continue
+      if (!best || enemy.x < best.x) best = enemy
+    }
+    if (!best) return false
+    const damage = this.stats.baseTapDamage.max(1).round()
+    this.applyHit(best, damage, false, 'autoTap')
     return true
   }
 
@@ -218,18 +489,28 @@ export class RunSim {
     this.phase = 'intermission'
   }
 
-  buy(id: string): boolean {
+  buy(id: string, x = 0, y = 0): boolean {
     if (this.phase !== 'intermission') return false
     const def = upgradeById(id)
+    if (!upgradeRequirementsMet(def, this.levels)) {
+      this.bus.emit('onPurchaseDenied', { id, x, y })
+      return false
+    }
     const level = this.level(id)
-    if (level >= def.maxLevel) return false
+    if (level >= def.maxLevel) {
+      this.bus.emit('onPurchaseDenied', { id, x, y })
+      return false
+    }
     const cost = this.cost(id)
-    if (!cost || this.gold.lt(cost)) return false
+    if (!cost || this.gold.lt(cost)) {
+      this.bus.emit('onPurchaseDenied', { id, x, y })
+      return false
+    }
     const previousMax = this.stats.maxHp
     this.gold = this.gold.minus(cost)
     this.levels[id] = level + 1
     this.recompute(previousMax)
-    this.bus.emit('onPurchase', { kind: 'upgrade', id, cost, level: level + 1, x: 0, y: 0 })
+    this.bus.emit('onPurchase', { kind: 'upgrade', id, cost, level: level + 1, x, y })
     return true
   }
 
@@ -237,6 +518,92 @@ export class RunSim {
     if (this.phase !== 'intermission') return
     this.wave += 1
     this.startWave()
+  }
+
+  private settleTavernOnWaveEnd(): void {
+    if (this.tavernSpyState) {
+      this.tavernSpyState = null
+      this.recompute(this.castleHp)
+    }
+    if (this.tavernDebt.gt(0)) {
+      // 50% auto-repay from available gold (never negative gold)
+      const autoBudget = this.gold.times(TAVERN_AUTO_REPAY_FRACTION).floor()
+      const autoPay = repayAmount(autoBudget, this.tavernDebt)
+      if (autoPay.gt(0) && this.spendGold(autoPay)) {
+        this.tavernDebt = this.tavernDebt.minus(autoPay)
+      }
+      if (this.tavernDebt.gt(0)) {
+        this.tavernLoanWavesOverdue += 1
+        if (this.tavernLoanWavesOverdue > this.tavernLoanGraceWaves) {
+          this.tavernDebt = this.tavernDebt.times(1 + this.tavernLoanInterest).round()
+          this.tavernLoanDefaulted = true
+        }
+      } else {
+        this.tavernLoanWavesOverdue = 0
+        this.tavernLoanDefaulted = false
+      }
+    }
+  }
+
+  /** Extra gems per 5th wave from the Gem Mine castle upgrade. */
+  private gemMineBonus(): number {
+    const def = UPGRADES.find((u) => u.id === 'cas_gem_mine')
+    if (!def) return 0
+    const level = this.level(def.id)
+    return Math.floor(def.effects.reduce((sum, e) => sum + (e.kind === 'gemBonus' ? effectValue(e, level) : 0), 0))
+  }
+
+  envLevel(id: string): number {
+    return this.envRanks[id] ?? 0
+  }
+
+  envCost(id: string): number | null {
+    const def = envEffectById(id)
+    if (!def) return null
+    const level = this.envLevel(id)
+    return level >= def.maxLevel ? null : envCost(def, level)
+  }
+
+  /** Every 5 cleared waves, 3 seeded environmental effects are on offer (environmental_effects.json offer). Owned ones stay listed. */
+  envOffer(): { block: number; offered: EnvironmentalEffectDef[]; nextAt: number } {
+    const every = 5
+    const block = Math.floor(this.highestCleared / every)
+    const rng = mulberry32(hashSeed(this.seed, `env:${block}`))
+    const pool = [...ENVIRONMENTAL_EFFECTS]
+    const offered: EnvironmentalEffectDef[] = []
+    while (offered.length < 3 && pool.length > 0) offered.push(pool.splice(Math.floor(rng() * pool.length), 1)[0])
+    return { block, offered, nextAt: (block + 1) * every }
+  }
+
+  buyEnv(id: string, x = 0, y = 0): boolean {
+    if (this.phase !== 'intermission') return false
+    const def = envEffectById(id)
+    const cost = this.envCost(id)
+    const offer = this.envOffer()
+    const available = offer.block > 0 && (offer.offered.some((o) => o.id === id) || this.envLevel(id) > 0)
+    if (!def || cost === null || !available || this.gems < cost) {
+      this.bus.emit('onPurchaseDenied', { id, x, y })
+      return false
+    }
+    const previousMax = this.stats.maxHp
+    this.gems -= cost
+    this.envRanks[id] = this.envLevel(id) + 1
+    this.recompute(previousMax)
+    this.bus.emit('onPurchase', { kind: 'upgrade', id, cost: Big.from(cost), level: this.envRanks[id], x, y })
+    return true
+  }
+
+  /** Stats as they would be without one held relic (Relic Chamber live comparison). */
+  statsWithout(relicId: string): Derived {
+    const relics = this.relics.filter((r) => r.id !== relicId)
+    return derive(this.metaRanks, this.levels, this.overrides, relics, this.runMods())
+  }
+
+  /** Castle art tier 0-9 from Stone Walls level (castle_tiers.png). */
+  castleTier(): number {
+    const def = UPGRADES.find((u) => u.id === 'cas_stone_walls')
+    if (!def) return 0
+    return Math.max(0, Math.min(9, Math.floor((this.level(def.id) / def.maxLevel) * 10)))
   }
 
   forfeit(): void {
@@ -251,6 +618,7 @@ export class RunSim {
     this.enemies = []
     this.spawnQueue = []
     this.waveEnding = false
+    this.settleTavernOnWaveEnd()
     this.phase = 'intermission'
     this.bus.emit('onWaveEnd', { wave: this.wave, skipped: true })
   }
@@ -258,7 +626,10 @@ export class RunSim {
   /** QA: start combat at wave n with a full gate. In-run upgrades stay. */
   jumpToWave(wave: number): void {
     if (this.phase === 'ended') return
-    if (this.phase === 'combat') this.markCurrent('skipped')
+    if (this.phase === 'combat') {
+      this.markCurrent('skipped')
+      this.settleTavernOnWaveEnd()
+    }
     this.enemies = []
     this.spawnQueue = []
     this.waveEnding = false
@@ -282,24 +653,22 @@ export class RunSim {
   }
 
   unlockUpgrades(): void {
+    const previousMax = this.stats.maxHp
     for (const upgrade of UPGRADES) this.levels[upgrade.id] = upgrade.maxLevel
-    this.recompute(this.stats.maxHp)
-    this.castleHp = this.stats.maxHp
+    this.recompute(previousMax)
   }
 
   resetUpgrades(): void {
     const previousMax = this.stats.maxHp
     this.levels = {}
-    this.overrides = {}
     this.recompute(previousMax)
-    if (this.castleHp.gt(this.stats.maxHp)) this.castleHp = this.stats.maxHp
   }
 
-  private recompute(previousMax: Big): void {
+  private recompute(previousMaxHp: Big): void {
     this.stats = derive(this.metaRanks, this.levels, this.overrides, this.relics, this.runMods())
-    const gain = this.stats.maxHp.minus(previousMax)
-    if (gain.gt(0)) this.castleHp = this.castleHp.plus(gain)
-    if (this.castleHp.gt(this.stats.maxHp)) this.castleHp = this.stats.maxHp
+    const gained = this.stats.maxHp.minus(previousMaxHp)
+    if (gained.gt(0)) this.castleHp = this.castleHp.plus(gained)
+    this.castleHp = this.castleHp.min(this.stats.maxHp)
   }
 
   private startWave(): void {
@@ -307,21 +676,63 @@ export class RunSim {
     this.waveElapsed = 0
     this.waveEnding = false
     this.clearDelay = 0
-    this.lightningT = this.stats.lightningInterval > 0 ? this.stats.lightningInterval : 0
-    this.spawnQueue = spawnList(this.wave)
-    this.spawnWait = 0.85
-    this.enemies = []
+    this.lightningT = this.stats.lightningInterval
+    this.towerT = 1
+
+    const waveRng = mulberry32(hashSeed(this.seed, `wave:${this.wave}`))
+    const rawList = spawnList(this.wave, waveRng, {
+      enemyCountMult: this.stats.enemyCountMult,
+      shamanWeightMult: this.stats.shamanWeightMult,
+      batWeightMult: this.stats.batWeightMult,
+    })
+
+    // Single wave-start relic roll (wave >= 10)
+    const force = this.forcedDropNext
+    this.forcedDropNext = false
+    const roll = rollWaveRelic(
+      this.wave,
+      this.stats.luck,
+      this.relicRng,
+      this.relics,
+      this.luckMult,
+      force,
+    )
+    const carrierIndex =
+      (roll.relic || roll.fallbackGoldMult > 0) && rawList.length > 0
+        ? Math.floor(this.relicRng() * rawList.length)
+        : -1
+
+    this.spawnQueue = rawList.map((entry, idx) => ({
+      ...entry,
+      relicId: idx === carrierIndex ? (roll.relic?.id ?? null) : null,
+      relicFallbackGold: idx === carrierIndex ? roll.fallbackGoldMult : 0,
+    }))
+    this.spawnWait = this.spawnQueue.shift()?.delay ?? 0.5
+    if (this.spawnQueue.length > 0 || rawList.length > 0) {
+      const firstId = rawList[0]?.id
+      if (firstId) {
+        const firstQueued = {
+          id: firstId,
+          delay: this.spawnWait,
+          relicId: carrierIndex === 0 ? (roll.relic?.id ?? null) : null,
+          relicFallbackGold: carrierIndex === 0 ? roll.fallbackGoldMult : 0,
+        }
+        this.spawnQueue.unshift(firstQueued)
+        this.spawnWait = firstQueued.delay
+      }
+    }
+
     this.waveStats.push({
       wave: this.wave,
-      killTimeS: null,
-      goldEarned: Big.zero,
-      castleDamageTaken: Big.zero,
-      kills: 0,
-      taps: 0,
-      hits: 0,
-      killsByType: {},
       outcome: 'in_progress',
       durationS: 0,
+      killTimeS: 0,
+      taps: 0,
+      hits: 0,
+      kills: 0,
+      goldEarned: Big.zero,
+      castleDamageTaken: Big.zero,
+      killsByType: {},
     })
     this.bus.emit('onWaveStart', { wave: this.wave })
   }
@@ -347,29 +758,40 @@ export class RunSim {
     while (this.spawnQueue.length > 0 && this.spawnWait <= 0) {
       const next = this.spawnQueue.shift()!
       const def = enemyById(next.id)
-      this.spawnEnemy(def, def.boss)
+      this.spawnEnemy(def, def.boss, next.relicId, next.relicFallbackGold)
       this.spawnWait += next.delay
     }
   }
 
-  private spawnEnemy(def: EnemyDef, boss: boolean): EnemyInst {
+  private spawnEnemy(
+    def: EnemyDef,
+    boss: boolean,
+    carryingRelicId: string | null = null,
+    carryingRelicFallbackGold = 0,
+  ): EnemyInst {
     const extra = def.size === 'boss' ? 20 : def.size === 'elite' ? 8 : 0
     const lane = (this.uid % 5) - 2
     const enemy: EnemyInst = {
       uid: this.uid++,
       defId: def.id,
-      maxHp: Big.from(def.hp).times(hpMultiplier(this.wave)).max(1).round(),
+      maxHp: waveHp(def.hp, this.wave).times(this.stats.enemyHpMult).max(1).round(),
       hp: Big.zero,
       x: SPAWN_X + (this.uid % 3) * 6,
       y: GROUND_Y - def.hover + (def.hover > 0 ? lane : Math.max(-2, lane)),
-      speed: def.speed,
-      damage: Big.from(def.damage).times(damageMultiplier(this.wave)).max(1).round(),
-      gold: scaled(def.gold, GOLD_GROWTH, this.wave),
+      speed: Math.round(def.speed * this.stats.enemySpeedMult),
+      damage: waveDamage(def.damage, this.wave),
+      gold: waveKillGold(def.gold, this.wave),
+      armor: def.armor,
+      flying: def.flying,
+      explodesOnContact: def.explodesOnContact,
       attackInterval: def.attackInterval,
       attackT: 0.45,
       stopX: CONTACT_X + extra,
       slowResist: def.slowResist,
       boss,
+      siegeStacks: 0,
+      carryingRelicId,
+      carryingRelicFallbackGold,
       state: 'walk',
     }
     enemy.hp = enemy.maxHp
@@ -389,6 +811,21 @@ export class RunSim {
     this.applyHit(target, damage, false, 'lightning')
   }
 
+  private tickTower(dt: number): void {
+    if (this.stats.towerDps <= 0) return
+    this.towerT -= dt
+    if (this.towerT > 0) return
+    this.towerT = 1
+    let front: EnemyInst | null = null
+    for (const e of this.enemies) {
+      if (e.state !== 'dead' && (!front || e.x < front.x)) front = e
+    }
+    if (!front) return
+    const mult = front.flying ? this.stats.flyingMult : 1
+    const dmg = Big.from(this.stats.towerDps * mult).max(1).round()
+    this.applyHit(front, dmg, false, 'tower')
+  }
+
   private tickEnemies(dt: number): void {
     for (const enemy of this.enemies) {
       if (this.phase !== 'combat') return
@@ -397,6 +834,14 @@ export class RunSim {
         const inZone = enemy.x <= CONTACT_X + this.stats.slowRadius
         const mul = slowMultiplier(enemy.slowResist, this.stats.globalSlow, this.stats.zoneSlow, inZone)
         enemy.x -= enemy.speed * mul * dt
+        if (!enemy.flying && this.stats.moatDps > 0 && inZone) {
+          const moatDmg = Big.from(this.stats.moatDps * dt).max(1).round()
+          enemy.hp = enemy.hp.minus(moatDmg)
+          if (enemy.hp.lte(0)) {
+            this.applyHit(enemy, Big.from(1), false, 'tower')
+            continue
+          }
+        }
         if (enemy.x <= enemy.stopX) {
           enemy.x = enemy.stopX
           enemy.state = 'attack'
@@ -407,6 +852,11 @@ export class RunSim {
         if (enemy.attackT <= 0) {
           enemy.attackT = enemy.attackInterval
           this.damageCastle(enemy)
+          if (enemy.explodesOnContact && (enemy.state as string) !== 'dead') {
+            enemy.hp = Big.zero
+            enemy.state = 'dead'
+            enemy.siegeStacks = 0
+          }
         }
       }
     }
@@ -427,23 +877,29 @@ export class RunSim {
     if (this.phase !== 'combat') return
     this.markCurrent('cleared')
     this.highestCleared = Math.max(this.highestCleared, this.wave)
-    this.tryRelicDrop()
+    const bonus = waveClearBonusGold(this.wave)
+      .plus(this.stats.waveGoldFlat)
+      .times(this.stats.goldMult)
+      .max(0)
+      .round()
+    if (bonus.gt(0)) this.addGold(bonus)
+    if (this.wave % 5 === 0) this.gems += economyJson.waves.gems.per_fifth_wave + this.gemMineBonus()
+    this.settleTavernOnWaveEnd()
     this.phase = 'recap'
     this.bus.emit('onWaveEnd', { wave: this.wave })
   }
 
-  private tryRelicDrop(): void {
-    const drop = rollRelicDrop(this.luck, this.rng, this.relics)
-    if (!drop) return
-    const held = this.relics.find((relic) => relic.id === drop.id)
-    if (held) held.stacks += 1
-    else this.relics.push({ id: drop.id, stacks: 1 })
-    this.recompute(this.stats.maxHp)
-  }
-
   private damageCastle(enemy: EnemyInst): void {
     if (this.godMode || this.phase !== 'combat') return
-    const dealt = enemy.damage.minus(this.stats.armor).max(1).round()
+    const rage = economyJson.waves.siegeRage
+    const stackMult = 1 + rage.perHit * Math.min(enemy.siegeStacks, rage.maxStacks)
+    enemy.siegeStacks = Math.min(rage.maxStacks, enemy.siegeStacks + 1)
+
+    let raw = enemy.damage.times(stackMult)
+    if (enemy.explodesOnContact) {
+      raw = raw.times(1 - this.stats.bombResist)
+    }
+    const dealt = raw.times(1 - this.stats.armor).max(1).round()
     this.castleHp = this.castleHp.minus(dealt)
     const stat = this.currentStat()
     if (stat) stat.castleDamageTaken = stat.castleDamageTaken.plus(dealt)
@@ -456,6 +912,11 @@ export class RunSim {
       sourceId: enemy.defId,
     })
     if (this.castleHp.lte(0)) {
+      if (this.revivesLeft > 0) {
+        this.revivesLeft -= 1
+        this.castleHp = this.stats.maxHp.times(REVIVE_HP_FRAC).max(1).round()
+        return
+      }
       this.castleHp = Big.zero
       this.endRun('death')
     }
@@ -478,11 +939,20 @@ export class RunSim {
     if (crit) this.bus.emit('onCrit', payload)
     if (enemy.hp.gt(0)) return
     enemy.hp = Big.zero
+    enemy.siegeStacks = 0
     enemy.state = 'dead'
-    const gold = enemy.gold.times(this.stats.goldMult).max(1).round()
-    this.gold = this.gold.plus(gold)
+
+    let gold = enemy.gold.plus(this.stats.goldFlat).times(this.stats.goldMult).max(1).round()
+    if (enemy.carryingRelicFallbackGold > 0) {
+      gold = gold.times(enemy.carryingRelicFallbackGold)
+    }
+    this.addGold(gold)
     this.kills += 1
-    if (enemy.boss) this.bossKills += 1
+    if (enemy.boss) {
+      this.bossKills += 1
+      this.gems += economyJson.waves.gems.per_boss
+    }
+
     const stat = this.currentStat()
     if (stat) {
       stat.goldEarned = stat.goldEarned.plus(gold)
@@ -491,16 +961,34 @@ export class RunSim {
       stat.killTimeS = round2(this.waveElapsed)
     }
     this.bus.emit('onKill', { ...payload, gold })
+
+    if (enemy.carryingRelicId) {
+      this.bus.emit('onRelicDropped', {
+        relicId: enemy.carryingRelicId,
+        x: enemy.x,
+        y: enemy.y,
+      })
+    }
   }
 
   private endRun(reason: 'death' | 'forfeit'): void {
     if (this.phase === 'ended') return
     if (this.phase === 'combat') this.markCurrent('failed')
-    const crowns = crownsFor({
+    this.settleTavernOnWaveEnd()
+    let crowns = crownsFor({
       clearedWaves: this.highestCleared,
-      kills: this.kills,
       bosses: this.bossKills,
+      crownMult: this.stats.crownMult,
     })
+    crowns = applyUnpaidLoanCrownCut(crowns, this.tavernDebt, this.goldEarnedThisRun)
+
+    // Held relics dissolve on loss/forfeit
+    this.relics = []
+    this.pendingRelicSplashes = []
+    this.researchRanks = {}
+    this.tavernDebt = Big.zero
+    this.tavernSpyState = null
+
     this.phase = 'ended'
     this.result = {
       reason,

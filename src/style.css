@@ -79,3 +79,29 @@ body {
   background: #e6d0a2;
   border: 3px solid #3a2418;
 }
+
+@media (max-width: 639px) {
+  body {
+    height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    box-sizing: border-box;
+  }
+
+  #game-root {
+    max-width: 100vw;
+    max-height: 100dvh;
+  }
+
+  #game-root canvas {
+    max-width: 100vw;
+    max-height: 100dvh;
+  }
+
+  .csv-card {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    padding: 8px;
+    font-size: 12px;
+  }
+}

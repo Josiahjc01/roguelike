@@ -1,127 +1,73 @@
-import type { Effect } from './effects'
-import { effectLine } from './effects'
+import tapUpgradesJson from './json/tap_upgrades.json'
+import castleUpgradesJson from './json/castle_upgrades.json'
+import type { Big } from '../num/Big'
+import { mapRawEffect, type Effect } from './effects'
+import { evalCurveCost, type CostCurve } from './meta'
 
-export type UpgradeSection = 'hands' | 'gate' | 'yard'
+export type UpgradeBranch = 'hands' | 'gate' | 'yard'
 
 export type UpgradeDef = {
   id: string
   name: string
-  section: UpgradeSection
   blurb: string
-  maxLevel: number
+  branch: UpgradeBranch
   baseCost: number
   growth: number
+  costCurve: CostCurve
+  maxLevel: number
+  prereqs: Array<{ id: string; level: number }>
   effects: Effect[]
 }
 
-export const SECTION_LABEL: Record<UpgradeSection, string> = {
-  hands: 'Hands',
-  gate: 'Gate',
-  yard: 'Yard',
+type RawUpgradeNode = {
+  id: string
+  name: string
+  category: 'tap' | 'castle'
+  description: string
+  base_cost: number
+  cost_curve: CostCurve
+  max_level: number
+  effect: {
+    stat: string
+    op: string
+    base?: number
+    per_level: { type?: string; params: { step?: number; cap?: number; ratio?: number } }
+  }
+  prereqs: Array<string | { id: string; level?: number }>
+  tags?: string[]
 }
 
-export const UPGRADES: UpgradeDef[] = [
-  {
-    id: 'whetstone',
-    name: 'Whetstone',
-    section: 'hands',
-    blurb: 'The whole plan.',
-    maxLevel: 10,
-    baseCost: 12,
-    growth: 1.46,
-    effects: [{ kind: 'tapFlat', amount: 1 }],
-  },
-  {
-    id: 'bigSwings',
-    name: 'Big Swings',
-    section: 'hands',
-    blurb: 'More out of every tap.',
-    maxLevel: 6,
-    baseCost: 36,
-    growth: 1.52,
-    effects: [{ kind: 'tapPct', amount: 0.04 }],
-  },
-  {
-    id: 'fourLeaf',
-    name: 'Four-Leaf',
-    section: 'hands',
-    blurb: 'Crits are just ruder taps.',
-    maxLevel: 6,
-    baseCost: 24,
-    growth: 1.48,
-    effects: [{ kind: 'critChance', amount: 0.025 }],
-  },
-  {
-    id: 'meanElbow',
-    name: 'Mean Elbow',
-    section: 'hands',
-    blurb: 'Crits hit harder. You still swing.',
-    maxLevel: 5,
-    baseCost: 32,
-    growth: 1.5,
-    effects: [{ kind: 'critMult', amount: 0.1 }],
-  },
-  {
-    id: 'extraStone',
-    name: 'Extra Stone',
-    section: 'gate',
-    blurb: 'More gate. The horde is still your job.',
-    maxLevel: 6,
-    baseCost: 30,
-    growth: 1.5,
-    effects: [{ kind: 'maxHp', amount: 4 }],
-  },
-  {
-    id: 'ironBands',
-    name: 'Iron Bands',
-    section: 'gate',
-    blurb: 'Shaves a point off a hit. Never the whole hit.',
-    maxLevel: 5,
-    baseCost: 34,
-    growth: 1.48,
-    effects: [{ kind: 'armor', amount: 1 }],
-  },
-  {
-    id: 'dampMoss',
-    name: 'Damp Moss',
-    section: 'gate',
-    blurb: 'Slow mending. It will not out-heal a crowd.',
-    maxLevel: 5,
-    baseCost: 32,
-    growth: 1.5,
-    effects: [{ kind: 'regen', amount: 0.08 }],
-  },
-  {
-    id: 'briar',
-    name: 'Briar Patch',
-    section: 'yard',
-    blurb: 'Slows the last steps. Does not swing.',
-    maxLevel: 4,
-    baseCost: 28,
-    growth: 1.5,
-    effects: [{ kind: 'zoneSlow', amount: 0.08 }],
-  },
-  {
-    id: 'coinPurse',
-    name: 'Coin Purse',
-    section: 'yard',
-    blurb: 'A little more gold, so you can buy more taps.',
-    maxLevel: 4,
-    baseCost: 26,
-    growth: 1.48,
-    effects: [{ kind: 'goldPct', amount: 0.08 }],
-  },
-  {
-    id: 'pennyStorm',
-    name: 'Penny Storm',
-    section: 'yard',
-    blurb: 'A bolt worth a fraction of a tap. Keep tapping.',
-    maxLevel: 3,
-    baseCost: 55,
-    growth: 1.58,
-    effects: [{ kind: 'lightning', amount: 0.1 }],
-  },
-]
+function toBranch(raw: RawUpgradeNode): UpgradeBranch {
+  if (raw.category === 'tap') return 'hands'
+  if (raw.tags?.some((t) => t === 'tower' || t === 'moat' || t === 'economy' || t === 'gems')) {
+    return 'yard'
+  }
+  return 'gate'
+}
+
+function convertNode(raw: RawUpgradeNode): UpgradeDef {
+  const mapped = mapRawEffect(raw.effect)
+  const fallbackGrowth =
+    raw.cost_curve.params.growth ??
+    raw.cost_curve.params.segments?.[0]?.growth ??
+    1.15
+  return {
+    id: raw.id,
+    name: raw.name,
+    blurb: raw.description,
+    branch: toBranch(raw),
+    baseCost: raw.base_cost,
+    growth: fallbackGrowth,
+    costCurve: raw.cost_curve,
+    maxLevel: raw.max_level,
+    prereqs: (raw.prereqs ?? []).map((p) => (typeof p === 'string' ? { id: p, level: 1 } : { id: p.id, level: p.level ?? 1 })),
+    effects: mapped ? [mapped] : [],
+  }
+}
+
+export const TAP_UPGRADES: UpgradeDef[] = (tapUpgradesJson.nodes as RawUpgradeNode[]).map(convertNode)
+export const CASTLE_UPGRADES: UpgradeDef[] = (castleUpgradesJson.nodes as RawUpgradeNode[]).map(convertNode)
+export const UPGRADES: UpgradeDef[] = [...TAP_UPGRADES, ...CASTLE_UPGRADES]
 
 const BY_ID = new Map(UPGRADES.map((upgrade) => [upgrade.id, upgrade]))
 
@@ -131,6 +77,12 @@ export function upgradeById(id: string): UpgradeDef {
   return found
 }
 
-export function upgradeSummary(def: UpgradeDef): string {
-  return def.effects.map((effect) => effectLine(effect.kind, effect.amount)).join(', ')
+export function upgradeNodeCost(def: UpgradeDef, level: number, costReduction = 0): Big {
+  const raw = evalCurveCost(def.baseCost, def.costCurve, level)
+  if (costReduction <= 0) return raw
+  return raw.times(Math.max(0.25, 1 - costReduction)).max(1).round()
+}
+
+export function upgradeRequirementsMet(def: UpgradeDef, levels: Record<string, number>): boolean {
+  return def.prereqs.every((req) => (levels[req.id] ?? 0) >= req.level)
 }

@@ -1,9 +1,12 @@
+import { nine } from './kit3'
 import Phaser from 'phaser'
-import type { AtlasDef } from './assets'
+import { ACHIEVEMENTS } from '../../modules/achievements'
+import { screenshakeIntensity, readSettings } from '../../modules/settings'
 import juice from '../data/juice.json'
-import { screenshakeIntensity } from '../../modules/settings'
 import { session } from '../session'
+import { mulberry32 } from '../sim/rng'
 import type { RunSim } from '../sim/sim'
+import type { AtlasDef } from './assets'
 import { inkText } from './ui'
 
 type View = {
@@ -14,12 +17,30 @@ type View = {
   dying: boolean
 }
 
-type Floater = { text: Phaser.GameObjects.BitmapText; life: number; vy: number }
-type Bit = { image: Phaser.GameObjects.Image; life: number; vx: number; vy: number }
+type Floater = {
+  text: Phaser.GameObjects.BitmapText
+  life: number
+  age: number
+  vy: number
+  targetScale: number
+}
+
+type Bit = {
+  image: Phaser.GameObjects.Image
+  life: number
+  vx: number
+  vy: number
+  targetX?: number
+  targetY?: number
+  onArrive?: () => void
+}
 
 export type Juice = {
   update(ms: number): void
   destroy(): void
+  toast(title: string): void
+  nudge(px: number, durationMs?: number): void
+  burst(x: number, y: number, count: number, tint: number): void
 }
 
 export function attachJuice(
@@ -28,19 +49,23 @@ export function attachJuice(
   views: Map<number, View>,
   sim: () => RunSim | null,
   castle: () => Phaser.GameObjects.Sprite,
+  goldCounter?: () => Phaser.GameObjects.BitmapText | null,
 ): Juice {
   const floaters: Floater[] = []
   const bits: Bit[] = []
   let shakeT = 0
+  let shakeDuration = juice.shake.durationMs
   let shakeAmp = 0
   const off: Array<() => void> = []
+  const rng = mulberry32(sim()?.seed ?? 4242)
 
   const burst = (x: number, y: number, count: number, tint: number) => {
-    for (let i = 0; i < count; i++) {
+    const actualCount = readSettings().reducedMotion ? Math.min(2, count) : count
+    for (let i = 0; i < actualCount; i++) {
       const image = scene.add.image(x, y, 'pixel').setTint(tint).setDepth(420)
       world.add(image)
-      const angle = Math.random() * Math.PI * 2
-      const speed = juice.particles.speed * (0.4 + Math.random())
+      const angle = rng() * Math.PI * 2
+      const speed = juice.particles.speed * (0.4 + rng())
       bits.push({
         image,
         life: juice.particles.lifeMs,
@@ -50,35 +75,143 @@ export function attachJuice(
     }
   }
 
-  const number = (x: number, y: number, text: string, scale: number, color: string) => {
-    const label = inkText(scene, x + Math.round(Math.random() * 8 - 4), y, text, 8 * scale, Number.parseInt(color.slice(1), 16))
-    label.setDepth(500)
-    world.add(label)
-    floaters.push({ text: label, life: juice.damageNumber.durationMs, vy: -juice.damageNumber.floatPx / (juice.damageNumber.durationMs / 1000) })
+  const spawnCoinArc = (x: number, y: number) => {
+    const counter = goldCounter?.()
+    if (!counter) return
+    const coin = scene.add.image(x, y, 'pixel').setTint(0xffd35a).setScale(2).setDepth(480)
+    world.add(coin)
+    bits.push({
+      image: coin,
+      life: 280,
+      vx: (counter.x - x) / 0.28,
+      vy: (counter.y - y) / 0.28 - 40,
+      targetX: counter.x + 12,
+      targetY: counter.y + 4,
+      onArrive: () => {
+        scene.tweens.add({
+          targets: counter,
+          scaleX: 1.15,
+          scaleY: 1.15,
+          duration: 60,
+          yoyo: true,
+        })
+      },
+    })
   }
 
-  const nudge = (px: number) => {
+  const number = (x: number, y: number, text: string, scale: number, color: string) => {
+    if (!readSettings().damageNumbers) return
+    const label = inkText(
+      scene,
+      x + Math.round(rng() * 8 - 4),
+      y,
+      text,
+      8,
+      Number.parseInt(color.slice(1), 16),
+    )
+    label.setDepth(500).setScale(scale * 0.4)
+    world.add(label)
+    floaters.push({
+      text: label,
+      life: juice.damageNumber.durationMs,
+      age: 0,
+      vy: -juice.damageNumber.floatPx / (juice.damageNumber.durationMs / 1000),
+      targetScale: scale,
+    })
+  }
+
+  const nudge = (px: number, durationMs = juice.shake.durationMs) => {
     const slider = screenshakeIntensity()
     const amp = px * slider
-    if (amp <= 0) return
+    if (amp <= juice.shake.cutoff) return
     shakeAmp = Math.max(shakeAmp, amp)
-    shakeT = juice.shake.durationMs
+    shakeDuration = durationMs
+    shakeT = durationMs
   }
 
-  const punch = (uid: number) => {
+  const punch = (uid: number, crit: boolean) => {
     const view = views.get(uid)
     if (!view || view.dying) return
-    view.flash = juice.flash.durationMs
+    view.flash = juice.flash.durationMs * (crit ? 1.5 : 1)
     view.squash = juice.squash.durationMs
-    view.sprite.setFrame(view.art.animations.flash?.start ?? 0)
+    if (scene.anims.exists(`${view.art.key}:hit`)) {
+      view.sprite.play(`${view.art.key}:hit`)
+    }
+    if (!readSettings().reducedMotion) {
+      view.sprite.x += juice.knockback.px
+      scene.tweens.add({
+        targets: view.sprite,
+        x: view.sprite.x - juice.knockback.px,
+        duration: juice.knockback.durationMs,
+        ease: 'Quad.easeOut',
+      })
+    }
+  }
+
+  const toastQueue: string[] = []
+  let toastActive = false
+  const showNextToast = () => {
+    if (toastActive || toastQueue.length === 0) return
+    toastActive = true
+    const msg = toastQueue.shift()!
+    const label = scene.add.bitmapText(0, 0, 'font_ui_bold', msg).setFontSize(9).setTint(0x4a2e22)
+    const w = Math.max(160, Math.round(label.width) + 40)
+    label.setPosition(Math.round(-label.width / 2), -4)
+    const panel = scene.add.image(0, 0, nine(scene, 'modal', w, 26))
+    const star = scene.add.image(-w / 2 + 12, 0, 'icons', 'icon_crown')
+    const box = scene.add.container(320, 384, [panel, star, label]).setDepth(960)
+    const txt = box
+    burst(320, 345, juice.particles.toast, 0xffd35a)
+    scene.tweens.add({
+      targets: box,
+      y: 345,
+      duration: juice.toast.inMs,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        scene.time.delayedCall(juice.toast.holdMs, () => {
+          scene.tweens.add({
+            targets: box,
+            y: 384,
+            duration: 140,
+            onComplete: () => {
+              box.destroy()
+              void txt
+              toastActive = false
+              showNextToast()
+            },
+          })
+        })
+      },
+    })
+  }
+
+  const toast = (title: string) => {
+    toastQueue.push(title)
+    showNextToast()
   }
 
   off.push(
     session.bus.on('onHit', (event) => {
-      punch(event.uid)
+      punch(event.uid, event.crit)
       if (!event.crit) {
-        number(event.x, event.y - 20, event.damage.format(), event.source === 'lightning' ? juice.damageNumber.lightningScale : juice.damageNumber.normalScale, event.source === 'lightning' ? juice.damageNumber.lightningColor : juice.damageNumber.normalColor)
-        burst(event.x, event.y - 12, event.source === 'lightning' ? juice.particles.lightning : juice.particles.hit, 0xfff6dc)
+        const isAuto = event.source === 'autoTap'
+        const scale =
+          event.source === 'lightning'
+            ? juice.damageNumber.lightningScale
+            : isAuto
+              ? 0.85
+              : juice.damageNumber.normalScale
+        const color =
+          event.source === 'lightning' ? juice.damageNumber.lightningColor : juice.damageNumber.normalColor
+        number(event.x, event.y - 20, event.damage.format(), scale, color)
+        if (!isAuto) {
+          burst(
+            event.x,
+            event.y - 12,
+            event.source === 'lightning' ? juice.particles.lightning : juice.particles.hit,
+            0xfff6dc,
+          )
+        }
       }
       if (event.source === 'tap') sim()?.requestHitstop(juice.hitstop.hitMs)
     }),
@@ -96,19 +229,29 @@ export function attachJuice(
       if (view) {
         view.dying = true
         views.delete(event.uid)
-        view.sprite.play(`${view.art.key}:death`)
-        view.sprite.once(`animationcomplete-${view.art.key}:death`, () => view.sprite.destroy())
+        if (scene.anims.exists(`${view.art.key}:death`)) {
+          view.sprite.play(`${view.art.key}:death`)
+          view.sprite.once(`animationcomplete-${view.art.key}:death`, () => view.sprite.destroy())
+        } else {
+          view.sprite.destroy()
+        }
       }
-      burst(event.x, event.y - 10, event.isBoss ? juice.particles.bossDeath : juice.particles.kill, event.isBoss ? 0xffc857 : 0xfff6dc)
+      burst(
+        event.x,
+        event.y - 10,
+        event.isBoss ? juice.particles.bossDeath : juice.particles.kill,
+        event.isBoss ? 0xffc857 : 0xfff6dc,
+      )
+      spawnCoinArc(event.x, event.y - 10)
       if (event.isBoss) {
-        nudge(juice.shake.bossDeathPx)
+        nudge(juice.shake.bossDeathPx, juice.shake.bossDeathMs)
         sim()?.requestHitstop(juice.hitstop.bossDeathMs)
       }
     }),
   )
   off.push(
     session.bus.on('onCastleDamaged', (event) => {
-      nudge(juice.shake.castleDamagePx)
+      nudge(juice.shake.castleDamagePx, juice.shake.castleHitMs)
       void castle
       number(event.x, event.y - 30, event.damage.format(), 1, juice.damageNumber.castleColor)
       burst(event.x, event.y - 20, juice.particles.castle, 0xff6d6d)
@@ -120,12 +263,34 @@ export function attachJuice(
       if (event.x || event.y) burst(event.x, event.y, juice.particles.purchase, 0xffc857)
     }),
   )
+  off.push(
+    session.bus.on('onAchievement', (event) => {
+      const def = ACHIEVEMENTS.find((a) => a.id === event.id)
+      toast(`FEAT: ${def?.name ?? event.id}`)
+    }),
+  )
+  off.push(
+    session.bus.on('onTavernLoan', (event) => {
+      if (event.gold.gt(0)) {
+        burst(320, 140, 12, 0xffd35a)
+        nudge(juice.shake.tavernWinBigPx, juice.shake.tavernWinBigMs)
+      }
+    }),
+  )
+  off.push(
+    session.bus.on('onTavernSpy', (event) => {
+      burst(320, 140, 10, event.succeeded ? 0x6bff8f : 0xff5a5a)
+    }),
+  )
 
   return {
+    toast,
+    nudge,
+    burst,
     update(ms) {
       if (shakeT > 0) {
         shakeT -= ms
-        const mag = shakeAmp * Math.max(0, shakeT / juice.shake.durationMs)
+        const mag = shakeAmp * Math.max(0, shakeT / Math.max(1, shakeDuration))
         world.x = Math.round(Math.sin(shakeT * 0.08) * mag)
         world.y = Math.round(Math.cos(shakeT * 0.11) * mag)
         if (shakeT <= 0) {
@@ -135,7 +300,14 @@ export function attachJuice(
         }
       }
       for (const floater of floaters) {
+        floater.age += ms
         floater.life -= ms
+        const popT = Math.min(1, floater.age / juice.damageNumber.popMs)
+        // Ease-out-back pop
+        const c1 = 1.70158
+        const c3 = c1 + 1
+        const eased = 1 + c3 * Math.pow(popT - 1, 3) + c1 * Math.pow(popT - 1, 2)
+        floater.text.setScale(floater.targetScale * Math.max(0.4, eased))
         floater.text.y += (floater.vy * ms) / 1000
         floater.text.setAlpha(Math.max(0, floater.life / juice.damageNumber.durationMs))
       }
@@ -149,7 +321,11 @@ export function attachJuice(
         bit.life -= ms
         bit.image.x += (bit.vx * ms) / 1000
         bit.image.y += (bit.vy * ms) / 1000
-        bit.image.setAlpha(Math.max(0, bit.life / juice.particles.lifeMs))
+        if (bit.targetX !== undefined && bit.life <= 0) {
+          bit.onArrive?.()
+        } else if (bit.targetX === undefined) {
+          bit.image.setAlpha(Math.max(0, bit.life / juice.particles.lifeMs))
+        }
       }
       for (let i = bits.length - 1; i >= 0; i--) {
         if (bits[i].life <= 0) {

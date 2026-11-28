@@ -1,25 +1,72 @@
-import { BASE_CRIT, BASE_CRIT_MULT, BASE_HP, BASE_TAP, CRIT_CAP, GLOBAL_SLOW_CAP, LIGHTNING_INTERVAL, SLOW_RADIUS, ZONE_SLOW_CAP, clamp } from '../balance'
+import economyJson from '../data/json/economy.json'
+import {
+  applySoftHardCap,
+  ARMOR_PIERCE_CAP,
+  AUTO_TAP_CAP,
+  BASE_CRIT,
+  BASE_CRIT_MULT,
+  BASE_HP,
+  BASE_REPAIR_PCT,
+  BASE_TAP,
+  BASE_TOWER_DPS,
+  CASTLE_ARMOR_CAP,
+  CRIT_CAP,
+  CRIT_MULT_CAP,
+  LIGHTNING_INTERVAL,
+  LUCK_CAP,
+  MOAT_SLOW_CAP,
+  MULTI_TAP_CAP,
+  SLOW_RADIUS,
+  clamp,
+} from '../balance'
 import { Big } from '../num/Big'
-import type { Effect } from '../data/effects'
+import { effectValue, type Effect } from '../data/effects'
+import { envEffectById } from '../data/environment'
 import { META_NODES } from '../data/meta'
-import { relicById, type HeldRelic } from '../data/relics'
-import { CASTLE_HP_PER_LEVEL } from '../../modules/castleUpgrades'
-import { researchTapPct } from '../../modules/researchLab'
+import { relicById, relicStackedScale, type HeldRelic } from '../data/relics'
+import { researchEffects } from '../../modules/researchLab'
+import type { TavernSpyState } from '../../modules/tavern'
 import { UPGRADES } from '../data/upgrades'
 
 export type Ranks = Record<string, number>
 
 export type Derived = {
+  baseTapDamage: Big
   tapDamage: Big
   critChance: number
   critMult: number
+  multiTapChance: number
+  splashPct: number
+  armorPierce: number
+  bossTapFlat: number
+  bossTapMult: number
   goldMult: number
+  goldFlat: number
+  waveGoldFlat: number
+  crownMult: number
   maxHp: Big
   armor: number
   regen: number
+  repairPct: number
   globalSlow: number
   zoneSlow: number
   slowRadius: number
+  towerDps: number
+  moatDps: number
+  flyingMult: number
+  bombResist: number
+  costReduction: number
+  autoTapRate: number
+  luck: number
+  startGold: number
+  revive: number
+  startGems: number
+  startWaveFrac: number
+  enemyHpMult: number
+  enemySpeedMult: number
+  enemyCountMult: number
+  shamanWeightMult: number
+  batWeightMult: number
   lightningInterval: number
   lightningDamage: Big
 }
@@ -34,94 +81,348 @@ export function derive(
   levels: Ranks,
   overrides?: StatOverrides,
   relics: HeldRelic[] = [],
-  run?: { castleLevel?: number; researchRanks?: Record<string, number> },
+  run?: {
+    castleLevel?: number
+    researchRanks?: Record<string, number>
+    tavernSpy?: TavernSpyState | null
+    envRanks?: Record<string, number>
+  },
 ): Derived {
-  let tapFlat = Big.zero
-  let tapPct = 0
-  let critChance = BASE_CRIT
-  let critMult = BASE_CRIT_MULT
-  let goldPct = 0
-  let maxHp = Big.from(BASE_HP)
-  let armor = 0
-  let regen = 0
-  let globalSlow = 0
-  let zoneSlow = 0
-  let lightningFraction = 0
+  // 1. Base bucket (economy.json base_stats + flat relic adds + research base adds)
+  let baseTapFlat = Big.zero
+  let baseCrit = BASE_CRIT
+  let baseCritMult = BASE_CRIT_MULT
+  let baseMaxHp = Big.from(BASE_HP)
+  let baseArmor = 0
+  let baseRepairPct = BASE_REPAIR_PCT
+  let baseSlow = 0
+  let baseGoldFlat = 0
+  let baseWaveGoldFlat = 0
+  let baseBossTapFlat = 0
+  let baseTowerFlat = BASE_TOWER_DPS
+  let baseMultiTap = 0
+  let baseSplash = 0
+  let basePierce = 0
 
-  const apply = (effects: Effect[], n: number) => {
-    if (n <= 0) return
+  // 2. Multiplier / upgrade / meta bucket
+  let upgTapFlat = Big.zero
+  let tapPct = 0
+  let critChanceAdd = 0
+  let critMultAdd = 0
+  let goldPct = 0
+  let waveGoldPct = 0
+  let hpAdd = Big.zero
+  let hpMultAdd = 0
+  let armorAdd = 0
+  let repairAdd = 0
+  let globalSlowAdd = 0
+  let zoneSlow = 0
+  let moatDps = 0
+  let towerFlatAdd = 0
+  let towerMultAdd = 0
+  let multiTapAdd = 0
+  let splashAdd = 0
+  let pierceAdd = 0
+  let bossTapMultAdd = 0
+  let lightningFraction = 0
+  let autoTapRate = 0
+  let costReduction = 0
+  let bombResist = 0
+  let flyingMultAdd = 0
+  let startGold = 0
+  let revive = 0
+  let startGems = 0
+  let startWaveFrac = 0
+  let crownMultAdd = 0
+  let luck = 0
+  let enemyHpMult = 1
+  let enemySpeedMult = 1
+  let enemyCountMult = 1
+  let shamanWeightMult = 1
+  let batWeightMult = 1
+  let tapMultProduct = 1
+
+  const applyBaseRelic = (effects: Effect[], scale: number) => {
+    if (scale <= 0) return
     for (const effect of effects) {
-      const value = effect.amount * n
+      const value = effectValue(effect, scale)
       switch (effect.kind) {
         case 'tapFlat':
-          tapFlat = tapFlat.plus(value)
+          baseTapFlat = baseTapFlat.plus(value)
+          break
+        case 'critChance':
+          baseCrit += value
+          break
+        case 'critMult':
+          baseCritMult += value
+          break
+        case 'maxHp':
+          baseMaxHp = baseMaxHp.plus(value)
+          break
+        case 'armor':
+          baseArmor += value
+          break
+        case 'regen':
+          baseRepairPct += value
+          break
+        case 'globalSlow':
+          baseSlow += value
+          break
+        case 'goldFlat':
+          baseGoldFlat += value
+          break
+        case 'waveGoldFlat':
+          baseWaveGoldFlat += value
+          break
+        case 'bossTapFlat':
+          baseBossTapFlat += value
+          break
+        case 'towerFlat':
+          baseTowerFlat += value
+          break
+        case 'multiTap':
+          baseMultiTap += value
+          break
+        case 'splash':
+          baseSplash += value
+          break
+        case 'pierce':
+          basePierce += value
+          break
+        default:
+          break
+      }
+    }
+  }
+
+  const apply = (effects: Effect[], n: number, allowLuck = false) => {
+    if (n <= 0) return
+    for (const effect of effects) {
+      if (effect.kind === 'tapPct' && effect.curve?.type === 'exponential') {
+        // Milestone multipliers (Frenzy Bell): x ratio per level, stacking multiplicatively.
+        tapMultProduct *= Math.pow(effect.curve.ratio, n)
+        continue
+      }
+      const value = effectValue(effect, n)
+      switch (effect.kind) {
+        case 'tapFlat':
+          upgTapFlat = upgTapFlat.plus(value)
           break
         case 'tapPct':
           tapPct += value
           break
         case 'critChance':
-          critChance += value
+          critChanceAdd += value
           break
         case 'critMult':
-          critMult += value
+          critMultAdd += value
           break
         case 'goldPct':
           goldPct += value
           break
+        case 'goldFlat':
+          baseGoldFlat += value
+          break
+        case 'waveGoldPct':
+          waveGoldPct += value
+          break
+        case 'waveGoldFlat':
+          baseWaveGoldFlat += value
+          break
+        case 'bossTapFlat':
+          baseBossTapFlat += value
+          break
+        case 'bossTapMult':
+          bossTapMultAdd += value
+          break
         case 'maxHp':
-          maxHp = maxHp.plus(value)
+          hpAdd = hpAdd.plus(value)
+          break
+        case 'hpMult':
+          hpMultAdd += value
           break
         case 'armor':
-          armor += value
+          armorAdd += value
           break
         case 'regen':
-          regen += value
+          repairAdd += value
           break
         case 'globalSlow':
-          globalSlow += value
+          globalSlowAdd += value
           break
         case 'zoneSlow':
           zoneSlow += value
           break
+        case 'moatDps':
+          moatDps += value
+          break
+        case 'towerFlat':
+          towerFlatAdd += value
+          break
+        case 'towerMult':
+          towerMultAdd += value
+          break
+        case 'multiTap':
+          multiTapAdd += value
+          break
+        case 'splash':
+          splashAdd += value
+          break
+        case 'pierce':
+          pierceAdd += value
+          break
         case 'lightning':
           lightningFraction += value
           break
-        default: {
-          const neverKind: never = effect.kind
-          throw new Error(`Unknown effect ${neverKind}`)
-        }
+        case 'autoTap':
+          autoTapRate += value
+          break
+        case 'costReduction':
+          costReduction += value
+          break
+        case 'bombResist':
+          bombResist += value
+          break
+        case 'flyingMult':
+          flyingMultAdd += value
+          break
+        case 'startGold':
+          startGold += value
+          break
+        case 'revive':
+          revive += value
+          break
+        case 'startGems':
+          startGems += value
+          break
+        case 'startWaveFrac':
+          startWaveFrac += value
+          break
+        case 'crownMult':
+          crownMultAdd += value
+          break
+        case 'luck':
+          if (allowLuck) luck += value
+          break
+        case 'enemyHpMult':
+          enemyHpMult += value
+          break
+        case 'enemySpeedMult':
+          enemySpeedMult += value
+          break
+        case 'enemyCountMult':
+          enemyCountMult += value
+          break
+        case 'shamanWeightMult':
+          shamanWeightMult += value
+          break
+        case 'batWeightMult':
+          batWeightMult += value
+          break
+        default:
+          break
       }
     }
   }
 
-  for (const node of META_NODES) apply(node.effects, meta[node.id] ?? 0)
-  for (const upgrade of UPGRADES) apply(upgrade.effects, levels[upgrade.id] ?? 0)
+  // Relics go into base bucket first (with copyFalloff 0.5)
   for (const held of relics) {
     const relic = relicById(held.id)
-    if (relic) apply(relic.effects, held.stacks)
+    if (relic) applyBaseRelic(relic.effects, relicStackedScale(held.stacks))
   }
-  maxHp = maxHp.plus((run?.castleLevel ?? 0) * CASTLE_HP_PER_LEVEL)
-  tapPct += researchTapPct(run?.researchRanks ?? {})
 
-  critChance = clamp(critChance, 0, CRIT_CAP)
-  zoneSlow = clamp(zoneSlow, 0, ZONE_SLOW_CAP)
-  globalSlow = clamp(globalSlow, 0, GLOBAL_SLOW_CAP)
+  // Research applies base adds for this run
+  const BASE_KINDS = new Set(['tapFlat', 'critChance', 'critMult', 'maxHp', 'armor', 'regen', 'globalSlow', 'goldFlat', 'waveGoldFlat', 'bossTapFlat', 'towerFlat', 'multiTap', 'splash', 'pierce'])
+  for (const entry of researchEffects(run?.researchRanks ?? {})) {
+    if (BASE_KINDS.has(entry.effect.kind)) applyBaseRelic([entry.effect], entry.rank)
+    else apply([entry.effect], entry.rank)
+  }
+
+  // Crown prestige tree (luck ONLY from cr_tr_rabbits_foot)
+  for (const node of META_NODES) {
+    apply(node.effects, meta[node.id] ?? 0, node.id === 'cr_tr_rabbits_foot')
+  }
+
+  // Run upgrades (tap + castle JSON tracks)
+  for (const upgrade of UPGRADES) {
+    apply(upgrade.effects, levels[upgrade.id] ?? 0, false)
+  }
+
+  // Environmental effects (P2)
+  if (run?.envRanks) {
+    for (const [id, rank] of Object.entries(run.envRanks)) {
+      const def = envEffectById(id)
+      if (def && rank > 0) apply(def.effects, rank, false)
+    }
+  }
+
+  // Tavern Spy (next combat wave only)
+  if (run?.tavernSpy) {
+    tapPct += run.tavernSpy.tapPct
+    critChanceAdd += run.tavernSpy.critChance
+  }
+
+  // Apply economy.json caps
+  const baseTapDamage = Big.from(BASE_TAP).plus(baseTapFlat).plus(upgTapFlat)
   const tapDamage =
-    overrides?.tap != null ? Big.from(overrides.tap) : Big.from(BASE_TAP).plus(tapFlat).times(1 + tapPct)
-  const finalCrit = overrides?.crit != null ? clamp(overrides.crit, 0, 1) : critChance
-  const slowed = zoneSlow > 0 || globalSlow > 0
+    overrides?.tap != null ? Big.from(overrides.tap) : baseTapDamage.times(Math.max(0.1, 1 + tapPct) * tapMultProduct)
+
+  const critChance =
+    overrides?.crit != null ? clamp(overrides.crit, 0, 1) : clamp(baseCrit + critChanceAdd, 0, CRIT_CAP)
+  const critMult = clamp(baseCritMult + critMultAdd, 1, CRIT_MULT_CAP)
+  const multiTapChance = clamp(baseMultiTap + multiTapAdd, 0, MULTI_TAP_CAP)
+  const splashPct = clamp(baseSplash + splashAdd, 0, 1)
+  const armorPierce = clamp(basePierce + pierceAdd, 0, ARMOR_PIERCE_CAP)
+
+  const goldMult = applySoftHardCap(Math.max(0.1, 1 + goldPct + waveGoldPct * 0.25), economyJson.caps.gold_mult)
+  const crownMult = applySoftHardCap(Math.max(0.1, 1 + crownMultAdd), economyJson.caps.crown_mult)
+
+  const maxHp = baseMaxHp.plus(hpAdd).times(Math.max(0.5, 1 + hpMultAdd)).round()
+  const armor = clamp(baseArmor + armorAdd, 0, CASTLE_ARMOR_CAP)
+  const repairPct = applySoftHardCap(baseRepairPct + repairAdd, economyJson.caps.repair_pct)
+  const regen = maxHp.toNumber() * repairPct * 0.1
+
+  const globalSlow = clamp(baseSlow + globalSlowAdd, 0, MOAT_SLOW_CAP)
+  const clampedZoneSlow = clamp(zoneSlow, 0, MOAT_SLOW_CAP)
+  const slowed = clampedZoneSlow > 0 || globalSlow > 0
 
   return {
+    baseTapDamage,
     tapDamage,
-    critChance: finalCrit,
+    critChance,
     critMult,
-    goldMult: 1 + goldPct,
+    multiTapChance,
+    splashPct,
+    armorPierce,
+    bossTapFlat: baseBossTapFlat,
+    bossTapMult: 1 + bossTapMultAdd,
+    goldMult,
+    goldFlat: baseGoldFlat,
+    waveGoldFlat: baseWaveGoldFlat,
+    crownMult,
     maxHp,
     armor,
     regen,
+    repairPct,
     globalSlow,
-    zoneSlow,
+    zoneSlow: clampedZoneSlow,
     slowRadius: slowed ? SLOW_RADIUS : 0,
+    towerDps: (baseTowerFlat + towerFlatAdd) * (1 + towerMultAdd),
+    moatDps,
+    flyingMult: 1 + flyingMultAdd,
+    bombResist: clamp(bombResist, 0, economyJson.caps.bomb_damage_reduction.hard_cap),
+    costReduction: clamp(costReduction, 0, economyJson.caps.cost_reduction.hard_cap),
+    autoTapRate: clamp(autoTapRate, 0, AUTO_TAP_CAP),
+    luck: clamp(luck, 0, LUCK_CAP),
+    startGold,
+    revive: Math.max(0, Math.floor(revive)),
+    startGems: Math.max(0, Math.floor(startGems)),
+    startWaveFrac: clamp(startWaveFrac, 0, economyJson.caps.start_wave_frac.hard_cap),
+    enemyHpMult: Math.max(0.5, enemyHpMult),
+    enemySpeedMult: Math.max(economyJson.caps.enemy_speed_mult.hard_min, enemySpeedMult),
+    enemyCountMult: Math.max(0.5, enemyCountMult),
+    shamanWeightMult: Math.max(0.25, shamanWeightMult),
+    batWeightMult: Math.max(0.25, batWeightMult),
     lightningInterval: lightningFraction > 0 ? LIGHTNING_INTERVAL : 0,
     lightningDamage: lightningFraction > 0 ? tapDamage.times(lightningFraction) : Big.zero,
   }

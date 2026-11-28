@@ -1,0 +1,651 @@
+{
+  "frames": {
+    "panel_screen_wood": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "nineSlice": {
+        "left": 10,
+        "right": 10,
+        "top": 10,
+        "bottom": 10,
+        "note": "wood frame + parchment field; replaces woodBorder rect + parchmentBg rect"
+      }
+    },
+    "panel_screen_scroll": {
+      "frame": {
+        "x": 33,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "nineSlice": {
+        "left": 5,
+        "right": 5,
+        "top": 9,
+        "bottom": 9,
+        "note": "rolled scroll; content area starts 9px from top/bottom"
+      }
+    },
+    "card_inset": {
+      "frame": {
+        "x": 123,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 4,
+        "right": 4,
+        "top": 4,
+        "bottom": 4,
+        "note": "parchmentInner card (shop items, stat rows)"
+      }
+    },
+    "card_inset_selected": {
+      "frame": {
+        "x": 140,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 4,
+        "right": 4,
+        "top": 4,
+        "bottom": 4,
+        "note": "hover/selected state of card_inset"
+      }
+    },
+    "card_wood": {
+      "frame": {
+        "x": 157,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 4,
+        "right": 4,
+        "top": 4,
+        "bottom": 4,
+        "note": "recessed wood card"
+      }
+    },
+    "ribbon_header": {
+      "frame": {
+        "x": 66,
+        "y": 0,
+        "w": 56,
+        "h": 18
+      },
+      "nineSlice": {
+        "left": 15,
+        "right": 15,
+        "top": 0,
+        "bottom": 0,
+        "note": "3-slice; stretch width only (height fixed 18). Title text: font_letters cream, centered at y=7"
+      }
+    },
+    "ribbon_plaque": {
+      "frame": {
+        "x": 0,
+        "y": 33,
+        "w": 48,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 8,
+        "right": 8,
+        "top": 0,
+        "bottom": 0,
+        "note": "3-slice wood title plaque; text y=4"
+      }
+    },
+    "divider_ink": {
+      "frame": {
+        "x": 62,
+        "y": 167,
+        "w": 24,
+        "h": 5
+      },
+      "nineSlice": {
+        "left": 9,
+        "right": 9,
+        "top": 0,
+        "bottom": 0,
+        "note": "3-slice horizontal rule for parchment"
+      }
+    },
+    "divider_wood": {
+      "frame": {
+        "x": 87,
+        "y": 167,
+        "w": 24,
+        "h": 4
+      },
+      "nineSlice": {
+        "left": 4,
+        "right": 4,
+        "top": 0,
+        "bottom": 0,
+        "note": "3-slice batten for wood"
+      }
+    },
+    "btn_wide_normal": {
+      "frame": {
+        "x": 49,
+        "y": 33,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_hover": {
+      "frame": {
+        "x": 114,
+        "y": 33,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_pressed": {
+      "frame": {
+        "x": 0,
+        "y": 50,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_disabled": {
+      "frame": {
+        "x": 65,
+        "y": 50,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_gold_normal": {
+      "frame": {
+        "x": 0,
+        "y": 67,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_gold_hover": {
+      "frame": {
+        "x": 65,
+        "y": 67,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_gold_pressed": {
+      "frame": {
+        "x": 0,
+        "y": 84,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_gold_disabled": {
+      "frame": {
+        "x": 65,
+        "y": 84,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_red_normal": {
+      "frame": {
+        "x": 0,
+        "y": 101,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_red_hover": {
+      "frame": {
+        "x": 65,
+        "y": 101,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_red_pressed": {
+      "frame": {
+        "x": 0,
+        "y": 118,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_wide_red_disabled": {
+      "frame": {
+        "x": 65,
+        "y": 118,
+        "w": 64,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 6,
+        "right": 6,
+        "top": 6,
+        "bottom": 5,
+        "note": "label y+2 when pressed"
+      }
+    },
+    "btn_sq_normal": {
+      "frame": {
+        "x": 130,
+        "y": 118,
+        "w": 16,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 5,
+        "right": 5,
+        "top": 6,
+        "bottom": 5,
+        "note": "blank square; put glyph_* on top (y+2 when pressed)"
+      }
+    },
+    "btn_sq_hover": {
+      "frame": {
+        "x": 147,
+        "y": 118,
+        "w": 16,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 5,
+        "right": 5,
+        "top": 6,
+        "bottom": 5,
+        "note": "blank square; put glyph_* on top (y+2 when pressed)"
+      }
+    },
+    "btn_sq_pressed": {
+      "frame": {
+        "x": 164,
+        "y": 118,
+        "w": 16,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 5,
+        "right": 5,
+        "top": 6,
+        "bottom": 5,
+        "note": "blank square; put glyph_* on top (y+2 when pressed)"
+      }
+    },
+    "btn_sq_disabled": {
+      "frame": {
+        "x": 0,
+        "y": 135,
+        "w": 16,
+        "h": 16
+      },
+      "nineSlice": {
+        "left": 5,
+        "right": 5,
+        "top": 6,
+        "bottom": 5,
+        "note": "blank square; put glyph_* on top (y+2 when pressed)"
+      }
+    },
+    "btn_close_normal": {
+      "frame": {
+        "x": 17,
+        "y": 135,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "btn_close_hover": {
+      "frame": {
+        "x": 34,
+        "y": 135,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "btn_close_pressed": {
+      "frame": {
+        "x": 51,
+        "y": 135,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "btn_close_disabled": {
+      "frame": {
+        "x": 68,
+        "y": 135,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "btn_back_normal": {
+      "frame": {
+        "x": 85,
+        "y": 135,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "btn_back_hover": {
+      "frame": {
+        "x": 102,
+        "y": 135,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "btn_back_pressed": {
+      "frame": {
+        "x": 119,
+        "y": 135,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "btn_back_disabled": {
+      "frame": {
+        "x": 136,
+        "y": 135,
+        "w": 16,
+        "h": 16
+      }
+    },
+    "glyph_arrow_left": {
+      "frame": {
+        "x": 12,
+        "y": 167,
+        "w": 4,
+        "h": 8
+      }
+    },
+    "glyph_arrow_right": {
+      "frame": {
+        "x": 17,
+        "y": 167,
+        "w": 4,
+        "h": 8
+      }
+    },
+    "glyph_plus": {
+      "frame": {
+        "x": 55,
+        "y": 167,
+        "w": 6,
+        "h": 7
+      }
+    },
+    "glyph_minus": {
+      "frame": {
+        "x": 117,
+        "y": 167,
+        "w": 6,
+        "h": 3
+      }
+    },
+    "slider_track": {
+      "frame": {
+        "x": 22,
+        "y": 167,
+        "w": 32,
+        "h": 8
+      },
+      "nineSlice": {
+        "left": 4,
+        "right": 4,
+        "top": 0,
+        "bottom": 0,
+        "note": "3-slice groove"
+      },
+      "fillInset": {
+        "x": 2,
+        "y": 2,
+        "w": "frameWidth - 4",
+        "h": 4,
+        "note": "stretch slider_fill (4x4) to (frameWidth-4)*value x 4 at this offset; knob center x = 2 + (frameWidth-4)*value, knob y = track y - 3"
+      }
+    },
+    "slider_fill": {
+      "frame": {
+        "x": 112,
+        "y": 167,
+        "w": 4,
+        "h": 4
+      }
+    },
+    "slider_knob_normal": {
+      "frame": {
+        "x": 153,
+        "y": 135,
+        "w": 9,
+        "h": 14
+      }
+    },
+    "slider_knob_hover": {
+      "frame": {
+        "x": 163,
+        "y": 135,
+        "w": 9,
+        "h": 14
+      }
+    },
+    "slider_knob_pressed": {
+      "frame": {
+        "x": 173,
+        "y": 135,
+        "w": 9,
+        "h": 14
+      }
+    },
+    "toggle_off": {
+      "frame": {
+        "x": 87,
+        "y": 152,
+        "w": 24,
+        "h": 12
+      }
+    },
+    "toggle_on": {
+      "frame": {
+        "x": 112,
+        "y": 152,
+        "w": 24,
+        "h": 12
+      }
+    },
+    "toggle_disabled": {
+      "frame": {
+        "x": 137,
+        "y": 152,
+        "w": 24,
+        "h": 12
+      }
+    },
+    "checkbox_off": {
+      "frame": {
+        "x": 162,
+        "y": 152,
+        "w": 11,
+        "h": 11
+      }
+    },
+    "checkbox_on": {
+      "frame": {
+        "x": 174,
+        "y": 152,
+        "w": 11,
+        "h": 11
+      }
+    },
+    "checkbox_disabled": {
+      "frame": {
+        "x": 0,
+        "y": 167,
+        "w": 11,
+        "h": 11
+      }
+    },
+    "tab2_active": {
+      "frame": {
+        "x": 0,
+        "y": 152,
+        "w": 28,
+        "h": 14
+      },
+      "nineSlice": {
+        "left": 5,
+        "right": 5,
+        "top": 5,
+        "bottom": 2,
+        "note": "open bottom; overlap panel top edge by 1px"
+      }
+    },
+    "tab2_inactive": {
+      "frame": {
+        "x": 29,
+        "y": 152,
+        "w": 28,
+        "h": 14
+      },
+      "nineSlice": {
+        "left": 5,
+        "right": 5,
+        "top": 5,
+        "bottom": 2,
+        "note": "open bottom; overlap panel top edge by 1px"
+      }
+    },
+    "tab2_hover": {
+      "frame": {
+        "x": 58,
+        "y": 152,
+        "w": 28,
+        "h": 14
+      },
+      "nineSlice": {
+        "left": 5,
+        "right": 5,
+        "top": 5,
+        "bottom": 2,
+        "note": "open bottom; overlap panel top edge by 1px"
+      }
+    }
+  },
+  "meta": {
+    "image": "ui_kit2.png",
+    "size": {
+      "w": 192,
+      "h": 178
+    },
+    "app": "hand-authored pixel art (src/ui/ui_kit2.py)",
+    "palette": "castle-clicker-warm-24",
+    "usage": "Phaser: this.load.atlas('ui_kit2', 'ui_kit2.png', 'ui_kit2.json'); this.add.nineslice(x, y, 'ui_kit2', frame, w, h, left, right, top, bottom). For 3-slice frames pass top=bottom=0. Integer scale only.",
+    "codeKeyMapping": {
+      "MenuScreenTheme / SettingsPanelTheme fields (no texture keys exist in the code: every control is a Graphics rectangle; these are the frames to swap in)": {
+        "woodBorder rect + parchmentBg rect (BaseMenuScreen.createParchmentFrame, SettingsPanel.build frame/body)": "panel_screen_wood (nineslice)",
+        "title text (createParchmentFrame / 'SETTINGS')": "ribbon_header (nineslice) + font_letters_cream",
+        "woodButton / woodButtonHover / woodButtonDisabled (createWoodButton, SettingsPanel.createButton)": "btn_wide_normal / btn_wide_hover / btn_wide_disabled; pointerdown -> btn_wide_pressed",
+        "accentGold fillOverride (MainMenu 'Play')": "btn_wide_gold_*",
+        "dangerRed fillOverride (destructive buttons e.g. Reset / Ascend / Quit)": "btn_wide_red_*",
+        "parchmentInner rect (ShopScreen item cards)": "card_inset / card_inset_selected",
+        "SettingsPanel.createCycleRow '<' '>' 32x28 buttons": "btn_sq_* + glyph_arrow_left / glyph_arrow_right",
+        "SettingsPanel.createToggleRow 'ON' button": "toggle_on / toggle_off / toggle_disabled",
+        "SettingsPanel.createSliderRow track / fill / knob": "slider_track (3-slice) / slider_fill / slider_knob_normal|hover|pressed",
+        "SettingsPanel 'Close' button": "btn_close_* (corner) or btn_wide_*",
+        "back navigation (ScreenRouter back to mainMenu)": "btn_back_*",
+        "label/value text (textDark #2b1a10 on parchment)": "font_letters_ink (BMFont font_letters_ink.xml)",
+        "button text (textLight #fff7e6)": "font_letters_cream (BMFont font_letters_cream.xml)",
+        "screen tabs (Shop / Upgrade / Stats)": "tab2_active / tab2_inactive / tab2_hover"
+      },
+      "scaleNote": "The inbox screens are laid out in 1280x720 coordinates (panel 360x390, 22px monospace). The game renders at 640x360: halve those sizes (e.g. wide buttons 110x20, panels 180x195) and keep the camera zoom integer so pixels stay crisp."
+    }
+  }
+}

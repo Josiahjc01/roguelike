@@ -1,10 +1,12 @@
 import Phaser from 'phaser'
-import { bindAudio } from '../audio/sfx'
+import { audio, bindAudio } from '../audio/sfx'
+import { applyStartupDisplay, musicGain, sfxGain } from '../../modules/settings'
 import { bindModules } from '../../modules/bind'
+import { ENEMIES } from '../data/enemies'
 import { createSaveBackend } from '../save/storage'
 import { SaveGame } from '../save/save'
 import { session } from '../session'
-import type { AtlasDef, Manifest } from './assets'
+import type { AtlasDef } from './assets'
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -18,49 +20,92 @@ export class BootScene extends Phaser.Scene {
   private async boot(): Promise<void> {
     session.save = new SaveGame(createSaveBackend())
     await session.save.load()
-    bindAudio(session.bus, () => session.save?.data.sfx ?? 0.8)
+    bindAudio(session.bus, () => sfxGain())
+    audio.setMusicVolume(musicGain())
+    session.bus.on('onSettingsChanged', () => audio.setMusicVolume(musicGain()))
+    session.showFps = session.save.data.showFps
+    applyStartupDisplay()
     bindModules(session.bus)
-    const manifest = await this.loadJson<Manifest>('manifest', 'assets/manifest.json')
+
+    const enemyKeys = ENEMIES.map((e) => e.artKey)
     const defs = new Map<string, AtlasDef>()
-    for (const key of manifest.characters) {
-      defs.set(key, await this.loadJson<AtlasDef>(`${key}:def`, `assets/sprites/${key}.json`))
-    }
+
     await this.loadQueue((loader) => {
-      for (const [key, def] of defs) {
-        loader.spritesheet(key, `assets/sprites/${def.image}`, {
-          frameWidth: def.frameWidth,
-          frameHeight: def.frameHeight,
-        })
+      for (const key of enemyKeys) {
+        loader.atlas(key, `assets/enemies/${key}.png`, `assets/enemies/${key}.json`)
       }
-      for (const image of manifest.images) loader.image(image.key, `assets/${image.path}`)
-      loader.bitmapFont(manifest.font.key, `assets/${manifest.font.image}`, `assets/${manifest.font.xml}`)
+      loader.atlas('castle_ui', 'assets/ui/castle.png', 'assets/ui/castle.json')
+      loader.atlas('castle_tiers', 'assets/castle/castle_tiers.png', 'assets/castle/castle_tiers.json')
+      loader.atlas('ui_kit2', 'assets/ui/ui_kit2.png', 'assets/ui/ui_kit2.json')
+      loader.atlas('ui_kit3', 'assets/ui/ui_kit3.png', 'assets/ui/ui_kit3.json')
+      loader.atlas('icons', 'assets/ui/icons.png', 'assets/ui/icons.json')
+      loader.atlas('statIcons', 'assets/ui/icons_stats.png', 'assets/ui/icons_stats.json')
+      loader.atlas('tavern_barkeep', 'assets/ui/tavern_barkeep.png', 'assets/ui/tavern_barkeep.json')
+      loader.atlas('relics', 'assets/relics/relics.png', 'assets/relics/relics.json')
+      loader.atlas('relic_frames', 'assets/relics/relic_frames.png', 'assets/relics/relic_frames.json')
+      loader.atlas('chest_chamber', 'assets/relics/chest_chamber.png', 'assets/relics/chest_chamber.json')
+
+      // Backgrounds (field/cloud/book/briar await final art; UI panels now come from ui_kit2)
+      loader.image('field', 'assets/bg/field.png')
+      loader.image('cloud', 'assets/bg/cloud.png')
+      loader.image('book', 'assets/bg/book.png')
+      loader.image('briar', 'assets/ui/briar.png')
+      loader.image('logo', 'assets/ui/logo.png')
+
+      // Finished bitmap fonts
+      loader.bitmapFont('font_normal', 'assets/ui/font.png', 'assets/ui/font_normal.xml')
+      loader.bitmapFont('font_crit', 'assets/ui/font.png', 'assets/ui/font_crit.xml')
+      // UI text: original pixel font (tools/art/font_ui.py), one atlas, three weights.
+      loader.bitmapFont('font_ui', 'assets/ui/font_ui.png', 'assets/ui/font_ui.xml')
+      loader.bitmapFont('font_ui_bold', 'assets/ui/font_ui.png', 'assets/ui/font_ui_bold.xml')
+      loader.bitmapFont('font_ui_title', 'assets/ui/font_ui.png', 'assets/ui/font_ui_title.xml')
     })
-    this.registry.set('atlases', defs)
-    for (const def of defs.values()) {
-      for (const [name, anim] of Object.entries(def.animations)) {
-        this.anims.create({
-          key: `${def.key}:${name}`,
-          frames: this.anims.generateFrameNumbers(def.key, {
-            start: anim.start,
-            end: anim.start + anim.length - 1,
-          }),
-          frameRate: def.fps,
-          repeat: anim.repeat,
-        })
+
+    // Build AtlasDef metadata and animations from loaded JSON Hash atlases
+    for (const key of enemyKeys) {
+      const tex = this.textures.get(key)
+      const frameNames = tex.getFrameNames().filter((n) => n !== '__BASE')
+      const firstFrame = frameNames[0] ? tex.get(frameNames[0]) : null
+      const fw = firstFrame?.width ?? 32
+      const fh = firstFrame?.height ?? 32
+
+      const animDefs: Record<string, { start: number; length: number; repeat: number }> = {}
+      for (const animName of ['idle', 'walk', 'hit', 'death'] as const) {
+        const prefix = `${key}_${animName}_`
+        const matching = frameNames
+          .filter((n) => n.startsWith(prefix))
+          .sort((a, b) => Number(a.slice(prefix.length)) - Number(b.slice(prefix.length)))
+        if (matching.length > 0) {
+          this.anims.create({
+            key: `${key}:${animName}`,
+            frames: matching.map((frame) => ({ key, frame })),
+            frameRate: animName === 'hit' ? 16 : 8,
+            repeat: animName === 'idle' || animName === 'walk' ? -1 : 0,
+          })
+          animDefs[animName] = { start: 0, length: matching.length, repeat: animName === 'idle' || animName === 'walk' ? -1 : 0 }
+        }
       }
+
+      defs.set(key, {
+        key,
+        image: `enemies/${key}.png`,
+        frameWidth: fw,
+        frameHeight: fh,
+        pivot: { x: 0.5, y: 1 },
+        fps: 8,
+        animations: animDefs,
+      })
     }
+    this.registry.set('atlases', defs)
+
     const graphics = this.make.graphics({ x: 0, y: 0 }, false)
     graphics.fillStyle(0xffffff)
     graphics.fillRect(0, 0, 2, 2)
     graphics.generateTexture('pixel', 2, 2)
     graphics.destroy()
+
     this.scene.launch('dev')
     this.scene.start('meta')
-  }
-
-  private loadJson<T>(key: string, url: string): Promise<T> {
-    this.cache.json.remove(key)
-    return this.loadQueue((loader) => loader.json(key, url)).then(() => this.cache.json.get(key) as T)
   }
 
   private loadQueue(add: (loader: Phaser.Loader.LoaderPlugin) => void): Promise<void> {

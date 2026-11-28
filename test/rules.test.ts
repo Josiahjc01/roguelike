@@ -6,7 +6,7 @@ import { isAllowedEffect } from '../src/game/data/effects'
 import { META_NODES } from '../src/game/data/meta'
 import { UPGRADES } from '../src/game/data/upgrades'
 import { crownsFor } from '../src/game/balance'
-import { planWave } from '../src/game/data/waves'
+import { spawnList } from '../src/game/data/waves'
 import { waveStatsToCsv, type WaveStat } from '../src/game/sim/csv'
 import { Big } from '../src/game/num/Big'
 import { computeDisplayScale } from '../src/game/view/scale'
@@ -35,9 +35,9 @@ describe('phase 1 rules', () => {
     expect(computeDisplayScale(1920, 1080, 4)).toEqual({ scale: 3, integer: true })
     expect(INTERNAL_WIDTH).toBe(640)
     expect(INTERNAL_HEIGHT).toBe(360)
-    expect(MENU_LABEL.tavern).toBe('Tavern')
-    expect(MENU_LABEL.researchLab).toBe('Lab')
-    expect(MENU_LABEL.waveResults).not.toBe(MENU_LABEL.stats)
+    expect(MENU_LABEL.crown).toBe('Crown Tree')
+    expect(MENU_LABEL.relics).toBe('Relics')
+    expect(MENU_LABEL.bestiary).not.toBe(MENU_LABEL.stats)
   })
 
   it('keeps screenshake off for hits and tiny for the gate and bosses', () => {
@@ -50,27 +50,23 @@ describe('phase 1 rules', () => {
     expect(juice.hitstop.hitMs).toBe(0)
   })
 
-  it('has no idle damage path and keeps lightning a small tap echo', () => {
-    const levels: Record<string, number> = {}
+  it('keeps all upgrade and crown effects valid and castle upgrades non-tap', () => {
     for (const upgrade of UPGRADES) {
       for (const effect of upgrade.effects) expect(isAllowedEffect(effect.kind)).toBe(true)
-      if (upgrade.id === 'pennyStorm' || upgrade.id === 'whetstone' || upgrade.id === 'bigSwings') levels[upgrade.id] = upgrade.maxLevel
     }
     for (const node of META_NODES) {
       for (const effect of node.effects) expect(isAllowedEffect(effect.kind)).toBe(true)
       expect(node.effects.some((effect) => effect.kind === 'lightning')).toBe(false)
     }
-    const stats = derive({}, levels)
-    const bolt = stats.lightningDamage.div(stats.lightningInterval)
-    const tapping = stats.tapDamage.times(4)
-    expect(bolt.lt(tapping.times(0.15))).toBe(true)
-    const gateOnly = derive({}, { extraStone: 6, ironBands: 5, dampMoss: 5 })
+    const gateOnly = derive({}, { cas_stone_walls: 6, cas_shingle_armor: 5 })
     expect(gateOnly.tapDamage.eq(derive({}, {}).tapDamage)).toBe(true)
   })
 
-  it('pays a cleared wave 1 enough crowns for the cheapest meta node', () => {
-    const kills = planWave(1).reduce((sum, group) => sum + group.count, 0)
-    const crowns = crownsFor({ clearedWaves: 1, kills, bosses: 0 })
+  // economy.json prestige: floor((W/1.1)^1.4) pays 0 for W=1, so the first crown comes from clearing wave 2.
+  it('pays a cleared wave 2 enough crowns for the cheapest meta node', () => {
+    const kills = spawnList(2).length
+    expect(kills).toBeGreaterThan(0)
+    const crowns = crownsFor({ clearedWaves: 2, bosses: 0 })
     const cheapest = Math.min(...META_NODES.filter((node) => node.requires.length === 0).map((node) => node.costs[0]))
     expect(crowns.gte(cheapest)).toBe(true)
   })
@@ -85,7 +81,7 @@ describe('phase 1 rules', () => {
         kills: 6,
         taps: 8,
         hits: 6,
-        killsByType: { goblin: 6 },
+        killsByType: { goblin_grunt: 6 },
         outcome: 'cleared',
         durationS: 12.5,
       },

@@ -1,0 +1,65 @@
+import { RESEARCH, researchCost, researchRequirementsMet } from '../../../modules/researchLab'
+import { session } from '../../session'
+import { bar, Btn, C, I, modal, row, ROW_H, scrollList, txt, type BtnVariant } from '../kit3'
+import { iconForKind, nextGain } from '../labels'
+import type { ScreenCtx } from './common'
+
+/** RESEARCH LAB: teal progress bar, rows with pips / Wave badge / price, flasks, books and an astrolabe. */
+export function drawLab(ctx: ScreenCtx): void {
+  const { scene, root, ui, sim } = ctx
+  if (!sim) return
+  const ranks = sim.researchRanks
+  const f = modal(scene, root, ui, { y: 40, w: 470, h: 280, title: 'Research Lab', onClose: ctx.close, dim: 0.35 })
+  const total = RESEARCH.reduce((n, r) => n + r.maxRank, 0)
+  const done = RESEARCH.reduce((n, r) => n + Math.min(r.maxRank, ranks[r.id] ?? 0), 0)
+  bar(scene, root, f.left + 200, f.y + 14, 160, 10, done / total, 'teal')
+  root.add(txt(scene, f.left + 366, f.y + 14, `${done}/${total}`, 'body', C.woodMid))
+  const goldLabel = txt(scene, f.right, f.top + 1, sim.gold.format(), 'bold').setOrigin(1, 0)
+  root.add(goldLabel)
+  root.add(scene.add.image(goldLabel.x - goldLabel.width - 18, f.top - 2, 'icons', 'icon_gold').setOrigin(0, 0))
+  root.add(txt(scene, f.left, f.top + 2, 'Studies last this run and add to base stats.', 'body', C.woodMid))
+  const listW = f.w - 34
+  const affordable = RESEARCH.filter((d) => {
+    const r = ranks[d.id] ?? 0
+    return r < d.maxRank && researchRequirementsMet(d, ranks) && sim.highestCleared >= d.wavesRequired && sim.gold.gte(researchCost(d, r))
+  }).sort((a, b) => (researchCost(a, ranks[a.id] ?? 0).lt(researchCost(b, ranks[b.id] ?? 0)) ? -1 : 1))[0]?.id
+  scrollList(scene, root, ui, {
+    id: 'lab',
+    x: f.left,
+    y: f.top + 18,
+    w: listW,
+    h: ROW_H * 6,
+    rowH: ROW_H,
+    count: RESEARCH.length,
+    render: (i, y, c) => {
+      const def = RESEARCH[i]
+      const rank = ranks[def.id] ?? 0
+      const maxed = rank >= def.maxRank
+      const waveLocked = sim.highestCleared < def.wavesRequired
+      const reqLocked = !researchRequirementsMet(def, ranks)
+      const cost = researchCost(def, rank)
+      const variant: BtnVariant = maxed ? 'brown' : waveLocked || reqLocked || sim.gold.lt(cost) ? 'grey' : def.id === affordable ? 'gold' : 'brown'
+      const need = def.requires?.find((r) => (ranks[r.id] ?? 0) < r.rank)
+      row(scene, c, ui, f.left, y, listW, {
+        icon: iconForKind(def.effect?.kind),
+        name: def.name,
+        level: rank,
+        max: def.maxRank,
+        effect: nextGain(def.effect ?? undefined, rank, maxed),
+        badge: waveLocked ? `Wave ${def.wavesRequired}` : reqLocked && need ? `Need ${RESEARCH.find((r) => r.id === need.id)?.name.split(' ')[0] ?? ''}` : undefined,
+        tile: maxed ? 'gold' : waveLocked || reqLocked ? 'lock' : 'norm',
+        price: { text: maxed ? 'Max' : cost.format(), icon: maxed ? null : waveLocked || reqLocked ? I.lock : I.gold, variant },
+        onBuy: () => {
+          session.bus.emit('onRequestResearch', { id: def.id })
+          ctx.redraw()
+        },
+      })
+    },
+  })
+  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 28, 180, 22, { label: 'Back to shop', icon: I.back, onPress: ctx.close })
+  // Decorations: potions, a stack of books and a brass astrolabe resting on the frame corners.
+  root.add(scene.add.image(f.x - 6, f.y + f.h + 2, 'ui_kit3', 'prop_books').setOrigin(0, 1))
+  root.add(scene.add.image(f.x + 18, f.y + f.h - 12, 'ui_kit3', 'prop_potion').setOrigin(0, 1))
+  root.add(scene.add.image(f.x + f.w - 30, f.y + f.h + 2, 'ui_kit3', 'prop_potion_green').setOrigin(0, 1))
+  root.add(scene.add.image(f.x + f.w - 4, f.y + f.h + 4, 'ui_kit3', 'prop_astrolabe').setOrigin(1, 1))
+}

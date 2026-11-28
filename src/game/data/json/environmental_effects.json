@@ -1,0 +1,543 @@
+{
+  "$schema": "./schema.json",
+  "version": "1.0.0",
+  "title": "Environmental Effects",
+  "description": "Run modifiers. After every 5th wave the player is offered 3 (seeded random) and may buy any with gems; re-picking the same effect deepens it (level 2-3). Magnitudes listed in effect.base/per_level are at depth 0 and scale with wave depth per wave_scaling. Reset on prestige.",
+  "offer": {
+    "every_n_waves": 5,
+    "choices": 3,
+    "rerolls": {
+      "currency": "gems",
+      "cost": 1
+    }
+  },
+  "nodes": [
+    {
+      "id": "env_sunny_meadow",
+      "name": "Sunny Meadow",
+      "category": "environment",
+      "description": "Warm and bright: +12% gold, but goblins walk 5% faster.",
+      "currency": "gems",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "gold_mult",
+          "op": "mult",
+          "base": 0.12,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.12
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "enemy_speed_mult",
+          "op": "mult",
+          "base": 0.05,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.05
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "biome",
+        "economy"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.04,
+        "max_mult": 2.0,
+        "applies_to": [
+          "gold_mult"
+        ]
+      }
+    },
+    {
+      "id": "env_rainstorm",
+      "name": "Drizzly Rainstorm",
+      "category": "environment",
+      "description": "Mud everywhere: goblins 12% slower, taps 5% weaker (slippery fingers).",
+      "currency": "gems",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "enemy_speed_mult",
+          "op": "mult",
+          "base": -0.12,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": -0.08
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "tap_damage_mult",
+          "op": "mult",
+          "base": -0.05,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": -0.03
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "weather",
+        "control"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.03,
+        "max_mult": 1.6,
+        "applies_to": [
+          "enemy_speed_mult"
+        ]
+      }
+    },
+    {
+      "id": "env_mushroom_grove",
+      "name": "Mushroom Grove",
+      "category": "environment",
+      "description": "Spores! Shamans 2x as common, but +15% crowns this run.",
+      "currency": "gems",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "crown_mult",
+          "op": "mult",
+          "base": 0.15,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.15
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "shaman_weight_mult",
+          "op": "mult",
+          "base": 1.0,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.5
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "biome",
+        "meta"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.05,
+        "max_mult": 2.0,
+        "applies_to": [
+          "crown_mult"
+        ]
+      }
+    },
+    {
+      "id": "env_twilight",
+      "name": "Bat-Haunted Twilight",
+      "category": "environment",
+      "description": "Dusk: +6% crit chance, Bat Swarms 2x as common.",
+      "currency": "gems",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "base": 0.06,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.04
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "bat_weight_mult",
+          "op": "mult",
+          "base": 1.0,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.5
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "weather",
+        "crit"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.0,
+        "max_mult": 1.0,
+        "applies_to": []
+      }
+    },
+    {
+      "id": "env_goblin_payday",
+      "name": "Goblin Payday",
+      "category": "environment",
+      "description": "Goblins carry pocket money: +30% gold, but +12% goblin HP.",
+      "currency": "gems",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "gold_mult",
+          "op": "mult",
+          "base": 0.3,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.2
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "enemy_hp_mult",
+          "op": "mult",
+          "base": 0.12,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.08
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "event",
+        "economy",
+        "greed"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.02,
+        "max_mult": 1.5,
+        "applies_to": [
+          "gold_mult",
+          "enemy_hp_mult"
+        ]
+      }
+    },
+    {
+      "id": "env_full_moon",
+      "name": "Full Moon",
+      "category": "environment",
+      "description": "+0.75x crit multiplier, but goblins +10% HP.",
+      "currency": "gems",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "crit_mult",
+          "op": "add",
+          "base": 0.75,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.5
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "enemy_hp_mult",
+          "op": "mult",
+          "base": 0.1,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.05
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "weather",
+        "crit"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.0,
+        "max_mult": 1.0,
+        "applies_to": []
+      }
+    },
+    {
+      "id": "env_mudslide",
+      "name": "Mudslide Pass",
+      "category": "environment",
+      "description": "Narrow muddy path: goblins 20% slower, but -10% gold.",
+      "currency": "gems",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "enemy_speed_mult",
+          "op": "mult",
+          "base": -0.2,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": -0.1
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "gold_mult",
+          "op": "mult",
+          "base": -0.1,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": -0.05
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "terrain",
+        "control"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.0,
+        "max_mult": 1.0,
+        "applies_to": []
+      }
+    },
+    {
+      "id": "env_cursed_fog",
+      "name": "Cursed Fog",
+      "category": "environment",
+      "description": "+25% crowns this run, but castle max HP -15%.",
+      "currency": "gems",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "crown_mult",
+          "op": "mult",
+          "base": 0.25,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.15
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "castle_hp_mult",
+          "op": "mult",
+          "base": -0.15,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": -0.1
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "weather",
+        "meta",
+        "greed"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.03,
+        "max_mult": 1.6,
+        "applies_to": [
+          "crown_mult"
+        ]
+      }
+    },
+    {
+      "id": "env_harvest_festival",
+      "name": "Harvest Festival",
+      "category": "environment",
+      "description": "+8% repair between waves, but +10% goblins per wave.",
+      "currency": "gems",
+      "base_cost": 1,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "repair_pct",
+          "op": "add",
+          "base": 0.08,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.04
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "enemy_count_mult",
+          "op": "mult",
+          "base": 0.1,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.05
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "event",
+        "sustain"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.02,
+        "max_mult": 1.5,
+        "applies_to": [
+          "repair_pct"
+        ]
+      }
+    },
+    {
+      "id": "env_thunder_season",
+      "name": "Thunder Season",
+      "category": "environment",
+      "description": "Lightning-charged arrows: +35% tower DPS, but taps -5%.",
+      "currency": "gems",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "tower_dps_mult",
+          "op": "mult",
+          "base": 0.35,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.2
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "tap_damage_mult",
+          "op": "mult",
+          "base": -0.05,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": -0.03
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "weather",
+        "idle"
+      ],
+      "wave_scaling": {
+        "per_depth": 0.03,
+        "max_mult": 1.6,
+        "applies_to": [
+          "tower_dps_mult"
+        ]
+      }
+    }
+  ]
+}

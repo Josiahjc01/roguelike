@@ -1,0 +1,326 @@
+{
+  "frames": {
+    "chamber_backdrop": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 640,
+        "h": 360
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 640,
+        "h": 360
+      },
+      "sourceSize": {
+        "w": 640,
+        "h": 360
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "640x360 opaque backdrop; slot pixel origins are in meta.slots"
+    },
+    "slot_recess": {
+      "frame": {
+        "x": 0,
+        "y": 361,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "32x32 empty well; icon (or framed 20px) is centered, origin 0.5,0.5"
+    },
+    "slot_hover": {
+      "frame": {
+        "x": 33,
+        "y": 361,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "note": "overlay on a recess when the pointer hovers; lift the icon ~3px in code"
+    },
+    "inspect_panel": {
+      "frame": {
+        "x": 66,
+        "y": 361,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "nineSlice": {
+        "left": 10,
+        "right": 10,
+        "top": 10,
+        "bottom": 10,
+        "note": "parchment inspect card; host the 48px splash + name + description + blurb"
+      }
+    }
+  },
+  "meta": {
+    "app": "hand-authored pixel art (src/relics/)",
+    "version": "1.4",
+    "image": "chest_chamber.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 640,
+      "h": 401
+    },
+    "scale": "1",
+    "palette": "castle-clicker-warm-24",
+    "usage": "this.load.atlas('chest_chamber', 'chest_chamber.png', 'chest_chamber.json'). Place chamber_backdrop at (0,0). Slot pixel origins are in meta.slots (6x4 = 24).",
+    "slots": [
+      {
+        "col": 0,
+        "row": 0,
+        "x": 164,
+        "y": 104,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 1,
+        "row": 0,
+        "x": 220,
+        "y": 104,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 2,
+        "row": 0,
+        "x": 276,
+        "y": 104,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 3,
+        "row": 0,
+        "x": 332,
+        "y": 104,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 4,
+        "row": 0,
+        "x": 388,
+        "y": 104,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 5,
+        "row": 0,
+        "x": 444,
+        "y": 104,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 0,
+        "row": 1,
+        "x": 164,
+        "y": 154,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 1,
+        "row": 1,
+        "x": 220,
+        "y": 154,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 2,
+        "row": 1,
+        "x": 276,
+        "y": 154,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 3,
+        "row": 1,
+        "x": 332,
+        "y": 154,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 4,
+        "row": 1,
+        "x": 388,
+        "y": 154,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 5,
+        "row": 1,
+        "x": 444,
+        "y": 154,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 0,
+        "row": 2,
+        "x": 164,
+        "y": 204,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 1,
+        "row": 2,
+        "x": 220,
+        "y": 204,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 2,
+        "row": 2,
+        "x": 276,
+        "y": 204,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 3,
+        "row": 2,
+        "x": 332,
+        "y": 204,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 4,
+        "row": 2,
+        "x": 388,
+        "y": 204,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 5,
+        "row": 2,
+        "x": 444,
+        "y": 204,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 0,
+        "row": 3,
+        "x": 164,
+        "y": 254,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 1,
+        "row": 3,
+        "x": 220,
+        "y": 254,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 2,
+        "row": 3,
+        "x": 276,
+        "y": 254,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 3,
+        "row": 3,
+        "x": 332,
+        "y": 254,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 4,
+        "row": 3,
+        "x": 388,
+        "y": 254,
+        "w": 32,
+        "h": 32
+      },
+      {
+        "col": 5,
+        "row": 3,
+        "x": 444,
+        "y": 254,
+        "w": 32,
+        "h": 32
+      }
+    ],
+    "slotGrid": {
+      "cols": 6,
+      "rows": 4,
+      "slot": 32,
+      "gapX": 24,
+      "gapY": 18
+    },
+    "hover": "On hover, composite slot_hover over the recess and lift the icon ~3px. On click, pop the 48px splash into inspect_panel.",
+    "undiscovered": "Main-menu collection: render undiscovered relics as a silhouette of the 16px icon (same outline, fill wood_dark)."
+  }
+}

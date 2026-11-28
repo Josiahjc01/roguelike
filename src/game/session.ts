@@ -13,6 +13,10 @@ export const session = {
   autoTapRate: 0,
   jumpWave: 5,
   runToken: 0,
+  /** Mouse wheel (dy > 0 = down), routed by DevScene to the active screen's list. */
+  wheel: null as null | ((dy: number) => void),
+  /** Active scene's screen router for dev commands (returns a note on failure). */
+  openScreen: null as null | ((id: string) => string | null),
   pointer: null as null | ((pointer: { id: number; x: number; y: number }, phase: 'down' | 'up' | 'move') => void),
 }
 

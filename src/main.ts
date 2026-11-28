@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { audio } from './game/audio/sfx'
 import { GAME_TITLE, INTERNAL_HEIGHT, INTERNAL_WIDTH } from './game/config'
 import { registerBuiltInCommands } from './game/dev/commands'
+import { session } from './game/session'
 import { BootScene } from './game/view/BootScene'
 import { DevScene } from './game/view/DevScene'
 import { GameScene } from './game/view/GameScene'
@@ -44,5 +45,17 @@ game.events.once(Phaser.Core.Events.READY, relayout)
 window.addEventListener('pointerdown', () => audio.unlock())
 window.addEventListener('resize', relayout)
 window.visualViewport?.addEventListener('resize', relayout)
-game.events.on('prestep', relayout)
+session.bus.on('onSettingsChanged', relayout)
 game.canvas.addEventListener('contextmenu', (event) => event.preventDefault())
+
+// QA/automation hook: only exposed when the URL has ?qa (used by the headless smoke test).
+if (new URLSearchParams(window.location.search).has('qa')) {
+  void Promise.all([import('./game/dev/registry'), import('./game/dev/commands')]).then(([registry, cmds]) => {
+    ;(window as unknown as { __tapkeep: unknown }).__tapkeep = {
+      game,
+      session,
+      devCommands: registry.devCommands,
+      makeDevContext: cmds.makeDevContext,
+    }
+  })
+}

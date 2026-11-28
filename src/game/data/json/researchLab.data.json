@@ -1,0 +1,72 @@
+[
+  {
+    "id": "res_sharpened_steel",
+    "name": "Sharpened Steel",
+    "description": "+1 Base Tap Damage",
+    "stat": "tapDamage",
+    "baseBonus": 1,
+    "goldCost": 120,
+    "wavesRequired": 1,
+    "maxRank": 10
+  },
+  {
+    "id": "res_keen_eye",
+    "name": "Keen Eye Optics",
+    "description": "+1% Base Crit Chance",
+    "stat": "critChance",
+    "baseBonus": 0.01,
+    "goldCost": 280,
+    "wavesRequired": 2,
+    "maxRank": 8
+  },
+  {
+    "id": "res_heavy_masonry",
+    "name": "Heavy Masonry",
+    "description": "+10 Base Castle HP",
+    "stat": "castleMaxHp",
+    "baseBonus": 10,
+    "goldCost": 220,
+    "wavesRequired": 3,
+    "maxRank": 10
+  },
+  {
+    "id": "res_mint_press",
+    "name": "Royal Mint Press",
+    "description": "+0.05 Base Gold Multiplier",
+    "stat": "goldMultiplier",
+    "baseBonus": 0.05,
+    "goldCost": 450,
+    "wavesRequired": 4,
+    "maxRank": 6
+  },
+  {
+    "id": "res_clockwork_spring",
+    "name": "Clockwork Springs",
+    "description": "+0.1 Base Auto-Tap/sec (auto-taps capped at 0.75/s total)",
+    "stat": "autoTapRate",
+    "baseBonus": 0.1,
+    "goldCost": 600,
+    "wavesRequired": 5,
+    "maxRank": 3
+  },
+  {
+    "id": "res_runic_mortar",
+    "name": "Runic Mortar",
+    "description": "+0.3 Base Castle Regen/sec",
+    "stat": "castleRegenPerSec",
+    "baseBonus": 0.3,
+    "goldCost": 850,
+    "wavesRequired": 7,
+    "maxRank": 5
+  },
+  {
+    "id": "res_crown_alchemy",
+    "name": "Crown Alchemy",
+    "description": "+0.04 Base Crown Multiplier",
+    "stat": "crownMultiplier",
+    "baseBonus": 0.04,
+    "goldCost": 1800,
+    "wavesRequired": 10,
+    "maxRank": 5
+  }
+]

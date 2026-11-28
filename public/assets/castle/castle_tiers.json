@@ -1,0 +1,3463 @@
+{
+  "frames": {
+    "tier_01_palisade_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 80,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 80,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 80,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 80,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 80,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_01_palisade_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 80,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 160,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 160,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 160,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 160,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 160,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 160,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 160,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 240,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 240,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 240,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 240,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 240,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_02_stone_base_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 240,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 320,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 320,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 320,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 320,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 320,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 320,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 320,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 400,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 400,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 400,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 400,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 400,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_03_timber_keep_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 400,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 480,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 480,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 480,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 480,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 480,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 480,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 480,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 560,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 560,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 560,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 560,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 560,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_04_banner_keep_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 560,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 640,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 640,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 640,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 640,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 640,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 640,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 640,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 720,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 720,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 720,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 720,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 720,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_05_iron_keep_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 720,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 800,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 800,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 800,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 800,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 800,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 800,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 800,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 880,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 880,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 880,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 880,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 880,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_06_twin_turret_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 880,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 960,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 960,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 960,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 960,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 960,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 960,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 960,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 1040,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 1040,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 1040,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 1040,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 1040,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_07_tiled_bastion_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 1040,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 1120,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 1120,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 1120,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 1120,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 1120,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 1120,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 1120,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 1200,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 1200,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 1200,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 1200,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 1200,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_08_grand_fortress_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 1200,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 1280,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 1280,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 1280,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 1280,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 1280,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 1280,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 1280,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 1360,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 1360,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 1360,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 1360,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 1360,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_09_gilded_fortress_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 1360,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_pristine": {
+      "frame": {
+        "x": 0,
+        "y": 1440,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_cracked": {
+      "frame": {
+        "x": 64,
+        "y": 1440,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_damaged": {
+      "frame": {
+        "x": 128,
+        "y": 1440,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_rubble": {
+      "frame": {
+        "x": 192,
+        "y": 1440,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_pristine_hit_0": {
+      "frame": {
+        "x": 256,
+        "y": 1440,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_pristine_hit_1": {
+      "frame": {
+        "x": 320,
+        "y": 1440,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_pristine_flash": {
+      "frame": {
+        "x": 384,
+        "y": 1440,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_cracked_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 1520,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_cracked_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 1520,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_cracked_flash": {
+      "frame": {
+        "x": 128,
+        "y": 1520,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_damaged_hit_0": {
+      "frame": {
+        "x": 192,
+        "y": 1520,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_damaged_hit_1": {
+      "frame": {
+        "x": 256,
+        "y": 1520,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "tier_10_royal_citadel_damaged_flash": {
+      "frame": {
+        "x": 320,
+        "y": 1520,
+        "w": 64,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    }
+  },
+  "animations": {
+    "tier_01_palisade_pristine_hit": {
+      "key": "tier_01_palisade_pristine_hit",
+      "frames": [
+        "tier_01_palisade_pristine_hit_0",
+        "tier_01_palisade_pristine_hit_1",
+        "tier_01_palisade_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_01_palisade_cracked_hit": {
+      "key": "tier_01_palisade_cracked_hit",
+      "frames": [
+        "tier_01_palisade_cracked_hit_0",
+        "tier_01_palisade_cracked_hit_1",
+        "tier_01_palisade_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_01_palisade_damaged_hit": {
+      "key": "tier_01_palisade_damaged_hit",
+      "frames": [
+        "tier_01_palisade_damaged_hit_0",
+        "tier_01_palisade_damaged_hit_1",
+        "tier_01_palisade_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_02_stone_base_pristine_hit": {
+      "key": "tier_02_stone_base_pristine_hit",
+      "frames": [
+        "tier_02_stone_base_pristine_hit_0",
+        "tier_02_stone_base_pristine_hit_1",
+        "tier_02_stone_base_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_02_stone_base_cracked_hit": {
+      "key": "tier_02_stone_base_cracked_hit",
+      "frames": [
+        "tier_02_stone_base_cracked_hit_0",
+        "tier_02_stone_base_cracked_hit_1",
+        "tier_02_stone_base_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_02_stone_base_damaged_hit": {
+      "key": "tier_02_stone_base_damaged_hit",
+      "frames": [
+        "tier_02_stone_base_damaged_hit_0",
+        "tier_02_stone_base_damaged_hit_1",
+        "tier_02_stone_base_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_03_timber_keep_pristine_hit": {
+      "key": "tier_03_timber_keep_pristine_hit",
+      "frames": [
+        "tier_03_timber_keep_pristine_hit_0",
+        "tier_03_timber_keep_pristine_hit_1",
+        "tier_03_timber_keep_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_03_timber_keep_cracked_hit": {
+      "key": "tier_03_timber_keep_cracked_hit",
+      "frames": [
+        "tier_03_timber_keep_cracked_hit_0",
+        "tier_03_timber_keep_cracked_hit_1",
+        "tier_03_timber_keep_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_03_timber_keep_damaged_hit": {
+      "key": "tier_03_timber_keep_damaged_hit",
+      "frames": [
+        "tier_03_timber_keep_damaged_hit_0",
+        "tier_03_timber_keep_damaged_hit_1",
+        "tier_03_timber_keep_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_04_banner_keep_pristine_hit": {
+      "key": "tier_04_banner_keep_pristine_hit",
+      "frames": [
+        "tier_04_banner_keep_pristine_hit_0",
+        "tier_04_banner_keep_pristine_hit_1",
+        "tier_04_banner_keep_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_04_banner_keep_cracked_hit": {
+      "key": "tier_04_banner_keep_cracked_hit",
+      "frames": [
+        "tier_04_banner_keep_cracked_hit_0",
+        "tier_04_banner_keep_cracked_hit_1",
+        "tier_04_banner_keep_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_04_banner_keep_damaged_hit": {
+      "key": "tier_04_banner_keep_damaged_hit",
+      "frames": [
+        "tier_04_banner_keep_damaged_hit_0",
+        "tier_04_banner_keep_damaged_hit_1",
+        "tier_04_banner_keep_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_05_iron_keep_pristine_hit": {
+      "key": "tier_05_iron_keep_pristine_hit",
+      "frames": [
+        "tier_05_iron_keep_pristine_hit_0",
+        "tier_05_iron_keep_pristine_hit_1",
+        "tier_05_iron_keep_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_05_iron_keep_cracked_hit": {
+      "key": "tier_05_iron_keep_cracked_hit",
+      "frames": [
+        "tier_05_iron_keep_cracked_hit_0",
+        "tier_05_iron_keep_cracked_hit_1",
+        "tier_05_iron_keep_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_05_iron_keep_damaged_hit": {
+      "key": "tier_05_iron_keep_damaged_hit",
+      "frames": [
+        "tier_05_iron_keep_damaged_hit_0",
+        "tier_05_iron_keep_damaged_hit_1",
+        "tier_05_iron_keep_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_06_twin_turret_pristine_hit": {
+      "key": "tier_06_twin_turret_pristine_hit",
+      "frames": [
+        "tier_06_twin_turret_pristine_hit_0",
+        "tier_06_twin_turret_pristine_hit_1",
+        "tier_06_twin_turret_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_06_twin_turret_cracked_hit": {
+      "key": "tier_06_twin_turret_cracked_hit",
+      "frames": [
+        "tier_06_twin_turret_cracked_hit_0",
+        "tier_06_twin_turret_cracked_hit_1",
+        "tier_06_twin_turret_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_06_twin_turret_damaged_hit": {
+      "key": "tier_06_twin_turret_damaged_hit",
+      "frames": [
+        "tier_06_twin_turret_damaged_hit_0",
+        "tier_06_twin_turret_damaged_hit_1",
+        "tier_06_twin_turret_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_07_tiled_bastion_pristine_hit": {
+      "key": "tier_07_tiled_bastion_pristine_hit",
+      "frames": [
+        "tier_07_tiled_bastion_pristine_hit_0",
+        "tier_07_tiled_bastion_pristine_hit_1",
+        "tier_07_tiled_bastion_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_07_tiled_bastion_cracked_hit": {
+      "key": "tier_07_tiled_bastion_cracked_hit",
+      "frames": [
+        "tier_07_tiled_bastion_cracked_hit_0",
+        "tier_07_tiled_bastion_cracked_hit_1",
+        "tier_07_tiled_bastion_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_07_tiled_bastion_damaged_hit": {
+      "key": "tier_07_tiled_bastion_damaged_hit",
+      "frames": [
+        "tier_07_tiled_bastion_damaged_hit_0",
+        "tier_07_tiled_bastion_damaged_hit_1",
+        "tier_07_tiled_bastion_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_08_grand_fortress_pristine_hit": {
+      "key": "tier_08_grand_fortress_pristine_hit",
+      "frames": [
+        "tier_08_grand_fortress_pristine_hit_0",
+        "tier_08_grand_fortress_pristine_hit_1",
+        "tier_08_grand_fortress_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_08_grand_fortress_cracked_hit": {
+      "key": "tier_08_grand_fortress_cracked_hit",
+      "frames": [
+        "tier_08_grand_fortress_cracked_hit_0",
+        "tier_08_grand_fortress_cracked_hit_1",
+        "tier_08_grand_fortress_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_08_grand_fortress_damaged_hit": {
+      "key": "tier_08_grand_fortress_damaged_hit",
+      "frames": [
+        "tier_08_grand_fortress_damaged_hit_0",
+        "tier_08_grand_fortress_damaged_hit_1",
+        "tier_08_grand_fortress_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_09_gilded_fortress_pristine_hit": {
+      "key": "tier_09_gilded_fortress_pristine_hit",
+      "frames": [
+        "tier_09_gilded_fortress_pristine_hit_0",
+        "tier_09_gilded_fortress_pristine_hit_1",
+        "tier_09_gilded_fortress_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_09_gilded_fortress_cracked_hit": {
+      "key": "tier_09_gilded_fortress_cracked_hit",
+      "frames": [
+        "tier_09_gilded_fortress_cracked_hit_0",
+        "tier_09_gilded_fortress_cracked_hit_1",
+        "tier_09_gilded_fortress_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_09_gilded_fortress_damaged_hit": {
+      "key": "tier_09_gilded_fortress_damaged_hit",
+      "frames": [
+        "tier_09_gilded_fortress_damaged_hit_0",
+        "tier_09_gilded_fortress_damaged_hit_1",
+        "tier_09_gilded_fortress_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_10_royal_citadel_pristine_hit": {
+      "key": "tier_10_royal_citadel_pristine_hit",
+      "frames": [
+        "tier_10_royal_citadel_pristine_hit_0",
+        "tier_10_royal_citadel_pristine_hit_1",
+        "tier_10_royal_citadel_pristine"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_10_royal_citadel_cracked_hit": {
+      "key": "tier_10_royal_citadel_cracked_hit",
+      "frames": [
+        "tier_10_royal_citadel_cracked_hit_0",
+        "tier_10_royal_citadel_cracked_hit_1",
+        "tier_10_royal_citadel_cracked"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "tier_10_royal_citadel_damaged_hit": {
+      "key": "tier_10_royal_citadel_damaged_hit",
+      "frames": [
+        "tier_10_royal_citadel_damaged_hit_0",
+        "tier_10_royal_citadel_damaged_hit_1",
+        "tier_10_royal_citadel_damaged"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    }
+  },
+  "meta": {
+    "app": "hand-authored pixel art (src/castle/castle_tiers.py)",
+    "image": "castle_tiers.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 448,
+      "h": 1600
+    },
+    "scale": "1",
+    "frameSize": {
+      "w": 64,
+      "h": 80
+    },
+    "tiers": [
+      "tier_01_palisade",
+      "tier_02_stone_base",
+      "tier_03_timber_keep",
+      "tier_04_banner_keep",
+      "tier_05_iron_keep",
+      "tier_06_twin_turret",
+      "tier_07_tiled_bastion",
+      "tier_08_grand_fortress",
+      "tier_09_gilded_fortress",
+      "tier_10_royal_citadel"
+    ],
+    "pivot": "bottom-center (originX 0.5, originY 1.0); ground line is row y=78, outline on y=79",
+    "facing": "right (gate side faces incoming enemies)",
+    "damageStates": {
+      "<spriteKey>_pristine": "HP > 75%",
+      "<spriteKey>_cracked": "HP 40-75%",
+      "<spriteKey>_damaged": "HP 1-40%",
+      "<spriteKey>_rubble": "HP 0 (game over)"
+    },
+    "hitReaction": "play <spriteKey>_<state>_hit (hit_0 knock-back + chips, hit_1 squash, settle); <spriteKey>_<state>_flash for 1-2 frames on big hits",
+    "layout": "each tier is a 448x160 block at y = tierIndex*160, same as castle.png: row 0 pristine, cracked, damaged, rubble, pristine_hit_0, pristine_hit_1, pristine_flash; row 1 cracked_hit_0, cracked_hit_1, cracked_flash, damaged_hit_0, damaged_hit_1, damaged_flash",
+    "upgradeSwap": "on tier change, setFrame(`${spriteKey}_${state}`); suggested beat: flash frame 2f -> new tier pristine with a 1-frame squash"
+  }
+}

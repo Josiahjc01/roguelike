@@ -1,0 +1,1105 @@
+{
+  "version": "1.4",
+  "title": "Run relics: rare enemy drops, base-stat adds only, dissolve on loss",
+  "modifier_shape": "{stat, op: 'add', value, source: 'relic'}. Relics never use op:mult. Adds go onto base stats, then existing upgrade/crown multipliers and economy.json caps apply as usual.",
+  "gameHooks": {
+    "catalogPath": "relics.json \u2014 load this catalog into src/game/data/relics.ts (RelicDef + drop rules). Do not keep percent-multiplier relics from the Gemini stub.",
+    "saveDiscoveryKey": "discovered",
+    "saveDiscoveryType": "string[] of relic ids, persisted on the meta save. discover(id) on pickup. Undiscovered entries render as silhouettes in the main-menu collection. Discovery is a flag only: no power carries across runs.",
+    "heldRunKey": "relics",
+    "heldShape": "{id, stacks}[] (Gemini HeldRelic). Cleared when the run is lost or forfeited (dissolve).",
+    "pickupDelaySec": 3,
+    "pickupFlow": "On kill drop: spawn world pickup with spin-and-bob idle. After pickupDelaySec (or earlier on click), fly to the relic bar at the top of the screen. After a won wave, before wave results, show one splash per newly picked-up relic (splashKey 48x48, name, description, effectSubtext/blurb). Relic Chamber between waves reads this catalog + held relics + live derived adds.",
+    "dropRoll": "ONE roll per wave at wave start (wave >= 10). chancePerWave = min(0.15, 0.05*(1+2*luck)*luck_mult). On hit: pick tier/item by weight among unlocked tiers, and assign it to one random enemy in the wave as carrier; it drops when that enemy dies. No per-kill rolls, no elite/boss bonus, no pity (pityWaves 0), no guaranteed wave-10 drop, maxPerRun 4. Luck only rises from player investment (crown node cr_tr_rabbits_foot); never from run count or prestige.",
+    "statKindMap": {
+      "tap_damage": "tapFlat",
+      "crit_chance": "critChance",
+      "crit_mult": "critMult",
+      "castle_hp": "maxHp",
+      "castle_armor_pct": "armor",
+      "repair_pct": "regen",
+      "moat_slow": "globalSlow",
+      "gold_per_kill": "goldFlat",
+      "wave_bonus_add": "waveGoldFlat",
+      "boss_damage_flat": "bossTapFlat",
+      "tower_dps": "towerFlat",
+      "multi_tap_chance": "multiTap",
+      "splash_pct": "splash",
+      "armor_pierce": "pierce"
+    },
+    "newEffectKinds": [
+      "goldFlat",
+      "waveGoldFlat",
+      "bossTapFlat",
+      "towerFlat",
+      "multiTap",
+      "splash",
+      "pierce"
+    ],
+    "armorNote": "castle_armor_pct values are percentage-point adds (0.02 = +2 base armor pts). If wiring to Gemini's integer `armor` kind, convert or treat armor as a percent."
+  },
+  "pickup": {
+    "pickupDelaySec": 3,
+    "idleAnim": "spin and bob in place on the ground",
+    "flyTo": "relic bar at the top of the screen",
+    "manualCollect": "clicking the world pickup collects it immediately"
+  },
+  "discovery": {
+    "saveKey": "discovered",
+    "doc": "Persistent string[] on the meta save (Gemini SaveData.discovered / SaveGame.discover). Main-menu Relic Collection shows every discovered relic and its effects; silhouettes for the rest. Power applies only while the relic is held in the current run."
+  },
+  "lifetime": "Held relics last for the current run only and dissolve on death or forfeit. Discovery flags persist. Power does not carry over.",
+  "tiers": {
+    "common": {
+      "minWave": 10,
+      "weight": 62,
+      "frame": "common frame (wood)",
+      "maxCopies": 3,
+      "maxStacks": 3
+    },
+    "rare": {
+      "minWave": 20,
+      "weight": 27,
+      "frame": "rare frame (silver)",
+      "maxCopies": 2,
+      "maxStacks": 2
+    },
+    "epic": {
+      "minWave": 35,
+      "weight": 9,
+      "frame": "epic frame (purple) - Art Director: needs its own frame",
+      "maxCopies": 2,
+      "maxStacks": 2
+    },
+    "legendary": {
+      "minWave": 50,
+      "weight": 2,
+      "frame": "legendary frame (gold, animated glint)",
+      "maxCopies": 1,
+      "maxStacks": 1
+    }
+  },
+  "drops": {
+    "rng": "Seeded and deterministic: relicSeed = hash(runSeed, 'relics'). ONE roll per wave at wave start, only if wave >= minWave. Chance per wave = formula below (hard cap 15%). If it hits, pick one random enemy of that wave (any type, uniform over the wave's spawn list) as the carrier; the relic drops from that enemy when it dies, then auto-picks up after pickup.pickupDelaySec. Splash/collection show after the wave is won. If the player loses before the carrier dies, no relic. Dev menu: set seed / force a drop / drop-rate multiplier.",
+    "minWave": 10,
+    "minWaveDoc": "No relic can drop before wave 10. Wave 10 itself is not guaranteed to drop one.",
+    "formula": "min(chanceCap, baseChance * (1 + luckScale * luck) * luck_mult)",
+    "baseChance": 0.05,
+    "luckScale": 2.0,
+    "chanceCap": 0.15,
+    "luck_mult_default": 1.0,
+    "formulaDoc": "luck is economy.json player.base_stats.luck after adds (Royal Rabbit's Foot +0.10/level, max 3) and caps (hard cap 1.0). luck_mult is any luck multiplier from the stat pipeline (none yet, default 1). Default luck 0 => 5% per wave. Rabbit's Foot x3 (luck 0.30, a typical luck build) => 8%. Luck hard cap 1.0 => 15% (hits chanceCap). The cap is applied last and cannot be exceeded.",
+    "firstBossGuaranteed": false,
+    "pityWaves": 0,
+    "chancePerKill": null,
+    "maxPerRun": 4,
+    "maxPerRunDoc": "Kept. At the 15% cap a long run (about 40 eligible waves) expects ~6 relics; a lucky streak can go higher. maxPerRun 4 keeps stacked base-stat adds from blowing the +-15% best-wave luck limit and holds midgame expected relics in the 1-3 band even at the cap.",
+    "expectedPerRun": "Default luck (5%): about 0-1 on run 1 (2 eligible waves), under 1 on run 5, about 1 on run 9 (waves 10-30). Typical luck (8%): a little higher. Max luck (15% cap): about 0-1 / 1-2 / 2-4 on runs 1/5/9, soft-capped at 4.",
+    "tierRollDoc": "If the wave roll hits, pick a tier by weight among tiers whose minWave <= current wave (luck L multiplies rare/epic/legendary weights by 1+L), then pick an item of that tier by item.weight. A capped duplicate (stacks at maxStacks, or a held unique) rerolls the item within the tier once, then falls back to gold (10x kill gold) with no relic.",
+    "luck": {
+      "stat": "luck",
+      "doc": "Drop chance uses luck from the stat pipeline: base 0, plus adds (Royal Rabbit's Foot), times luck_mult (default 1), hard-capped at 1.0. Relics themselves do not grant luck (avoids a drop-rate snowball). Luck also weights rare/epic/legendary tiers by (1+L).",
+      "max": 1.0,
+      "source": "economy.json player.base_stats.luck and caps.luck.hard_cap; crown node cr_tr_rabbits_foot"
+    },
+    "dropSource": "randomEnemyCarrier",
+    "rollTiming": "waveStart"
+  },
+  "stacking": {
+    "duplicatesAllowed": true,
+    "copyFalloff": 0.5,
+    "doc": "The k-th copy of the same relic gives copyFalloff^(k-1) of its values (100%, 50%, 25%). maxStacks per item / tier. Legendaries are unique (maxStacks 1)."
+  },
+  "caps": {
+    "relicsAddOnly": true,
+    "doc": "Relics never apply multipliers, so the v1.3 collectible tapPowerMultMax cap is unused. All relic adds still go through the normal economy.json caps (crit 40%, crit x5, multi 35%, splash, armor 60%, repair...)."
+  },
+  "items": [
+    {
+      "id": "rustyCrown",
+      "name": "Rusty Crown",
+      "description": "Once proud, now mostly orange.",
+      "flavor": "Once proud, now mostly orange.",
+      "blurb": "+1 base tap damage",
+      "effectSubtext": "+1 base tap damage",
+      "rarity": "common",
+      "tier": "common",
+      "minWave": 10,
+      "weight": 32,
+      "maxStacks": 3,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "tap_damage",
+          "op": "add",
+          "value": 1,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "tapFlat",
+          "amount": 1
+        }
+      ],
+      "iconKey": "relic_rustyCrown_16",
+      "splashKey": "relic_rustyCrown_48",
+      "iconBrief": "small tarnished gold crown with orange rust spots, 1px dark outline",
+      "splashBrief": "48x48 crown on a wood plinth, rust catching a warm glint, faint parchment glow",
+      "tags": [
+        "tap",
+        "base_damage"
+      ]
+    },
+    {
+      "id": "goblinTooth",
+      "name": "Goblin Tooth",
+      "description": "It still smiles, somehow.",
+      "flavor": "It still smiles, somehow.",
+      "blurb": "+1 base gold per kill",
+      "effectSubtext": "+1 base gold per kill",
+      "rarity": "common",
+      "tier": "common",
+      "minWave": 10,
+      "weight": 30,
+      "maxStacks": 3,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "gold_per_kill",
+          "op": "add",
+          "value": 1,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "goldFlat",
+          "amount": 1
+        }
+      ],
+      "iconKey": "relic_goblinTooth_16",
+      "splashKey": "relic_goblinTooth_48",
+      "iconBrief": "single crooked white fang on a brown cord",
+      "splashBrief": "48x48 fang filling the frame, cord tassels, a tiny gold coin stuck in the root",
+      "tags": [
+        "economy"
+      ]
+    },
+    {
+      "id": "luckyClover",
+      "name": "Four-Leaf Briar",
+      "description": "Slightly used. Still lucky.",
+      "flavor": "Slightly used. Still lucky.",
+      "blurb": "+2 base crit chance pts",
+      "effectSubtext": "+2 base crit chance pts",
+      "rarity": "common",
+      "tier": "common",
+      "minWave": 10,
+      "weight": 30,
+      "maxStacks": 3,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "value": 0.02,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "critChance",
+          "amount": 0.02
+        }
+      ],
+      "iconKey": "relic_luckyClover_16",
+      "splashKey": "relic_luckyClover_48",
+      "iconBrief": "four-leaf green briar sticker with a peeling corner",
+      "splashBrief": "48x48 clover on a torn sticker backing, dew on the leaves, soft green glow",
+      "tags": [
+        "tap",
+        "crit"
+      ],
+      "aliases": [
+        "fourLeafBriar",
+        "rel_four_leaf_sticker"
+      ]
+    },
+    {
+      "id": "squeakyMallet",
+      "name": "Squeaky Mallet",
+      "description": "Bonk. Squeak. Bonk.",
+      "flavor": "Bonk. Squeak. Bonk.",
+      "blurb": "+0.15 base crit power",
+      "effectSubtext": "+0.15 base crit power",
+      "rarity": "common",
+      "tier": "common",
+      "minWave": 10,
+      "weight": 28,
+      "maxStacks": 3,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "crit_mult",
+          "op": "add",
+          "value": 0.15,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "critMult",
+          "amount": 0.15
+        }
+      ],
+      "iconKey": "relic_squeakyMallet_16",
+      "splashKey": "relic_squeakyMallet_48",
+      "iconBrief": "tiny pink toy mallet with a yellow handle",
+      "splashBrief": "48x48 mallet mid-swing, motion lines and a squeak puff, on a wood plinth",
+      "tags": [
+        "tap",
+        "crit"
+      ]
+    },
+    {
+      "id": "mossyBrick",
+      "name": "Mossy Brick",
+      "description": "The castle's oldest, fuzziest brick.",
+      "flavor": "The castle's oldest, fuzziest brick.",
+      "blurb": "+8 base castle HP",
+      "effectSubtext": "+8 base castle HP",
+      "rarity": "common",
+      "tier": "common",
+      "minWave": 10,
+      "weight": 28,
+      "maxStacks": 3,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "castle_hp",
+          "op": "add",
+          "value": 8,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "maxHp",
+          "amount": 8
+        }
+      ],
+      "iconKey": "relic_mossyBrick_16",
+      "splashKey": "relic_mossyBrick_48",
+      "iconBrief": "grey brick with green moss tufts",
+      "splashBrief": "48x48 brick with plush moss and a tiny snail, warm lantern light",
+      "tags": [
+        "castle",
+        "defense"
+      ]
+    },
+    {
+      "id": "pocketLintPouch",
+      "name": "Pocket Lint Pouch",
+      "description": "Mostly lint. One stubborn coin.",
+      "flavor": "Mostly lint. One stubborn coin.",
+      "blurb": "+2 base gold per wave",
+      "effectSubtext": "+2 base gold per wave",
+      "rarity": "common",
+      "tier": "common",
+      "minWave": 10,
+      "weight": 26,
+      "maxStacks": 3,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "wave_bonus_add",
+          "op": "add",
+          "value": 2,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "waveGoldFlat",
+          "amount": 2
+        }
+      ],
+      "iconKey": "relic_pocketLintPouch_16",
+      "splashKey": "relic_pocketLintPouch_48",
+      "iconBrief": "small cloth pouch with lint fluff and a coin peeking out",
+      "splashBrief": "48x48 open pouch, lint cloud, a copper coin catching light",
+      "tags": [
+        "economy"
+      ]
+    },
+    {
+      "id": "ironRivet",
+      "name": "Iron Rivet",
+      "description": "Holds one more stone in place.",
+      "flavor": "Holds one more stone in place.",
+      "blurb": "+5 base castle HP; +2 base armor pts",
+      "effectSubtext": "+5 base castle HP; +2 base armor pts",
+      "rarity": "common",
+      "tier": "common",
+      "minWave": 10,
+      "weight": 24,
+      "maxStacks": 3,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "castle_hp",
+          "op": "add",
+          "value": 5,
+          "source": "relic"
+        },
+        {
+          "stat": "castle_armor_pct",
+          "op": "add",
+          "value": 0.02,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "maxHp",
+          "amount": 5
+        },
+        {
+          "kind": "armor",
+          "amount": 0.02
+        }
+      ],
+      "iconKey": "relic_ironRivet_16",
+      "splashKey": "relic_ironRivet_48",
+      "iconBrief": "stout iron rivet with a round head and a hint of rust",
+      "splashBrief": "48x48 rivet driven into a stone fragment, iron highlight, wood-frame splash",
+      "tags": [
+        "castle",
+        "defense"
+      ]
+    },
+    {
+      "id": "tinWhistle",
+      "name": "Tin Whistle",
+      "description": "The archers swear it helps them aim.",
+      "flavor": "The archers swear it helps them aim.",
+      "blurb": "+1 base tower DPS",
+      "effectSubtext": "+1 base tower DPS",
+      "rarity": "common",
+      "tier": "common",
+      "minWave": 10,
+      "weight": 24,
+      "maxStacks": 3,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "tower_dps",
+          "op": "add",
+          "value": 1,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "towerFlat",
+          "amount": 1
+        }
+      ],
+      "iconKey": "relic_tinWhistle_16",
+      "splashKey": "relic_tinWhistle_48",
+      "iconBrief": "tiny dented tin whistle on a frayed green ribbon",
+      "splashBrief": "48x48 whistle with a musical puff, ribbon trailing, on a wood plinth",
+      "tags": [
+        "castle",
+        "tower"
+      ]
+    },
+    {
+      "id": "rubberDuckOfRage",
+      "name": "Rubber Duck of Rage",
+      "description": "It squeaks in anger. Goblins hate it.",
+      "flavor": "It squeaks in anger. Goblins hate it.",
+      "blurb": "+2 base tap damage",
+      "effectSubtext": "+2 base tap damage",
+      "rarity": "rare",
+      "tier": "rare",
+      "minWave": 20,
+      "weight": 22,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "tap_damage",
+          "op": "add",
+          "value": 2,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "tapFlat",
+          "amount": 2
+        }
+      ],
+      "iconKey": "relic_rubberDuckOfRage_16",
+      "splashKey": "relic_rubberDuckOfRage_48",
+      "iconBrief": "yellow rubber duck with angry red eyebrows",
+      "splashBrief": "48x48 furious duck, steam puffs, silver-frame splash",
+      "tags": [
+        "tap",
+        "base_damage"
+      ]
+    },
+    {
+      "id": "owlMonocle",
+      "name": "Owl Monocle",
+      "description": "See the weak spot. Poke the weak spot.",
+      "flavor": "See the weak spot. Poke the weak spot.",
+      "blurb": "+3 base crit chance pts; +3 base armor pierce pts",
+      "effectSubtext": "+3 base crit chance pts; +3 base armor pierce pts",
+      "rarity": "rare",
+      "tier": "rare",
+      "minWave": 20,
+      "weight": 20,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        },
+        {
+          "stat": "armor_pierce",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "critChance",
+          "amount": 0.03
+        },
+        {
+          "kind": "pierce",
+          "amount": 0.03
+        }
+      ],
+      "iconKey": "relic_owlMonocle_16",
+      "splashKey": "relic_owlMonocle_48",
+      "iconBrief": "gold monocle with a tiny owl feather",
+      "splashBrief": "48x48 monocle lens catching a glint, feather drifting, silver frame",
+      "tags": [
+        "tap",
+        "crit",
+        "pierce"
+      ]
+    },
+    {
+      "id": "bouncyPebble",
+      "name": "Bouncy Pebble",
+      "description": "Hits one goblin. Then another. Then you.",
+      "flavor": "Hits one goblin. Then another. Then you.",
+      "blurb": "+4 base splash pts",
+      "effectSubtext": "+4 base splash pts",
+      "rarity": "rare",
+      "tier": "rare",
+      "minWave": 20,
+      "weight": 20,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "splash_pct",
+          "op": "add",
+          "value": 0.04,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "splash",
+          "amount": 0.04
+        }
+      ],
+      "iconKey": "relic_bouncyPebble_16",
+      "splashKey": "relic_bouncyPebble_48",
+      "iconBrief": "round blue pebble with motion lines",
+      "splashBrief": "48x48 pebble mid-bounce, ripple rings, silver frame",
+      "tags": [
+        "tap",
+        "splash"
+      ]
+    },
+    {
+      "id": "trollBaneToothpick",
+      "name": "Troll-Bane Toothpick",
+      "description": "Small, sharp, and deeply offensive to trolls.",
+      "flavor": "Small, sharp, and deeply offensive to trolls.",
+      "blurb": "+4 base tap damage vs bosses and elites",
+      "effectSubtext": "+4 base tap damage vs bosses and elites",
+      "rarity": "rare",
+      "tier": "rare",
+      "minWave": 20,
+      "weight": 18,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "boss_damage_flat",
+          "op": "add",
+          "value": 4,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "bossTapFlat",
+          "amount": 4
+        }
+      ],
+      "iconKey": "relic_trollBaneToothpick_16",
+      "splashKey": "relic_trollBaneToothpick_48",
+      "iconBrief": "splintered wooden toothpick with a red tip",
+      "splashBrief": "48x48 toothpick like a tiny lance, red tip gleam, silver frame",
+      "tags": [
+        "tap",
+        "boss"
+      ]
+    },
+    {
+      "id": "spicedMortar",
+      "name": "Spiced Mortar",
+      "description": "Smells like cinnamon. Holds like iron.",
+      "flavor": "Smells like cinnamon. Holds like iron.",
+      "blurb": "+3 base armor pts; +2 base repair pts",
+      "effectSubtext": "+3 base armor pts; +2 base repair pts",
+      "rarity": "rare",
+      "tier": "rare",
+      "minWave": 20,
+      "weight": 18,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "castle_armor_pct",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        },
+        {
+          "stat": "repair_pct",
+          "op": "add",
+          "value": 0.02,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "armor",
+          "amount": 0.03
+        },
+        {
+          "kind": "regen",
+          "amount": 0.02
+        }
+      ],
+      "iconKey": "relic_spicedMortar_16",
+      "splashKey": "relic_spicedMortar_48",
+      "iconBrief": "small bucket of orange-flecked mortar with a trowel",
+      "splashBrief": "48x48 bucket and trowel, spice sparkles, silver frame",
+      "tags": [
+        "castle",
+        "defense"
+      ]
+    },
+    {
+      "id": "briarHeart",
+      "name": "Briar Heart",
+      "description": "A thorn that remembers being a rose.",
+      "flavor": "A thorn that remembers being a rose.",
+      "blurb": "+3 base meadow slow pts",
+      "effectSubtext": "+3 base meadow slow pts",
+      "rarity": "rare",
+      "tier": "rare",
+      "minWave": 20,
+      "weight": 16,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "moat_slow",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "globalSlow",
+          "amount": 0.03
+        }
+      ],
+      "iconKey": "relic_briarHeart_16",
+      "splashKey": "relic_briarHeart_48",
+      "iconBrief": "small rose-heart of woven green briar with one red berry",
+      "splashBrief": "48x48 briar heart pulsing softly, meadow grass at the base, silver frame",
+      "tags": [
+        "castle",
+        "slow"
+      ]
+    },
+    {
+      "id": "dragonPepper",
+      "name": "Dragon Pepper",
+      "description": "One bite and your fingers are on fire.",
+      "flavor": "One bite and your fingers are on fire.",
+      "blurb": "+3 base tap damage",
+      "effectSubtext": "+3 base tap damage",
+      "rarity": "epic",
+      "tier": "epic",
+      "minWave": 35,
+      "weight": 14,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "tap_damage",
+          "op": "add",
+          "value": 3,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "tapFlat",
+          "amount": 3
+        }
+      ],
+      "iconKey": "relic_dragonPepper_16",
+      "splashKey": "relic_dragonPepper_48",
+      "iconBrief": "curly red chili pepper with a tiny flame",
+      "splashBrief": "48x48 pepper with a lively flame tongue, purple-frame splash",
+      "tags": [
+        "tap",
+        "base_damage"
+      ]
+    },
+    {
+      "id": "echoBell",
+      "name": "Echo Bell",
+      "description": "Every poke rings out... and pokes again.",
+      "flavor": "Every poke rings out... and pokes again.",
+      "blurb": "+3 base multi-tap pts; +3 base splash pts",
+      "effectSubtext": "+3 base multi-tap pts; +3 base splash pts",
+      "rarity": "epic",
+      "tier": "epic",
+      "minWave": 35,
+      "weight": 12,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "multi_tap_chance",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        },
+        {
+          "stat": "splash_pct",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "multiTap",
+          "amount": 0.03
+        },
+        {
+          "kind": "splash",
+          "amount": 0.03
+        }
+      ],
+      "iconKey": "relic_echoBell_16",
+      "splashKey": "relic_echoBell_48",
+      "iconBrief": "small brass bell with ripple rings",
+      "splashBrief": "48x48 bell ringing, concentric ripples, purple frame",
+      "tags": [
+        "tap",
+        "multi",
+        "splash"
+      ]
+    },
+    {
+      "id": "jestersLoadedDie",
+      "name": "Jester's Loaded Die",
+      "description": "Always lands on 'ouch'.",
+      "flavor": "Always lands on 'ouch'.",
+      "blurb": "+3 base crit chance pts; +0.25 base crit power",
+      "effectSubtext": "+3 base crit chance pts; +0.25 base crit power",
+      "rarity": "epic",
+      "tier": "epic",
+      "minWave": 35,
+      "weight": 12,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        },
+        {
+          "stat": "crit_mult",
+          "op": "add",
+          "value": 0.25,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "critChance",
+          "amount": 0.03
+        },
+        {
+          "kind": "critMult",
+          "amount": 0.25
+        }
+      ],
+      "iconKey": "relic_jestersLoadedDie_16",
+      "splashKey": "relic_jestersLoadedDie_48",
+      "iconBrief": "purple die with jester bells, six showing",
+      "splashBrief": "48x48 die mid-tumble, bells mid-jingle, six facing us, purple frame",
+      "tags": [
+        "tap",
+        "crit"
+      ]
+    },
+    {
+      "id": "goldenGooseEgg",
+      "name": "Golden Goose Egg",
+      "description": "The goose is still looking for it.",
+      "flavor": "The goose is still looking for it.",
+      "blurb": "+3 base gold per kill",
+      "effectSubtext": "+3 base gold per kill",
+      "rarity": "epic",
+      "tier": "epic",
+      "minWave": 35,
+      "weight": 12,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "gold_per_kill",
+          "op": "add",
+          "value": 3,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "goldFlat",
+          "amount": 3
+        }
+      ],
+      "iconKey": "relic_goldenGooseEgg_16",
+      "splashKey": "relic_goldenGooseEgg_48",
+      "iconBrief": "shiny golden egg with a crack of light",
+      "splashBrief": "48x48 egg with a warm gold bloom and a hairline crack of light, purple frame",
+      "tags": [
+        "economy"
+      ]
+    },
+    {
+      "id": "thunderShard",
+      "name": "Thunder Shard",
+      "description": "A sliver of a very short storm.",
+      "flavor": "A sliver of a very short storm.",
+      "blurb": "+2 base tap damage; +0.2 base crit power",
+      "effectSubtext": "+2 base tap damage; +0.2 base crit power",
+      "rarity": "epic",
+      "tier": "epic",
+      "minWave": 35,
+      "weight": 10,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "tap_damage",
+          "op": "add",
+          "value": 2,
+          "source": "relic"
+        },
+        {
+          "stat": "crit_mult",
+          "op": "add",
+          "value": 0.2,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "tapFlat",
+          "amount": 2
+        },
+        {
+          "kind": "critMult",
+          "amount": 0.2
+        }
+      ],
+      "iconKey": "relic_thunderShard_16",
+      "splashKey": "relic_thunderShard_48",
+      "iconBrief": "jagged blue-white crystal shard with a tiny spark",
+      "splashBrief": "48x48 shard crackling, hairline lightning, purple frame",
+      "tags": [
+        "tap",
+        "crit"
+      ]
+    },
+    {
+      "id": "doubleJointedGlove",
+      "name": "Double-Jointed Glove",
+      "description": "Pokes twice when nobody is looking.",
+      "flavor": "Pokes twice when nobody is looking.",
+      "blurb": "+3 base multi-tap pts",
+      "effectSubtext": "+3 base multi-tap pts",
+      "rarity": "epic",
+      "tier": "epic",
+      "minWave": 35,
+      "weight": 10,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "multi_tap_chance",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "multiTap",
+          "amount": 0.03
+        }
+      ],
+      "iconKey": "relic_doubleJointedGlove_16",
+      "splashKey": "relic_doubleJointedGlove_48",
+      "iconBrief": "floppy leather glove with two pointing fingers",
+      "splashBrief": "48x48 glove mid-poke, both fingers extended, purple frame",
+      "tags": [
+        "tap",
+        "multi"
+      ]
+    },
+    {
+      "id": "crownShard",
+      "name": "Shard of the First Crown",
+      "description": "Hums when goblins are near. Hums loudly.",
+      "flavor": "Hums when goblins are near. Hums loudly.",
+      "blurb": "+4 base tap damage",
+      "effectSubtext": "+4 base tap damage",
+      "rarity": "legendary",
+      "tier": "legendary",
+      "minWave": 50,
+      "weight": 8,
+      "maxStacks": 1,
+      "stackable": false,
+      "unique": true,
+      "modifiers": [
+        {
+          "stat": "tap_damage",
+          "op": "add",
+          "value": 4,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "tapFlat",
+          "amount": 4
+        }
+      ],
+      "iconKey": "relic_crownShard_16",
+      "splashKey": "relic_crownShard_48",
+      "iconBrief": "jagged gold crown fragment with a ruby glint",
+      "splashBrief": "48x48 crown shard, ruby catching an animated gold glint, gold frame",
+      "tags": [
+        "tap",
+        "base_damage"
+      ],
+      "aliases": [
+        "rel_crown_shard"
+      ]
+    },
+    {
+      "id": "grannysThimbleOfDoom",
+      "name": "Granny's Thimble of Doom",
+      "description": "Granny poked a dragon once. Once.",
+      "flavor": "Granny poked a dragon once. Once.",
+      "blurb": "+3 base tap damage; +2 base crit chance pts",
+      "effectSubtext": "+3 base tap damage; +2 base crit chance pts",
+      "rarity": "legendary",
+      "tier": "legendary",
+      "minWave": 50,
+      "weight": 7,
+      "maxStacks": 1,
+      "stackable": false,
+      "unique": true,
+      "modifiers": [
+        {
+          "stat": "tap_damage",
+          "op": "add",
+          "value": 3,
+          "source": "relic"
+        },
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "value": 0.02,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "tapFlat",
+          "amount": 3
+        },
+        {
+          "kind": "critChance",
+          "amount": 0.02
+        }
+      ],
+      "iconKey": "relic_grannysThimbleOfDoom_16",
+      "splashKey": "relic_grannysThimbleOfDoom_48",
+      "iconBrief": "battered silver thimble with a skull dent",
+      "splashBrief": "48x48 thimble, skull dent in shadow, gold-frame glint",
+      "tags": [
+        "tap",
+        "base_damage",
+        "crit"
+      ]
+    },
+    {
+      "id": "horseshoeOfFortune",
+      "name": "Horseshoe of Fortune",
+      "description": "Nailed to nothing. Lucky anyway.",
+      "flavor": "Nailed to nothing. Lucky anyway.",
+      "blurb": "+2 base gold per kill; +2 base crit chance pts",
+      "effectSubtext": "+2 base gold per kill; +2 base crit chance pts",
+      "rarity": "legendary",
+      "tier": "legendary",
+      "minWave": 50,
+      "weight": 7,
+      "maxStacks": 1,
+      "stackable": false,
+      "unique": true,
+      "modifiers": [
+        {
+          "stat": "gold_per_kill",
+          "op": "add",
+          "value": 2,
+          "source": "relic"
+        },
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "value": 0.02,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "goldFlat",
+          "amount": 2
+        },
+        {
+          "kind": "critChance",
+          "amount": 0.02
+        }
+      ],
+      "iconKey": "relic_horseshoeOfFortune_16",
+      "splashKey": "relic_horseshoeOfFortune_48",
+      "iconBrief": "glowing golden horseshoe with sparkles, open end up",
+      "splashBrief": "48x48 horseshoe, gold sparkles, gold-frame animated glint",
+      "tags": [
+        "economy",
+        "crit"
+      ]
+    },
+    {
+      "id": "royalWaxSeal",
+      "name": "Royal Wax Seal",
+      "description": "The king's mark, slightly melted.",
+      "flavor": "The king's mark, slightly melted.",
+      "blurb": "+10 base castle HP; +3 base armor pts",
+      "effectSubtext": "+10 base castle HP; +3 base armor pts",
+      "rarity": "legendary",
+      "tier": "legendary",
+      "minWave": 50,
+      "weight": 6,
+      "maxStacks": 1,
+      "stackable": false,
+      "unique": true,
+      "modifiers": [
+        {
+          "stat": "castle_hp",
+          "op": "add",
+          "value": 10,
+          "source": "relic"
+        },
+        {
+          "stat": "castle_armor_pct",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "maxHp",
+          "amount": 10
+        },
+        {
+          "kind": "armor",
+          "amount": 0.03
+        }
+      ],
+      "iconKey": "relic_royalWaxSeal_16",
+      "splashKey": "relic_royalWaxSeal_48",
+      "iconBrief": "deep red wax seal stamped with a tiny crown",
+      "splashBrief": "48x48 wax seal, crown stamp in relief, gold-frame glow",
+      "tags": [
+        "castle",
+        "defense"
+      ]
+    }
+  ],
+  "sets": []
+}

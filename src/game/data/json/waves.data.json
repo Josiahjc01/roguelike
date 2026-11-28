@@ -1,0 +1,166 @@
+{
+  "baseEnemyCount": 6,
+  "enemyCountPerWave": 0.8,
+  "maxEnemiesPerWave": 40,
+  "baseSpawnIntervalMs": 3333,
+  "minSpawnIntervalMs": 1050,
+  "spawnIntervalDecayPerWave": 0.972,
+  "hpGrowthPerWave": 1.22,
+  "goldGrowthPerWave": 1.088,
+  "damageGrowthPerWave": 1.1,
+  "bossWaveInterval": 10,
+  "crownBasePerBoss": 1,
+  "crownWaveScaling": 0,
+  "enemies": {
+    "grunt": {
+      "id": "grunt",
+      "displayName": "Goblin Grunt",
+      "unlockWave": 1,
+      "weight": 40,
+      "baseHp": 20,
+      "baseSpeed": 40,
+      "baseCastleDamage": 5.0,
+      "baseGold": 2.0,
+      "isBoss": false
+    },
+    "sprinter": {
+      "id": "sprinter",
+      "displayName": "Goblin Sprinter",
+      "unlockWave": 3,
+      "weight": 15,
+      "baseHp": 11,
+      "baseSpeed": 80,
+      "baseCastleDamage": 4.0,
+      "baseGold": 1.8,
+      "isBoss": false
+    },
+    "shieldbearer": {
+      "id": "shieldbearer",
+      "displayName": "Shieldbearer",
+      "unlockWave": 5,
+      "weight": 12,
+      "baseHp": 28,
+      "baseSpeed": 32,
+      "baseCastleDamage": 5.0,
+      "baseGold": 2.8,
+      "isBoss": false,
+      "armor": 0.5
+    },
+    "bats": {
+      "id": "bats",
+      "displayName": "Cave Bats",
+      "unlockWave": 11,
+      "weight": 12,
+      "baseHp": 14,
+      "baseSpeed": 56,
+      "baseCastleDamage": 3.5,
+      "baseGold": 2.2,
+      "isBoss": false
+    },
+    "shaman": {
+      "id": "shaman",
+      "displayName": "Mushroom Shaman",
+      "unlockWave": 9,
+      "weight": 8,
+      "baseHp": 22,
+      "baseSpeed": 32,
+      "baseCastleDamage": 3.0,
+      "baseGold": 3.0,
+      "isBoss": false
+    },
+    "bomb": {
+      "id": "bomb",
+      "displayName": "Goblin Sapper",
+      "unlockWave": 7,
+      "weight": 8,
+      "baseHp": 16,
+      "baseSpeed": 48,
+      "baseCastleDamage": 20.0,
+      "baseGold": 2.4,
+      "isBoss": false
+    },
+    "ogre": {
+      "id": "ogre",
+      "displayName": "Ogre Brute",
+      "unlockWave": 14,
+      "weight": 0,
+      "baseHp": 80,
+      "baseSpeed": 24,
+      "baseCastleDamage": 10.0,
+      "baseGold": 10.0,
+      "isBoss": false,
+      "isElite": true,
+      "armor": 0.2
+    },
+    "king": {
+      "id": "king",
+      "displayName": "Goblin King",
+      "unlockWave": 10,
+      "weight": 0,
+      "baseHp": 170,
+      "baseSpeed": 12,
+      "baseCastleDamage": 7.5,
+      "baseGold": 30.0,
+      "isBoss": true
+    },
+    "troll": {
+      "id": "troll",
+      "displayName": "Moss Troll",
+      "unlockWave": 20,
+      "weight": 0,
+      "baseHp": 170,
+      "baseSpeed": 14,
+      "baseCastleDamage": 20.0,
+      "baseGold": 36.0,
+      "isBoss": true,
+      "armor": 0.1
+    }
+  },
+  "hpGrowthSegments": [
+    {
+      "fromWave": 1,
+      "growth": 1.22,
+      "accelPerWave": 0
+    },
+    {
+      "fromWave": 12,
+      "growth": 1.12,
+      "accelPerWave": 0
+    },
+    {
+      "fromWave": 24,
+      "growth": 1.16,
+      "accelPerWave": 0
+    },
+    {
+      "fromWave": 31,
+      "growth": 1.145,
+      "accelPerWave": 0
+    },
+    {
+      "fromWave": 61,
+      "growth": 1.15,
+      "accelPerWave": 0
+    },
+    {
+      "fromWave": 66,
+      "growth": 1.16,
+      "accelPerWave": 0.01
+    }
+  ],
+  "goldGrowthSegments": [
+    {
+      "fromWave": 1,
+      "growth": 1.088
+    },
+    {
+      "fromWave": 12,
+      "growth": 1.07
+    }
+  ],
+  "endOfRunCrowns": {
+    "formula": "floor(crownMult * ((highestWaveCleared / divisor) ^ exponent + bossesKilled))",
+    "divisor": 1.1,
+    "exponent": 1.4
+  }
+}

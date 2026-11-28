@@ -1,0 +1,49 @@
+{
+  "gamble": {
+    "minWager": 10,
+    "winChance": 0.48,
+    "winMultiplier": 2.0,
+    "maxWagerFractionOfGold": 0.25,
+    "maxGamblesPerShopVisit": 1
+  },
+  "loan": {
+    "tiers": [
+      {
+        "id": "small_loan",
+        "label": "Pouch of Coin",
+        "principal": 40,
+        "interestPerWave": 0.07,
+        "graceWaves": 1
+      },
+      {
+        "id": "medium_loan",
+        "label": "Smuggler's Chest",
+        "principal": 110,
+        "interestPerWave": 0.08,
+        "graceWaves": 1
+      },
+      {
+        "id": "large_loan",
+        "label": "Syndicate Vault",
+        "principal": 260,
+        "interestPerWave": 0.09,
+        "graceWaves": 1
+      }
+    ],
+    "maxActiveLoans": 1,
+    "principalScalesWithWaveGold": true,
+    "principalDoc": "principal x kill-gold growth to the current wave (waves.goldGrowthSegments)",
+    "autoRepayFractionOfGold": 0.5,
+    "unpaidAtRunEnd": "crowns x (1 - min(0.5, owed / goldEarnedThisRun))"
+  },
+  "spy": {
+    "cost": 10,
+    "successChance": 0.6,
+    "successAttackBonus": 0.15,
+    "successCritBonus": 0.05,
+    "failAttackPenalty": -0.1,
+    "failCritPenalty": -0.03,
+    "costWavesOfIncome": 0.1,
+    "minCost": 10
+  }
+}

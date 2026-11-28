@@ -1,42 +1,46 @@
 {
-  "flash": { "durationMs": 55 },
-  "squash": { "scaleX": 1.28, "scaleY": 0.74, "durationMs": 90 },
-  "hitstop": {
-    "hitMs": 0,
-    "critMs": 26,
-    "killMs": 0,
-    "bossDeathMs": 55,
-    "castleMs": 0
-  },
+  "flash": { "durationMs": 60 },
+  "squash": { "durationMs": 70, "scaleX": 1.18, "scaleY": 0.84 },
+  "knockback": { "px": 2, "durationMs": 55 },
+  "hitstop": { "hitMs": 0, "critMs": 40, "bossDeathMs": 75, "castleMs": 22 },
   "shake": {
     "hitPx": 0,
     "critPx": 0,
-    "killPx": 0,
-    "castleDamagePx": 1.5,
+    "castleDamagePx": 2,
     "bossDeathPx": 2,
-    "durationMs": 150
+    "tavernWinBigPx": 2,
+    "durationMs": 150,
+    "castleHitMs": 140,
+    "bossDeathMs": 220,
+    "tavernWinBigMs": 180,
+    "cutoff": 0.0005
   },
   "damageNumber": {
-    "normalScale": 1,
-    "critScale": 2,
-    "lightningScale": 1,
+    "durationMs": 540,
     "floatPx": 18,
-    "durationMs": 520,
+    "popMs": 90,
+    "normalScale": 1,
+    "critScale": 1.5,
+    "lightningScale": 1.25,
     "normalColor": "#fff6dc",
     "critColor": "#ffd35a",
-    "lightningColor": "#d5e6ff",
+    "lightningColor": "#8fd4ff",
     "castleColor": "#ff6d6d"
   },
   "particles": {
-    "hit": 4,
-    "crit": 9,
-    "kill": 7,
-    "lightning": 3,
-    "castle": 5,
+    "hit": 3,
+    "crit": 5,
+    "kill": 6,
     "bossDeath": 14,
-    "purchase": 6,
-    "speed": 36,
-    "lifeMs": 280,
-    "size": 2
-  }
+    "castle": 5,
+    "lightning": 4,
+    "purchase": 5,
+    "toast": 12,
+    "speed": 42,
+    "lifeMs": 320
+  },
+  "toast": { "inMs": 180, "holdMs": 2400 },
+  "menu": { "inMs": 120, "outMs": 90 },
+  "relic": { "bobPx": 2, "pickupDelayMs": 3000, "flyMs": 280 },
+  "combo": { "windowMs": 550, "maxPitchStep": 10, "pitchPerHit": 0.03 }
 }

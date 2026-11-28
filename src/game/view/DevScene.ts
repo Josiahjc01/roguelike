@@ -4,13 +4,14 @@ import { makeDevContext } from '../dev/commands'
 import { session, onSession } from '../session'
 import { inkText, PixButton, PointerUi, type Control } from './ui'
 
-const PAGES: DevPage[] = ['economy', 'combat', 'wave', 'view', 'modules']
+const PAGES: DevPage[] = ['economy', 'combat', 'wave', 'view', 'modules', 'screens']
 
 export class DevScene extends Phaser.Scene {
   private ui = new PointerUi()
   private root!: Phaser.GameObjects.Container
   private page: DevPage = 'economy'
   private note = ''
+  private fps!: Phaser.GameObjects.BitmapText
 
   constructor() {
     super('dev')
@@ -42,9 +43,19 @@ export class DevScene extends Phaser.Scene {
       this.ui.up(pointer.id)
       if (!session.devOpen) session.pointer?.(pointer, 'up')
     })
+    this.input.on('wheel', (_p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
+      if (!session.devOpen) session.wheel?.(dy)
+    })
     this.events.once('shutdown', () => window.removeEventListener('keydown', onKey))
+    this.fps = inkText(this, 12, 28, '', 8, 0xeab544).setDepth(3990)
     onSession(() => this.render())
     this.render()
+  }
+
+  update(): void {
+    if (!this.fps) return
+    this.fps.setVisible(session.showFps)
+    if (session.showFps) this.fps.setText(`FPS ${Math.round(this.game.loop.actualFps)}`)
   }
 
   private toggle(): void {
@@ -61,7 +72,7 @@ export class DevScene extends Phaser.Scene {
       this.render()
     })
     if (!session.devOpen) {
-      const button = new PixButton(this, 590, 4, 46, 18, 'Dev')
+      const button = new PixButton(this, 594, 336, 40, 18, 'Dev')
       this.root.add([button.image, button.label])
       this.ui.add(button.control(() => this.toggle()))
       return
@@ -75,7 +86,7 @@ export class DevScene extends Phaser.Scene {
     this.root.add([title, close.image, close.label])
     this.ui.add(close.control(() => this.toggle()))
     PAGES.forEach((page, index) => {
-      const button = new PixButton(this, 20 + index * 90, 52, 86, 18, page)
+      const button = new PixButton(this, 20 + index * 90, 52, 86, 18, page[0].toUpperCase() + page.slice(1))
       this.root.add([button.image, button.label])
       this.ui.add(button.control(() => {
         this.page = page

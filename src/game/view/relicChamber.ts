@@ -1,0 +1,201 @@
+import Phaser from 'phaser'
+import type { EffectKind } from '../data/effects'
+import { RELICS, type HeldRelic, type RelicDef } from '../data/relics'
+import type { Derived } from '../sim/derive'
+import type { RunSim } from '../sim/sim'
+import { badge, Btn, C, closeButton, I, modal, nine, txt } from './kit3'
+import type { PointerUi } from './ui'
+
+/** Slot grid baked into chest_chamber_backdrop (chest_chamber.json meta.slots: 6x4, 32px, origin 164,104, step 56x50). */
+const SLOT = { x: 164, y: 104, stepX: 56, stepY: 50, size: 32, cols: 6 }
+const SILHOUETTE = 0x5a4232
+const TIER_COLOR: Record<string, number> = { common: C.woodLight, rare: C.steelDark, epic: 0x7a4a8a, legendary: C.goldDark }
+
+export type ChamberOptions = {
+  mode: 'run' | 'collection'
+  held: HeldRelic[]
+  discovered: string[]
+  sim: RunSim | null
+  onClose: () => void
+}
+
+/** Live comparison for one effect kind: [label, before, after], flat numbers only (chances shown as points). */
+function liveStat(kind: EffectKind, s: Derived): [string, number] | null {
+  switch (kind) {
+    case 'tapFlat':
+      return ['Tap damage', s.tapDamage.toNumber()]
+    case 'critChance':
+      return ['Crit chance pts', s.critChance * 100]
+    case 'critMult':
+      return ['Crit power', s.critMult]
+    case 'maxHp':
+      return ['Castle HP', s.maxHp.toNumber()]
+    case 'armor':
+      return ['Armor pts', s.armor * 100]
+    case 'regen':
+      return ['Repair pts', s.repairPct * 100]
+    case 'globalSlow':
+      return ['Slow pts', s.globalSlow * 100]
+    case 'goldFlat':
+      return ['Gold per kill', s.goldFlat]
+    case 'waveGoldFlat':
+      return ['Gold per wave', s.waveGoldFlat]
+    case 'bossTapFlat':
+      return ['Boss damage', s.bossTapFlat]
+    case 'towerFlat':
+      return ['Tower DPS', s.towerDps]
+    case 'multiTap':
+      return ['Multi-tap pts', s.multiTapChance * 100]
+    case 'splash':
+      return ['Splash pts', s.splashPct * 100]
+    case 'pierce':
+      return ['Pierce pts', s.armorPierce * 100]
+    default:
+      return null
+  }
+}
+
+function round(n: number): string {
+  const r = Math.round(n * 100) / 100
+  return String(r)
+}
+
+/** The Relic Chamber: inside an open chest. Hover lifts a relic, click pulls it out to inspect live stat effects. */
+export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui: PointerUi, opts: ChamberOptions): void {
+  root.add(scene.add.image(0, 0, 'chest_chamber', 'chamber_backdrop').setOrigin(0, 0))
+  ui.add({ x: 0, y: 0, w: 640, h: 360, silent: true })
+  const title = opts.mode === 'run' ? 'Relic Chamber' : 'Relic Collection'
+  // Parchment header plaque
+  root.add(scene.add.rectangle(173, 13, 294, 50, C.outline, 0.35).setOrigin(0, 0))
+  root.add(scene.add.image(170, 10, nine(scene, 'modal', 294, 50)).setOrigin(0, 0))
+  root.add(txt(scene, 320, 16, title, 'title').setOrigin(0.5, 0))
+  const count = opts.mode === 'run' ? `${opts.held.reduce((n, h) => n + h.stacks, 0)} held this run` : `${opts.discovered.length}/${RELICS.length} discovered`
+  root.add(txt(scene, 320, 45, count, 'body', C.woodMid).setOrigin(0.5, 0))
+  closeButton(scene, root, ui, 612, 12, opts.onClose)
+
+  const entries: Array<{ def: RelicDef; stacks: number; known: boolean }> =
+    opts.mode === 'run'
+      ? opts.held.map((h) => ({ def: RELICS.find((r) => r.id === h.id)!, stacks: h.stacks, known: true })).filter((e) => e.def)
+      : RELICS.map((def) => ({ def, stacks: 0, known: opts.discovered.includes(def.id) }))
+
+  const icons: Array<{ icon: Phaser.GameObjects.Image; frame: Phaser.GameObjects.Image | null; hover: Phaser.GameObjects.Image; baseY: number; x: number; y: number }> = []
+  entries.slice(0, SLOT.cols * 4).forEach((entry, i) => {
+    const sx = SLOT.x + (i % SLOT.cols) * SLOT.stepX
+    const sy = SLOT.y + Math.floor(i / SLOT.cols) * SLOT.stepY
+    const hover = scene.add.image(sx, sy, 'chest_chamber', 'slot_hover').setOrigin(0, 0).setVisible(false)
+    root.add(hover)
+    let frame: Phaser.GameObjects.Image | null = null
+    if (entry.known) {
+      frame = scene.add.image(sx + 16, sy + 16, 'relic_frames', `frame_${entry.def.tier}`).setOrigin(0.5, 0.5)
+      root.add(frame)
+    }
+    const icon = scene.add.image(sx + 16, sy + 16, 'relics', entry.def.iconKey).setOrigin(0.5, 0.5)
+    if (!entry.known) icon.setTintFill(SILHOUETTE)
+    root.add(icon)
+    if (entry.stacks > 1) badge(scene, root, sx + 20, sy + 22, `x${entry.stacks}`)
+    icons.push({ icon, frame, hover, baseY: sy + 16, x: sx, y: sy })
+    ui.add({ x: sx, y: sy, w: SLOT.size, h: SLOT.size, onPress: () => openInspect(entry) })
+  })
+  if (entries.length === 0) {
+    root.add(scene.add.image(170, 300, nine(scene, 'modal', 300, 26)).setOrigin(0, 0))
+    root.add(txt(scene, 320, 308, opts.mode === 'run' ? 'No relics yet. Rare enemies carry them from wave 10.' : 'Nothing found yet.', 'body').setOrigin(0.5, 0))
+  }
+
+  ui.hover = (x, y) => {
+    if (inspect) return
+    for (const s of icons) {
+      const over = x >= s.x && y >= s.y && x < s.x + SLOT.size && y < s.y + SLOT.size
+      s.hover.setVisible(over)
+      s.icon.y = over ? s.baseY - 4 : s.baseY
+      if (s.frame) s.frame.y = s.icon.y
+    }
+  }
+
+  // Footer plaque: tier legend + hint
+  root.add(scene.add.image(150, 322, nine(scene, 'modal', 340, 28)).setOrigin(0, 0))
+  let lx = 162
+  for (const tier of ['common', 'rare', 'epic', 'legendary']) {
+    root.add(scene.add.rectangle(lx, 333, 6, 6, TIER_COLOR[tier]).setOrigin(0, 0).setStrokeStyle(1, C.outline))
+    const t = txt(scene, lx + 9, 331, tier, 'body', C.woodMid)
+    root.add(t)
+    lx += t.width + 20
+  }
+  root.add(txt(scene, 478, 331, 'Hover to lift, tap to inspect', 'body', C.woodMid).setOrigin(1, 0))
+  new Btn(scene, root, ui, 14, 326, 84, 22, { label: 'Back', icon: I.back, onPress: opts.onClose })
+
+  let inspect: Phaser.GameObjects.Container | null = null
+  let baseSize = 0
+  function openInspect(entry: { def: RelicDef; stacks: number; known: boolean }): void {
+    closeInspect()
+    baseSize = ui.size
+    const c = scene.add.container(0, 0)
+    inspect = c
+    root.add(c)
+    const f = modal(scene, c, ui, { w: 400, h: 190, title: entry.known ? entry.def.name : '???', onClose: () => closeInspect(), dim: 0.55 })
+    c.add(scene.add.image(f.left, f.top, nine(scene, 'tile_norm', 72, 72)).setOrigin(0, 0))
+    if (entry.known) c.add(scene.add.image(f.left + 36, f.top + 36, 'relic_frames', `frame_${entry.def.tier}`).setOrigin(0.5).setScale(3))
+    const art = scene.add.image(f.left + 36, f.top + 36, 'relics', entry.def.splashKey).setOrigin(0.5)
+    if (!entry.known) art.setTintFill(SILHOUETTE)
+    c.add(art)
+    const x = f.left + 84
+    const w = f.right - x
+    if (entry.known) {
+      badge(scene, c, x, f.top, entry.def.tier)
+      if (entry.stacks > 1) badge(scene, c, x + 80, f.top, `x${entry.stacks} stacked`)
+      c.add(txt(scene, x, f.top + 18, entry.def.description, 'body').setMaxWidth(w))
+      c.add(txt(scene, x, f.top + 40, entry.def.effectSubtext.replace(/; /g, ', '), 'bold', C.rust).setMaxWidth(w))
+      const sim = opts.mode === 'run' ? opts.sim : null
+      if (sim && entry.stacks > 0) {
+        const without = sim.statsWithout(entry.def.id)
+        const lines: string[] = []
+        for (const e of entry.def.effects) {
+          const a = liveStat(e.kind, without)
+          const b = liveStat(e.kind, sim.stats)
+          if (a && b) lines.push(`${a[0]}: ${round(a[1])} to ${round(b[1])}`)
+        }
+        c.add(txt(scene, x, f.top + 62, 'LIVE EFFECT THIS RUN', 'body', C.woodMid))
+        c.add(txt(scene, x, f.top + 74, lines.join('\n') || 'No change', 'bold').setMaxWidth(w).setLineSpacing(2))
+      } else {
+        c.add(txt(scene, x, f.top + 66, `Found from wave ${entry.def.minWave}. Up to ${entry.def.maxStacks} stacks; extra copies add less.`, 'body', C.woodMid).setMaxWidth(w))
+      }
+    } else {
+      c.add(txt(scene, x, f.top + 4, 'Not yet discovered.', 'bold'))
+      c.add(txt(scene, x, f.top + 22, `A ${entry.def.tier} relic. Rare enemies carry it from wave ${entry.def.minWave}.`, 'body').setMaxWidth(w))
+    }
+    new Btn(scene, c, ui, f.x + f.w / 2 - 60, f.y + f.h - 30, 120, 22, { label: 'Put back', onPress: () => closeInspect() })
+  }
+  function closeInspect(): void {
+    if (!inspect) return
+    inspect.destroy()
+    inspect = null
+    ui.truncate(baseSize)
+  }
+}
+
+/** Post-wave relic splash: framed 48px art, name, description and the flat effect subtext. */
+export function drawRelicSplash(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  ui: PointerUi,
+  def: RelicDef,
+  stacks: number,
+  onDone: () => void,
+): void {
+  const f = modal(scene, root, ui, { y: 40, w: 320, h: 270, title: stacks > 1 ? 'Relic stacked!' : 'Relic found!', dim: 0.55 })
+  const cx = f.x + f.w / 2
+  const glow = scene.add.image(cx, f.top + 48, 'ui_kit3', 'sparkle').setScale(6).setAlpha(0.5)
+  root.add(glow)
+  scene.tweens.add({ targets: glow, angle: 45, alpha: 0.2, duration: 900, yoyo: true, repeat: -1 })
+  root.add(scene.add.image(cx - 40, f.top + 8, nine(scene, 'tile_gold', 80, 80)).setOrigin(0, 0))
+  const art = scene.add.image(cx, f.top + 48, 'relics', def.splashKey)
+  root.add(art)
+  scene.tweens.add({ targets: art, scale: { from: 0.6, to: 1 }, duration: 260, ease: 'Back.easeOut' })
+  const bw = txt(scene, -100, -100, def.tier, 'light')
+  const tw = bw.width + 10
+  bw.destroy()
+  badge(scene, root, cx - tw / 2, f.top + 92, def.tier)
+  root.add(txt(scene, cx, f.top + 112, def.name, 'bold').setOrigin(0.5, 0))
+  root.add(txt(scene, cx, f.top + 128, def.description, 'body').setOrigin(0.5, 0).setMaxWidth(f.w - 30).setCenterAlign())
+  root.add(txt(scene, cx, f.top + 160, def.effectSubtext.replace(/; /g, ', ') + (stacks > 1 ? ` (x${stacks})` : ''), 'bold', C.rust).setOrigin(0.5, 0).setMaxWidth(f.w - 30).setCenterAlign())
+  new Btn(scene, root, ui, cx - 70, f.y + f.h - 32, 140, 22, { label: 'Keep it', icon: I.chest, variant: 'gold', onPress: onDone })
+}

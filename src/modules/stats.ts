@@ -23,6 +23,9 @@ export function lifetimeStats(): LifetimeStats {
 }
 
 export function bindStats(bus: EventBus<GameEventMap>): void {
+  bus.on('onKill', (event) => {
+    session.save?.noteKill(event.defId)
+  })
   bus.on('onRunEnd', () => {
     /* SaveGame.commitRun already records the lifetime totals. This listener is the stats hook. */
   })

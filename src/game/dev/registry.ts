@@ -1,4 +1,4 @@
-export type DevPage = 'economy' | 'combat' | 'wave' | 'view' | 'modules'
+export type DevPage = 'economy' | 'combat' | 'wave' | 'view' | 'modules' | 'screens'
 
 export type DevContext = {
   addGold: (amount: number) => void

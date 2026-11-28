@@ -1,43 +1,66 @@
+import economyJson from './data/json/economy.json'
 import { Big } from './num/Big'
 
-/**
- * Phase 1 combat numbers.
- *
- * Tuned so a fresh first run — no meta ranks, tap upgrades only, about four
- * taps a second, and about nine seconds on each shop — loses the castle in
- * 5 to 7 minutes. Each later run that buys the next Keen Tap rank lasts 3 to
- * 4.5 minutes longer than the one before it. Wave HP and damage steps live
- * in src/modules/waveScaling.ts.
- * Numbers stay small: base tap is 3, crits start at 1.5x. See test/freshRun.test.ts.
- */
+export const BASE_TAP = economyJson.player.base_stats.tap_damage
+export const BASE_HP = economyJson.player.base_stats.castle_hp
+export const BASE_CRIT = economyJson.player.base_stats.crit_chance
+export const BASE_CRIT_MULT = economyJson.player.base_stats.crit_mult
+export const BASE_REPAIR_PCT = economyJson.player.base_stats.repair_pct
+export const BASE_TOWER_DPS = economyJson.player.base_stats.tower_dps
 
-export const BASE_TAP = 3
-export const BASE_HP = 56
-export const BASE_CRIT = 0.04
-export const BASE_CRIT_MULT = 1.5
-export const CRIT_CAP = 0.4
+export const CRIT_CAP = economyJson.caps.crit_chance.hard_cap
+export const CRIT_MULT_CAP = economyJson.caps.crit_mult.hard_cap
+export const MULTI_TAP_CAP = economyJson.caps.multi_tap_chance.hard_cap
+export const ARMOR_PIERCE_CAP = economyJson.caps.armor_pierce.hard_cap
+export const CASTLE_ARMOR_CAP = economyJson.caps.castle_armor_pct.hard_cap
+export const MOAT_SLOW_CAP = economyJson.caps.moat_slow.hard_cap
+export const AUTO_TAP_CAP = economyJson.caps.auto_tap_rate.hard_cap
+export const LUCK_CAP = economyJson.caps.luck.hard_cap
+export const MAX_TAPS_PER_SECOND = economyJson.tuning.maxTapsPerSecond
+export const TAP_RATE_SOFT_CAP_START = economyJson.tuning.tapRateSoftCapStart
+export const TAP_RATE_SOFT_CAP_FACTOR = economyJson.tuning.tapRateSoftCapFactor
 
-/** Gold still climbs a little each wave. HP and damage steps are in waveScaling. */
-export const GOLD_GROWTH = 0.05
-
-export const ZONE_SLOW_CAP = 0.36
-export const GLOBAL_SLOW_CAP = 0.12
 export const SLOW_RADIUS = 120
 export const LIGHTNING_INTERVAL = 4.6
-
 export const SHOP_DWELL_S = 9.3
-export const FRESH_TAP_MS = 250
+export const FRESH_TAP_MS = 200 // 5 taps/sec reference human
 
-export function waveScale(growth: number, wave: number): number {
-  return 1 + Math.max(0, wave - 1) * growth
+export type GrowthSegment = {
+  from_wave: number
+  growth: number
+  growth_accel_per_wave?: number
 }
 
-export function scaled(base: number, growth: number, wave: number): Big {
-  return Big.from(base).times(waveScale(growth, wave)).max(1).round()
+export function evalPiecewiseGrowth(
+  base: number,
+  segments: GrowthSegment[],
+  wave: number,
+  bossEvery = 0,
+  bossStep = 1,
+): Big {
+  let factor = 1
+  for (let k = 2; k <= wave; k++) {
+    let seg = segments[0]
+    for (const s of segments) {
+      if (s.from_wave <= k) seg = s
+    }
+    const accel = seg.growth_accel_per_wave ?? 0
+    const g = seg.growth + accel * Math.max(0, k - seg.from_wave)
+    factor *= g
+    if (bossEvery > 0 && bossStep !== 1 && (k - 1) % bossEvery === 0) {
+      factor *= bossStep
+    }
+  }
+  return Big.from(base).times(factor).max(1).round()
 }
 
-export function crownsFor(input: { clearedWaves: number; kills: number; bosses: number }): Big {
-  const raw = input.clearedWaves * 4 + Math.floor(input.kills * 0.45) + input.bosses * 6
+export function crownsFor(input: { clearedWaves: number; bosses: number; crownMult?: number }): Big {
+  const w = Math.max(0, input.clearedWaves)
+  if (w <= 0 && input.bosses <= 0) return Big.zero
+  const mult = input.crownMult ?? 1
+  const raw = Math.floor(
+    mult * (Math.pow(w / economyJson.prestige.divisor, economyJson.prestige.exponent) + input.bosses * economyJson.prestige.per_boss),
+  )
   return Big.from(Math.max(0, raw))
 }
 
@@ -47,6 +70,19 @@ export function upgradeCost(baseCost: number, growth: number, level: number): Bi
 
 export function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n))
+}
+
+export function applySoftHardCap(
+  value: number,
+  opts: { soft_cap?: number; soft_factor?: number; hard_cap?: number; hard_min?: number },
+): number {
+  let v = value
+  if (opts.soft_cap !== undefined && opts.soft_factor !== undefined && v > opts.soft_cap) {
+    v = opts.soft_cap + (v - opts.soft_cap) * opts.soft_factor
+  }
+  if (opts.hard_cap !== undefined) v = Math.min(opts.hard_cap, v)
+  if (opts.hard_min !== undefined) v = Math.max(opts.hard_min, v)
+  return v
 }
 
 /** Speed multiplier after slows. Never drops below half, and fliers can ignore it. */

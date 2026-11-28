@@ -1,35 +1,68 @@
-/**
- * How a wave gets meaner. Counts and multipliers live here so later phases
- * can retune the climb without touching combat code.
- *
- * Each wave adds a full step until wave 18. After that the step is half,
- * so a fresh tapper falls inside 5–7 minutes and each Keen Tap rank adds
- * about 3 to 4.5 minutes.
- */
-export const WAVE_HP_GROWTH = 0.35
-export const WAVE_DAMAGE_GROWTH = 0.08
-const LATE_FROM_WAVE = 19
-const LATE_FACTOR = 0.5
+import economyJson from '../game/data/json/economy.json'
+import { evalPiecewiseGrowth, type GrowthSegment } from '../game/balance'
+import { enemyById } from '../game/data/enemies'
+import type { Big } from '../game/num/Big'
 
-function steppedGrowth(wave: number, growth: number): number {
-  const steps = Math.max(0, wave - 1)
-  const lateSteps = Math.max(0, wave - (LATE_FROM_WAVE - 1))
-  return 1 + (steps - lateSteps) * growth + lateSteps * growth * LATE_FACTOR
+const HP_SEGMENTS = economyJson.waves.enemy_hp.segments as GrowthSegment[]
+const DMG_SEGMENTS = economyJson.waves.enemy_damage.segments as GrowthSegment[]
+const GOLD_SEGMENTS = economyJson.waves.kill_gold.segments as GrowthSegment[]
+const WAVE_BONUS_SEGMENTS = economyJson.waves.wave_bonus_gold.segments as GrowthSegment[]
+const BOSS_EVERY = economyJson.waves.boss_every
+
+export function waveHp(baseHp: number, wave: number): Big {
+  const ratio = baseHp / economyJson.waves.enemy_hp.base
+  return evalPiecewiseGrowth(economyJson.waves.enemy_hp.base, HP_SEGMENTS, wave, BOSS_EVERY, economyJson.waves.enemy_hp.boss_step)
+    .times(ratio)
+    .max(1)
+    .round()
 }
 
-export function hpMultiplier(wave: number): number {
-  return steppedGrowth(wave, WAVE_HP_GROWTH)
+export function waveDamage(baseDamage: number, wave: number): Big {
+  const ratio = baseDamage / economyJson.waves.enemy_damage.base
+  return evalPiecewiseGrowth(economyJson.waves.enemy_damage.base, DMG_SEGMENTS, wave)
+    .times(ratio)
+    .max(1)
+    .round()
 }
 
-export function damageMultiplier(wave: number): number {
-  return steppedGrowth(wave, WAVE_DAMAGE_GROWTH)
+export function waveKillGold(baseGold: number, wave: number): Big {
+  const ratio = baseGold / economyJson.waves.kill_gold.base
+  return evalPiecewiseGrowth(economyJson.waves.kill_gold.base, GOLD_SEGMENTS, wave, BOSS_EVERY, economyJson.waves.kill_gold.boss_step)
+    .times(ratio)
+    .max(1)
+    .round()
 }
 
-export function enemyCount(id: string, wave: number): number {
-  if (id === 'goblin') return 4 + wave
-  if (id === 'imp') return wave >= 2 ? 1 + Math.floor((wave - 1) / 2) : 0
-  if (id === 'moonbat') return wave >= 3 ? Math.max(1, Math.floor(wave / 3)) : 0
-  if (id === 'sulkcap') return wave >= 6 ? (wave >= 12 ? 2 : 1) : 0
-  if (id === 'bogtyrant') return wave % 5 === 0 ? 1 : 0
-  return 0
+export function waveClearBonusGold(wave: number): Big {
+  return evalPiecewiseGrowth(
+    economyJson.waves.wave_bonus_gold.base,
+    WAVE_BONUS_SEGMENTS,
+    wave,
+    BOSS_EVERY,
+    economyJson.waves.wave_bonus_gold.boss_step,
+  )
+}
+
+export function totalWaveEnemyCount(wave: number, countMult = 1): number {
+  const cfg = economyJson.waves.enemy_count
+  const raw = Math.min(cfg.max, Math.floor(cfg.base + cfg.per_wave * Math.max(0, wave - 1)))
+  return Math.max(1, Math.round(raw * countMult))
+}
+
+export function waveSpawnWindowSec(wave: number): number {
+  const cfg = economyJson.waves.spawn_window_s
+  return Math.min(cfg.max, cfg.base + cfg.per_wave * Math.max(0, wave - 1))
+}
+
+export function waveBossId(wave: number): string | null {
+  if (wave <= 0 || wave % BOSS_EVERY !== 0) return null
+  const rot = economyJson.waves.boss_rotation
+  const idx = Math.floor(wave / BOSS_EVERY - 1) % rot.length
+  return rot[idx] ?? rot[0]
+}
+
+export function waveEliteCount(wave: number): number {
+  const unlock = enemyById(economyJson.waves.elite_count.type).unlockWave
+  if (wave < unlock) return 0
+  return 1 + Math.floor((wave - unlock) / 15)
 }

@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<font>
+ <info face="tapkeep_crit" size="8"/>
+ <common lineHeight="9" base="7" scaleW="150" scaleH="17" pages="1"/>
+ <pages><page id="0" file="font.png"/></pages>
+ <chars count="20">
+  <char id="48" x="0" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="49" x="8" y="9" width="6" height="8" xoffset="0" yoffset="0" xadvance="5" page="0" chnl="15"/>
+  <char id="50" x="15" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="51" x="23" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="52" x="31" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="53" x="39" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="54" x="47" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="55" x="55" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="56" x="63" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="57" x="71" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="75" x="79" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="77" x="87" y="9" width="9" height="8" xoffset="0" yoffset="0" xadvance="8" page="0" chnl="15"/>
+  <char id="66" x="97" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="84" x="105" y="9" width="8" height="8" xoffset="0" yoffset="0" xadvance="7" page="0" chnl="15"/>
+  <char id="43" x="114" y="9" width="8" height="8" xoffset="0" yoffset="0" xadvance="7" page="0" chnl="15"/>
+  <char id="45" x="123" y="9" width="5" height="8" xoffset="0" yoffset="0" xadvance="4" page="0" chnl="15"/>
+  <char id="37" x="129" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="120" x="137" y="9" width="7" height="8" xoffset="0" yoffset="0" xadvance="6" page="0" chnl="15"/>
+  <char id="46" x="145" y="9" width="4" height="8" xoffset="0" yoffset="0" xadvance="3" page="0" chnl="15"/>
+  <char id="32" x="0" y="0" width="0" height="0" xoffset="0" yoffset="0" xadvance="3" page="0" chnl="15"/>
+ </chars>
+</font>
