@@ -94,11 +94,16 @@ export class MetaScene extends Phaser.Scene {
       // (Props atlas cells are heavily padded — field.png is the clean still-matching backdrop.)
       return
     }
-    this.add.image(0, 0, 'field').setOrigin(0, 0)
+    // Fallback layered meadow if field.png missing
+    for (const key of ['menu_sky', 'menu_mountains', 'menu_hills', 'menu_meadow', 'menu_path'] as const) {
+      if (this.textures.exists(key)) this.add.image(0, 0, key).setOrigin(0, 0)
+    }
     this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0))
     const best = session.save?.data.bestWave ?? 0
     const tier = TIERS[Math.max(0, Math.min(TIERS.length - 1, Math.floor(best / 10)))]
-    this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', `${tier}_pristine`).setOrigin(0.5, 1)
+    if (this.textures.exists('castle_tiers')) {
+      this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', `${tier}_pristine`).setOrigin(0.5, 1)
+    }
     const arts = atlases(this)
     const seen = session.save?.data.discovered ?? []
     ENEMIES.filter((e) => seen.includes(e.id) || e.id === 'goblin_grunt')
