@@ -18,10 +18,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_axes": {
@@ -42,10 +38,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_arrows": {
@@ -66,10 +58,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_shield": {
@@ -90,10 +78,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_gear": {
@@ -114,10 +98,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_crest": {
@@ -138,10 +118,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_swords": {
@@ -162,10 +138,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_banner": {
@@ -186,10 +158,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_crown_shield": {
@@ -210,10 +178,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_heart": {
@@ -234,10 +198,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_hammer": {
@@ -258,10 +218,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_wall": {
@@ -282,10 +238,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_watchtower": {
@@ -306,10 +258,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_keep": {
@@ -330,10 +278,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_chest": {
@@ -354,10 +298,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_pouch": {
@@ -378,10 +318,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_coins": {
@@ -402,10 +338,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_key": {
@@ -426,10 +358,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_scroll": {
@@ -450,10 +378,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_gold_key": {
@@ -474,10 +398,6 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   },
   "node_deed": {
@@ -498,15 +418,11 @@
    "sourceSize": {
     "w": 16,
     "h": 16
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
    }
   }
  },
  "meta": {
-  "app": "still-fidelity-pass",
+  "app": "tools/art/gemini_pack.py",
   "image": "icons_crown_tree.png",
   "format": "RGBA8888",
   "size": {
@@ -515,6 +431,7 @@
   },
   "scale": "1",
   "atlas": "icons_crown_tree",
-  "note": "Sliced from still 02 Crown Tree"
+  "note": "Crown Tree node glyphs \u2014 Scepter / Bulwark / Treasury (still 02)",
+  "palette": "TapKeep C tokens (ui-cohesion.md)"
  }
 }

@@ -1,7 +1,7 @@
 import { canPlaceDiceBet, diceScreenModel, type DiceDenyReason, type DiceResult } from '../../../modules/dice'
 import { requestDiceBet, requestLeaveGamble } from '../../../modules/tavern'
 import type { Big } from '../../num/Big'
-import { Btn, C, I, nine, txt } from '../kit3'
+import { Btn, C, chromeNine, I, txt } from '../kit3'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
@@ -40,48 +40,34 @@ export function drawDice(
 
   ui.add({ x: 0, y: top, w: LAYOUT.bufferW, h: midH, silent: true })
 
+  // Art #5 interiors are mid-band only (no baked HUD chrome); fill remainder with night.
   if (hasInterior) {
-    // Art dice_interior bakes a still control strip at the bottom — crop it so Code owns Bet/ROLL/Back.
-    const cropH = Math.max(1, midH - LAYOUT.hudBottomH - 6)
     root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.night, 1).setOrigin(0, 0))
-    root.add(scene.add.image(0, top, 'dice_interior').setOrigin(0, 0).setCrop(0, 0, LAYOUT.bufferW, cropH))
+    root.add(scene.add.image(0, top, 'dice_interior').setOrigin(0, 0))
   } else if (hasTable) {
     root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.night, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, 0, 'dice_table').setOrigin(0, 0))
   } else {
     root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.night, 0.88).setOrigin(0, 0))
-    root.add(scene.add.rectangle(48, top + 16, 544, midH - 56, C.woodDark).setOrigin(0, 0))
-    root.add(scene.add.image(48, top + 16, nine(scene, 'wood_frame', 544, midH - 56)).setOrigin(0, 0))
+    const feltX = 200
+    const feltY = top + 130
     if (hasDealer) {
       ensureDealerAnim(scene)
       const dealer = scene.add.sprite(320, top + 118, 'dice_dealer', 'dice_dealer_idle_0').setOrigin(0.5, 1)
       if (scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
       root.add(dealer)
     }
-    const feltX = 200
-    const feltY = top + 130
-    if (scene.textures.exists('felt_mat_still')) {
-      root.add(scene.add.image(feltX, feltY, 'felt_mat_still').setOrigin(0, 0))
-    } else if (hasProps && scene.textures.get('dice_props').has('felt_mat_lg')) {
-      root.add(scene.add.image(feltX, feltY, 'dice_props', 'felt_mat_lg').setOrigin(0, 0))
-    } else {
-      root.add(scene.add.rectangle(feltX, feltY, 240, 100, 0x3a6b3a).setOrigin(0, 0))
-    }
+    placeFelt(scene, root, hasProps, feltX, feltY)
     const player = o.last?.player ?? [5, 2]
     const house = o.last?.house ?? [3, 4]
     placeDie(scene, root, hasProps, feltX + 54, feltY + 28, player[0] ?? 5, 'red')
     placeDie(scene, root, hasProps, feltX + 100, feltY + 36, player[1] ?? 2, 'cream')
     placeDie(scene, root, hasProps, feltX + 150, feltY + 28, house[0] ?? 3, 'cream')
     placeDie(scene, root, hasProps, feltX + 196, feltY + 36, house[1] ?? 4, 'red')
-    if (hasProps) {
-      if (scene.textures.get('dice_props').has('dice_cup')) {
-        root.add(scene.add.image(feltX - 28, feltY + 40, 'dice_props', 'dice_cup').setOrigin(0, 0))
-      }
-      if (scene.textures.get('dice_props').has('coin_stack')) {
-        root.add(scene.add.image(feltX - 40, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
-        root.add(scene.add.image(feltX + 248, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
-      }
-    }
+    placeCup(scene, root, hasProps, feltX - 20, feltY + 48)
+    placeCup(scene, root, hasProps, feltX + 220, feltY + 40)
+    placeCoin(scene, root, hasProps, feltX - 36, feltY + 24)
+    placeCoin(scene, root, hasProps, feltX + 248, feltY + 24)
   }
 
   if ((hasInterior || hasTable) && o.last && hasProps) {
@@ -119,7 +105,16 @@ export function drawDice(
     root.add(txt(scene, 320, statusY + 2, 'Pick a bet, then roll.', 'body', C.cream).setOrigin(0.5, 0))
   }
 
-  root.add(scene.add.image(0, bottom, nine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
+  root.add(scene.add.image(0, bottom, chromeNine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
+  // Art control-bar gold flourishes (still 06)
+  if (scene.textures.exists('chrome_still')) {
+    if (scene.textures.get('chrome_still').has('flourish_gold_left')) {
+      root.add(scene.add.image(4, bottom + 2, 'chrome_still', 'flourish_gold_left').setOrigin(0, 0).setDisplaySize(18, 12))
+    }
+    if (scene.textures.get('chrome_still').has('flourish_gold_right')) {
+      root.add(scene.add.image(LAYOUT.bufferW - 22, bottom + 2, 'chrome_still', 'flourish_gold_right').setOrigin(0, 0).setDisplaySize(18, 12))
+    }
+  }
   const d = LAYOUT.dice
   model.betChips.forEach((chip, i) => {
     new Btn(scene, root, ui, 8 + i * (d.betW + 8), bottom + 3, d.betW, d.betH, {
@@ -148,6 +143,7 @@ export function drawDice(
   })
 }
 
+/** Art packs still-scale dice into padded 240×100 cells — crop to ~32px glyph. */
 function placeDie(
   scene: Phaser.Scene,
   root: Phaser.GameObjects.Container,
@@ -160,13 +156,48 @@ function placeDie(
   const n = Math.max(1, Math.min(6, Math.round(value)))
   const frame = color === 'red' ? `dice_red_lg_${n}` : `dice_cream_lg_${n}`
   if (hasProps && scene.textures.get('dice_props').has(frame)) {
-    root.add(scene.add.image(x, y, 'dice_props', frame).setOrigin(0, 0))
+    const img = scene.add.image(x, y, 'dice_props', frame).setOrigin(0, 0)
+    const fr = scene.textures.get('dice_props').get(frame)
+    if (fr.cutWidth > 64) {
+      const cw = 32
+      const ch = 32
+      img.setCrop(Math.floor((fr.cutWidth - cw) / 2), Math.floor((fr.cutHeight - ch) / 2), cw, ch)
+    }
+    root.add(img)
     return
   }
   const face = color === 'red' ? C.red : C.cream
   const pip = color === 'red' ? C.cream : C.outline
   root.add(scene.add.rectangle(x, y, 28, 28, face).setOrigin(0, 0))
   root.add(scene.add.rectangle(x + 12, y + 12, 3, 3, pip).setOrigin(0, 0))
+}
+
+function placeFelt(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hasProps: boolean, x: number, y: number): void {
+  if (scene.textures.exists('felt_mat_still')) {
+    root.add(scene.add.image(x, y, 'felt_mat_still').setOrigin(0, 0).setDisplaySize(240, 100))
+    return
+  }
+  if (hasProps && scene.textures.get('dice_props').has('felt_mat_lg')) {
+    root.add(scene.add.image(x, y, 'dice_props', 'felt_mat_lg').setOrigin(0, 0))
+    return
+  }
+  root.add(scene.add.rectangle(x, y, 240, 100, 0x3a6b3a).setOrigin(0, 0))
+}
+
+function placeCup(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hasProps: boolean, x: number, y: number): void {
+  if (!hasProps || !scene.textures.get('dice_props').has('dice_cup')) return
+  const img = scene.add.image(x, y, 'dice_props', 'dice_cup').setOrigin(0, 0)
+  const fr = scene.textures.get('dice_props').get('dice_cup')
+  if (fr.cutWidth > 64) img.setCrop(Math.floor((fr.cutWidth - 36) / 2), Math.floor((fr.cutHeight - 28) / 2), 36, 28)
+  root.add(img)
+}
+
+function placeCoin(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hasProps: boolean, x: number, y: number): void {
+  if (!hasProps || !scene.textures.get('dice_props').has('coin_stack')) return
+  const img = scene.add.image(x, y, 'dice_props', 'coin_stack').setOrigin(0, 0)
+  const fr = scene.textures.get('dice_props').get('coin_stack')
+  if (fr.cutWidth > 64) img.setCrop(Math.floor((fr.cutWidth - 28) / 2), Math.floor((fr.cutHeight - 20) / 2), 28, 20)
+  root.add(img)
 }
 
 function denyCopy(reason: DiceDenyReason): string {

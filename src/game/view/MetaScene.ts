@@ -7,7 +7,7 @@ import { CASTLE_X, GROUND_Y } from '../data/layout'
 import { ENEMIES } from '../data/enemies'
 import { session } from '../session'
 import { atlases } from './assets'
-import { Btn, C, I, nine, resetScroll, txt, type IconRef } from './kit3'
+import { Btn, C, chromeNine, I, nine, resetScroll, txt, type IconRef } from './kit3'
 import { attachLogoCritter } from './motion'
 import { LAYOUT } from './theme'
 import { drawRelicChamber } from './relicChamber'
@@ -90,18 +90,8 @@ export class MetaScene extends Phaser.Scene {
     if (this.textures.exists('field')) {
       this.add.image(0, 0, 'field').setOrigin(0, 0)
       this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0).setAlpha(0.85))
-      // Art prop frames are padded still-crops (~96×72 / 200×180) — scale to meadow size.
-      if (this.textures.exists('gemini_props')) {
-        if (this.textures.get('gemini_props').has('prop_outpost')) {
-          this.add.image(72, GROUND_Y + 4, 'gemini_props', 'prop_outpost').setOrigin(0.5, 1).setScale(0.55)
-        }
-        if (this.textures.get('gemini_props').has('prop_signpost')) {
-          this.add.image(420, GROUND_Y + 2, 'gemini_props', 'prop_signpost').setOrigin(0.5, 1).setScale(0.45)
-        }
-      }
-      if (this.textures.exists('gemini_npcs') && this.textures.get('gemini_npcs').has('npc_menu_goblin')) {
-        this.add.image(540, GROUND_Y + 2, 'gemini_npcs', 'npc_menu_goblin').setOrigin(0.5, 1).setScale(0.35)
-      }
+      // Art #5 field already paints outpost/sign/goblin; skip duplicate props when field is continuous.
+      // (Props atlas cells are heavily padded — field.png is the clean still-matching backdrop.)
       return
     }
     this.add.image(0, 0, 'field').setOrigin(0, 0)
@@ -219,7 +209,7 @@ export class MetaScene extends Phaser.Scene {
     const x = Math.round(LAYOUT.bufferW / 2 - w / 2)
     const y = 82
     root.add(this.add.rectangle(x + LAYOUT.modal.shadow, y + LAYOUT.modal.shadow, w, h, C.outline, 0.35).setOrigin(0, 0))
-    root.add(this.add.image(x, y, nine(this, 'modal', w, h)).setOrigin(0, 0))
+    root.add(this.add.image(x, y, chromeNine(this, 'modal', w, h)).setOrigin(0, 0))
     this.ui.add({ x, y, w, h, silent: true })
     let cy = y + pad
     new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, playH, {
@@ -266,7 +256,7 @@ export class MetaScene extends Phaser.Scene {
     }
     // Full-width footer HUD (still 01): Crowns · Best · Relics. Dev sits in DevScene.
     const py = LAYOUT.bufferH - LAYOUT.hudBottomH
-    root.add(this.add.image(0, py, nine(this, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
+    root.add(this.add.image(0, py, chromeNine(this, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
     root.add(this.add.image(10, py + 7, 'icons', 'icon_crown').setOrigin(0, 0))
     root.add(txt(this, 29, py + 10, save.data.crowns.format(), 'light'))
     root.add(this.add.image(110, py + 7, 'icons', 'icon_wave_flag').setOrigin(0, 0))

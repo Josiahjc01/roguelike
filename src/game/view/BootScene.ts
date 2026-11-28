@@ -50,6 +50,7 @@ export class BootScene extends Phaser.Scene {
       loader.atlas('icons_crown_tree', 'assets/ui/icons_crown_tree.png', 'assets/ui/icons_crown_tree.json')
       loader.atlas('icons_settings', 'assets/ui/icons_settings.png', 'assets/ui/icons_settings.json')
       loader.atlas('chrome_still', 'assets/ui/chrome_still.png', 'assets/ui/chrome_still.json')
+      loader.atlas('frame_riveted', 'assets/ui/frame_riveted.png', 'assets/ui/frame_riveted.json')
       loader.atlas('relics', 'assets/relics/relics.png', 'assets/relics/relics.json')
       loader.atlas('relic_frames', 'assets/relics/relic_frames.png', 'assets/relics/relic_frames.json')
       loader.atlas('chest_chamber', 'assets/relics/chest_chamber.png', 'assets/relics/chest_chamber.json')

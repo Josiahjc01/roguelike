@@ -2,7 +2,7 @@
   "code_pr3_blockers": {
     "tavern": {
       "backdrop": "assets/bg/tavern_hub.png",
-      "interior_band": "assets/bg/tavern_interior.png  # 640\u00d7306, y=24..330",
+      "interior_band": "assets/bg/tavern_interior.png  # 640×306, y=24..330",
       "npcs_atlas": "assets/ui/tavern_npcs.png",
       "npc_frames": [
         "tavern_bartender",
@@ -10,7 +10,8 @@
         "tavern_spy",
         "menu_goblin"
       ],
-      "existing_barkeep": "assets/ui/tavern_barkeep.png  # keep for shrug anim"
+      "existing_barkeep": "assets/ui/tavern_barkeep.png  # keep for shrug anim",
+      "note": "Art: still-05 full density; HUD bands punched transparent for Code chrome"
     },
     "dice": {
       "backdrop": "assets/bg/dice_table.png",
@@ -22,8 +23,27 @@
         "dice_dealer_lean_0"
       ],
       "props_atlas": "assets/ui/dice_props.png",
-      "die_frames": "dice_red_lg_{1-6} / dice_cream_lg_{1-6} (28px) or dice_red_{n}",
-      "felt": "felt_mat_lg (240\u00d7100) matches dice.ts felt size"
+      "die_frames": "dice_red_lg_{1-6} / dice_cream_lg_{1-6} (32px still-scale) or dice_red_{n} (16px)",
+      "cups": "dice_cup / dice_cup_b",
+      "felt": "felt_mat_lg (240×100 gold stitch) or felt_mat (96×48)",
+      "control_bar_flourish": "flourish_gold_left / flourish_gold_right (also in chrome_still)"
+    }
+  },
+  "design_gap_art": {
+    "menu": {
+      "field": "assets/bg/field.png  # continuous painter — NO strip tiling (shredding resolved)",
+      "layers": "menu_sky / menu_mountains / menu_hills / menu_meadow / menu_path",
+      "logo": "assets/ui/logo.png  # crown on T + critter on P",
+      "logo_still": "assets/ui/logo_still.png"
+    },
+    "crown_tree": {
+      "frame": "assets/ui/frame_riveted.png  # 48×48, 9-slice l/r/t/b=12",
+      "frame_also": "chrome_still#frame_riveted",
+      "nodes": "icons_crown_tree#node_*"
+    },
+    "wave_settings": {
+      "chrome": "chrome_still#modal_riveted|wood_bar_rivets|stat_tile_riveted",
+      "slider": "chrome_still#slider_knob_notched|slider_knob_notched_press|slider_track_gold"
     }
   }
 }

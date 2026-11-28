@@ -1,136 +1,197 @@
 {
  "frames": {
-  "rivet_corner": {
+  "modal_riveted": {
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 180,
-    "h": 33
+    "w": 64,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 180,
-    "h": 33
+    "w": 64,
+    "h": 48
    },
    "sourceSize": {
-    "w": 180,
-    "h": 33
-   },
-   "pivot": {
-    "x": 0,
-    "y": 0
+    "w": 64,
+    "h": 48
    }
   },
-  "parch_swatch": {
+  "frame_riveted": {
    "frame": {
-    "x": 181,
+    "x": 65,
     "y": 0,
-    "w": 180,
-    "h": 33
+    "w": 64,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 180,
-    "h": 33
+    "w": 64,
+    "h": 48
    },
    "sourceSize": {
-    "w": 180,
-    "h": 33
-   },
-   "pivot": {
-    "x": 0,
-    "y": 0
+    "w": 64,
+    "h": 48
    }
   },
-  "wood_bar_still": {
+  "wood_bar_rivets": {
    "frame": {
-    "x": 362,
+    "x": 130,
     "y": 0,
-    "w": 180,
-    "h": 33
+    "w": 64,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 180,
-    "h": 33
+    "w": 64,
+    "h": 48
    },
    "sourceSize": {
-    "w": 180,
-    "h": 33
-   },
-   "pivot": {
-    "x": 0,
-    "y": 0
+    "w": 64,
+    "h": 48
    }
   },
-  "btn_gold_still": {
+  "slider_knob_notched": {
    "frame": {
-    "x": 0,
-    "y": 34,
-    "w": 180,
-    "h": 33
+    "x": 195,
+    "y": 0,
+    "w": 64,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 180,
-    "h": 33
+    "w": 64,
+    "h": 48
    },
    "sourceSize": {
-    "w": 180,
-    "h": 33
-   },
-   "pivot": {
-    "x": 0,
-    "y": 0
+    "w": 64,
+    "h": 48
    }
   },
-  "btn_wood_still": {
+  "slider_knob_notched_press": {
    "frame": {
-    "x": 181,
-    "y": 34,
-    "w": 180,
-    "h": 33
+    "x": 0,
+    "y": 49,
+    "w": 64,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 180,
-    "h": 33
+    "w": 64,
+    "h": 48
    },
    "sourceSize": {
-    "w": 180,
-    "h": 33
+    "w": 64,
+    "h": 48
+   }
+  },
+  "slider_track_gold": {
+   "frame": {
+    "x": 65,
+    "y": 49,
+    "w": 64,
+    "h": 48
    },
-   "pivot": {
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
     "x": 0,
-    "y": 0
+    "y": 0,
+    "w": 64,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 48
+   }
+  },
+  "stat_tile_riveted": {
+   "frame": {
+    "x": 130,
+    "y": 49,
+    "w": 64,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 48
+   }
+  },
+  "flourish_gold_left": {
+   "frame": {
+    "x": 195,
+    "y": 49,
+    "w": 64,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 48
+   }
+  },
+  "flourish_gold_right": {
+   "frame": {
+    "x": 0,
+    "y": 98,
+    "w": 64,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 48
    }
   }
  },
  "meta": {
-  "app": "still-fidelity-pass",
+  "app": "tools/art/gemini_pack.py",
   "image": "chrome_still.png",
   "format": "RGBA8888",
   "size": {
-   "w": 542,
-   "h": 67
+   "w": 259,
+   "h": 146
   },
   "scale": "1",
   "atlas": "chrome_still",
-  "note": "Riveted parchment/wood chrome slices from stills 01\u201302"
+  "note": "Thick riveted frames, notched slider knobs, footer rivets, gold flourishes",
+  "palette": "TapKeep C tokens (ui-cohesion.md)"
  }
 }

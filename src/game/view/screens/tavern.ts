@@ -9,7 +9,7 @@ import {
   type TavernActionId,
 } from '../../../modules/tavern'
 import { session } from '../../session'
-import { Btn, C, I, nine, txt, type IconRef } from '../kit3'
+import { Btn, C, chromeNine, I, nine, txt, type IconRef } from '../kit3'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
@@ -48,7 +48,7 @@ export function drawTavern(
   if (o.tab === 'borrow') drawBorrowPanel(ctx)
   if (o.tab === 'spy') drawSpyPanel(ctx)
 
-  root.add(scene.add.image(0, bottom, nine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
+  root.add(scene.add.image(0, bottom, chromeNine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
   const actions = tavernActions(sim)
   // Still 05 row: Bar · Borrow · Spy · Gamble · Back to shop. Next Wave as floating chip.
   const row = actions.filter((a) => a.id !== 'nextWave')
@@ -100,10 +100,9 @@ function drawInterior(ctx: ScreenCtx, top: number, midH: number): void {
   if (!sim) return
   // Opaque mid-band (Art notes: parchment/HUD stay Code-owned).
   if (scene.textures.exists('tavern_interior')) {
-    // Crop any baked bottom chrome so Code tabs own the action row.
-    const cropH = Math.max(1, midH - 4)
+    // Art #5 mid-band (HUD punched / no baked tabs) — Code owns bottom actions.
     root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.hud, 1).setOrigin(0, 0))
-    root.add(scene.add.image(0, top, 'tavern_interior').setOrigin(0, 0).setCrop(0, 0, LAYOUT.bufferW, cropH))
+    root.add(scene.add.image(0, top, 'tavern_interior').setOrigin(0, 0))
   } else if (scene.textures.exists('tavern_hub')) {
     root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.hud, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, 0, 'tavern_hub').setOrigin(0, 0))
