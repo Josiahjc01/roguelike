@@ -8,6 +8,8 @@ import { ENEMIES } from '../data/enemies'
 import { session } from '../session'
 import { atlases } from './assets'
 import { Btn, C, I, nine, resetScroll, txt, type IconRef } from './kit3'
+import { attachLogoCritter } from './motion'
+import { LAYOUT } from './theme'
 import { drawRelicChamber } from './relicChamber'
 import { hasResumableRun, resumeRun, startNewRun } from './runLauncher'
 import type { ScreenCtx } from './screens/common'
@@ -20,7 +22,7 @@ import { PointerUi } from './ui'
 
 const TIERS = ['tier_01_palisade', 'tier_02_stone_base', 'tier_03_timber_keep', 'tier_04_banner_keep', 'tier_05_iron_keep', 'tier_06_twin_turret', 'tier_07_tiled_bastion', 'tier_08_grand_fortress', 'tier_09_gilded_fortress', 'tier_10_royal_citadel']
 
-/** Main menu: the meadow + castle behind a parchment menu panel, and every out-of-run screen. */
+/** Main menu: layered meadow (still 01) + parchment panel, and every out-of-run screen. */
 export class MetaScene extends Phaser.Scene {
   private ui = new PointerUi()
   private screen: MenuScreenId = 'main'
@@ -28,6 +30,7 @@ export class MetaScene extends Phaser.Scene {
   private clouds: Phaser.GameObjects.Image[] = []
   private confirm: 'none' | 'newRun' | 'reset' | 'quit' = 'none'
   private off: Array<() => void> = []
+  private ambientStop: Array<() => void> = []
 
   constructor() {
     super('meta')
@@ -40,22 +43,7 @@ export class MetaScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setRoundPixels(true)
-    this.add.image(0, 0, 'field').setOrigin(0, 0)
-    this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0))
-    const best = session.save?.data.bestWave ?? 0
-    const tier = TIERS[Math.max(0, Math.min(TIERS.length - 1, Math.floor(best / 10)))]
-    this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', `${tier}_pristine`).setOrigin(0.5, 1)
-    // A few discovered enemies idling on the path for life.
-    const arts = atlases(this)
-    const seen = session.save?.data.discovered ?? []
-    ENEMIES.filter((e) => seen.includes(e.id) || e.id === 'goblin_grunt')
-      .slice(0, 3)
-      .forEach((enemy, i) => {
-        const art = arts.get(enemy.artKey)
-        if (!art) return
-        const s = this.add.sprite(520 + i * 34, GROUND_Y + (i % 2) * 6, art.key, `${art.key}_idle_0`).setOrigin(art.pivot.x, art.pivot.y).setFlipX(false)
-        if (this.anims.exists(`${art.key}:idle`)) s.play({ key: `${art.key}:idle`, startFrame: i % 2 })
-      })
+    this.drawMeadowBackdrop()
     this.root = this.add.container(0, 0)
     session.pointer = (pointer, phase) => {
       if (phase === 'down') this.ui.down(pointer.id, pointer.x, pointer.y)
@@ -77,6 +65,8 @@ export class MetaScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       for (const unsub of this.off) unsub()
       this.off = []
+      for (const stop of this.ambientStop) stop()
+      this.ambientStop = []
       if (session.pointer) session.pointer = null
       session.openScreen = null
       session.wheel = null
@@ -90,6 +80,47 @@ export class MetaScene extends Phaser.Scene {
       cloud.x -= delta * 0.004
       if (cloud.x < -50) cloud.x = 660
     }
+  }
+
+  /** Still 01 meadow: Art parallax layers + props, else field + castle fallback. */
+  private drawMeadowBackdrop(): void {
+    const layered = this.textures.exists('menu_sky')
+    if (layered) {
+      this.add.image(0, 0, 'menu_sky').setOrigin(0, 0)
+      if (this.textures.exists('menu_mountains')) this.add.image(0, 0, 'menu_mountains').setOrigin(0, 0)
+      if (this.textures.exists('menu_hills')) this.add.image(0, 0, 'menu_hills').setOrigin(0, 0)
+      if (this.textures.exists('menu_meadow')) this.add.image(0, 0, 'menu_meadow').setOrigin(0, 0)
+      if (this.textures.exists('menu_path')) this.add.image(0, 0, 'menu_path').setOrigin(0, 0)
+      if (this.textures.exists('sun')) this.add.image(568, 28, 'sun').setOrigin(0.5, 0.5)
+      this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0))
+      if (this.textures.exists('gemini_props')) {
+        if (this.textures.get('gemini_props').has('prop_outpost')) {
+          this.add.image(72, GROUND_Y + 4, 'gemini_props', 'prop_outpost').setOrigin(0.5, 1)
+        }
+        if (this.textures.get('gemini_props').has('prop_signpost')) {
+          this.add.image(420, GROUND_Y + 2, 'gemini_props', 'prop_signpost').setOrigin(0.5, 1)
+        }
+      }
+      if (this.textures.exists('gemini_npcs') && this.textures.get('gemini_npcs').has('npc_menu_goblin')) {
+        this.add.image(540, GROUND_Y + 2, 'gemini_npcs', 'npc_menu_goblin').setOrigin(0.5, 1).setScale(0.42)
+      }
+      return
+    }
+    this.add.image(0, 0, 'field').setOrigin(0, 0)
+    this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0))
+    const best = session.save?.data.bestWave ?? 0
+    const tier = TIERS[Math.max(0, Math.min(TIERS.length - 1, Math.floor(best / 10)))]
+    this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', `${tier}_pristine`).setOrigin(0.5, 1)
+    const arts = atlases(this)
+    const seen = session.save?.data.discovered ?? []
+    ENEMIES.filter((e) => seen.includes(e.id) || e.id === 'goblin_grunt')
+      .slice(0, 3)
+      .forEach((enemy, i) => {
+        const art = arts.get(enemy.artKey)
+        if (!art) return
+        const s = this.add.sprite(520 + i * 34, GROUND_Y + (i % 2) * 6, art.key, `${art.key}_idle_0`).setOrigin(art.pivot.x, art.pivot.y).setFlipX(false)
+        if (this.anims.exists(`${art.key}:idle`)) s.play({ key: `${art.key}:idle`, startFrame: i % 2 })
+      })
   }
 
   private go(screen: MenuScreenId): void {
@@ -160,8 +191,13 @@ export class MetaScene extends Phaser.Scene {
   private drawMain(): void {
     const save = session.save!
     const root = this.root
-    // Logo on a soft plaque
-    root.add(this.add.image(320, 50, 'logo').setOrigin(0.5, 0.5))
+    for (const stop of this.ambientStop) stop()
+    this.ambientStop = []
+    // Still 01: TAPKEEP wordmark with crown + critter (logo_still when Art shipped it).
+    const logoKey = this.textures.exists('logo_still') ? 'logo_still' : 'logo'
+    const logo = this.add.image(320, 48, logoKey).setOrigin(0.5, 0.5)
+    root.add(logo)
+    this.ambientStop.push(attachLogoCritter(this, logo))
     const resumable = hasResumableRun()
     const desktop = Boolean(desktopShell())
     const items: Array<{ label: string; icon: IconRef; go: () => void }> = [
@@ -172,16 +208,23 @@ export class MetaScene extends Phaser.Scene {
       { label: 'Stats', icon: I.chart, go: () => this.go('stats') },
       { label: 'Settings', icon: I.gear, go: () => this.go('settings') },
     ]
-    const w = 252
+    // Still 01 panel: Play gold primary + 2×3 meta — LAYOUT.menu
+    const m = LAYOUT.menu
+    const w = m.panelW
+    const pad = m.panelPad
+    const playH = m.playH
+    const metaH = LAYOUT.btn.metaH
+    const gutter = m.gutter
+    const rowStep = m.rowStep
     const rows = Math.ceil(items.length / 2)
-    const h = 44 + (resumable ? 26 : 0) + rows * 26 + 8 + (desktop ? 26 : 0) + 6
-    const x = 320 - w / 2
-    const y = 84
-    root.add(this.add.rectangle(x + 3, y + 3, w, h, C.outline, 0.35).setOrigin(0, 0))
+    const h = pad + playH + 4 + (resumable ? metaH + 4 : 0) + 6 + rows * rowStep + (desktop ? metaH + 4 : 0) + pad
+    const x = Math.round(LAYOUT.bufferW / 2 - w / 2)
+    const y = 82
+    root.add(this.add.rectangle(x + LAYOUT.modal.shadow, y + LAYOUT.modal.shadow, w, h, C.outline, 0.35).setOrigin(0, 0))
     root.add(this.add.image(x, y, nine(this, 'modal', w, h)).setOrigin(0, 0))
     this.ui.add({ x, y, w, h, silent: true })
-    let cy = y + 10
-    new Btn(this, root, this.ui, x + 12, cy, w - 24, 28, {
+    let cy = y + pad
+    new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, playH, {
       label: resumable ? `Resume wave ${session.sim?.wave ?? save.data.activeRun?.wave ?? 1}` : 'Play',
       icon: I.play,
       variant: 'gold',
@@ -189,9 +232,9 @@ export class MetaScene extends Phaser.Scene {
         if (!resumeRun(this)) startNewRun(this)
       },
     })
-    cy += 34
+    cy += playH + 4
     if (resumable) {
-      new Btn(this, root, this.ui, x + 12, cy, w - 24, 22, {
+      new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
         label: 'New run',
         icon: I.flag,
         onPress: () => {
@@ -199,17 +242,21 @@ export class MetaScene extends Phaser.Scene {
           this.redraw()
         },
       })
-      cy += 26
+      cy += metaH + 4
     }
-    root.add(this.add.rectangle(x + 12, cy, w - 24, 1, C.woodLight).setOrigin(0, 0))
-    cy += 5
-    const bw = (w - 28) / 2
+    root.add(this.add.rectangle(x + pad, cy, w - pad * 2, 1, C.woodLight).setOrigin(0, 0))
+    cy += 6
+    const bw = Math.floor((w - pad * 2 - gutter) / 2)
     items.forEach((it, i) => {
-      new Btn(this, root, this.ui, x + 12 + (i % 2) * (bw + 4), cy + Math.floor(i / 2) * 26, bw, 22, { label: it.label, icon: it.icon, onPress: it.go })
+      new Btn(this, root, this.ui, x + pad + (i % 2) * (bw + gutter), cy + Math.floor(i / 2) * rowStep, bw, metaH, {
+        label: it.label,
+        icon: it.icon,
+        onPress: it.go,
+      })
     })
-    cy += rows * 26 + 4
+    cy += rows * rowStep
     if (desktop) {
-      new Btn(this, root, this.ui, x + 12, cy, w - 24, 22, {
+      new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
         label: 'Quit',
         icon: I.door,
         variant: 'red',
@@ -219,9 +266,9 @@ export class MetaScene extends Phaser.Scene {
         },
       })
     }
-    // Full-width footer HUD (Gemini still 01): crowns, best wave, relic count. Dev sits in DevScene.
-    const py = 330
-    root.add(this.add.image(0, py, nine(this, 'wood_bar', 640, 30)).setOrigin(0, 0))
+    // Full-width footer HUD (still 01): Crowns · Best · Relics. Dev sits in DevScene.
+    const py = LAYOUT.bufferH - LAYOUT.hudBottomH
+    root.add(this.add.image(0, py, nine(this, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
     root.add(this.add.image(10, py + 7, 'icons', 'icon_crown').setOrigin(0, 0))
     root.add(txt(this, 29, py + 10, save.data.crowns.format(), 'light'))
     root.add(this.add.image(110, py + 7, 'icons', 'icon_wave_flag').setOrigin(0, 0))

@@ -1,11 +1,11 @@
-import { canPlaceDiceBet, DICE_BET_OPTIONS, DICE_COPY, type DiceDenyReason } from '../../../modules/dice'
-import { COPY } from '../../../modules/copy'
+import { canPlaceDiceBet, diceScreenModel, type DiceDenyReason, type DiceResult } from '../../../modules/dice'
 import { requestDiceBet, requestLeaveGamble } from '../../../modules/tavern'
 import type { Big } from '../../num/Big'
 import { Btn, C, I, nine, txt } from '../kit3'
+import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
-/** Last settled roll from Logic's onDiceResult (still 06 shell). */
+/** Last settled roll adapted for the dice shell (Logic DiceResult fields). */
 export type DiceUiResult = {
   bet: Big
   outcome: 'win' | 'lose' | 'push'
@@ -16,8 +16,8 @@ export type DiceUiResult = {
 }
 
 /**
- * Dice shell (still 06). Prefer opaque Art `dice_interior` mid-band (scene baked in);
- * fall back to `dice_table` or compose dealer + props. Interactive controls stay Code-owned.
+ * Dice shell (still 06): Art plate + Logic `diceScreenModel` bets/ROLL/Back + payoutText.
+ * Bet brown idle / gold selected; ROLL cream/gold when bet set and affordable.
  */
 export function drawDice(
   ctx: ScreenCtx,
@@ -30,25 +30,24 @@ export function drawDice(
 ): void {
   const { scene, root, ui, sim } = ctx
   if (!sim) return
-  const top = 24
-  const bottom = 330
+  const top = LAYOUT.hudTopH - 4
+  const bottom = LAYOUT.bufferH - LAYOUT.hudBottomH
   const midH = bottom - top
   const hasInterior = scene.textures.exists('dice_interior')
   const hasTable = scene.textures.exists('dice_table')
   const hasDealer = scene.textures.exists('dice_dealer')
   const hasProps = scene.textures.exists('dice_props')
 
-  ui.add({ x: 0, y: top, w: 640, h: midH, silent: true })
+  ui.add({ x: 0, y: top, w: LAYOUT.bufferW, h: midH, silent: true })
 
-  // Opaque mid-band first (fills y=24..330). Full dice_table is HUD-punched and bleeds meadow.
   if (hasInterior) {
-    root.add(scene.add.rectangle(0, top, 640, midH, C.night, 1).setOrigin(0, 0))
+    root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.night, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, top, 'dice_interior').setOrigin(0, 0))
   } else if (hasTable) {
-    root.add(scene.add.rectangle(0, top, 640, midH, C.night, 1).setOrigin(0, 0))
+    root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.night, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, 0, 'dice_table').setOrigin(0, 0))
   } else {
-    root.add(scene.add.rectangle(0, top, 640, midH, C.night, 0.88).setOrigin(0, 0))
+    root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.night, 0.88).setOrigin(0, 0))
     root.add(scene.add.rectangle(48, top + 16, 544, midH - 56, C.woodDark).setOrigin(0, 0))
     root.add(scene.add.image(48, top + 16, nine(scene, 'wood_frame', 544, midH - 56)).setOrigin(0, 0))
     if (hasDealer) {
@@ -59,7 +58,9 @@ export function drawDice(
     }
     const feltX = 200
     const feltY = top + 130
-    if (hasProps && scene.textures.get('dice_props').has('felt_mat_lg')) {
+    if (scene.textures.exists('felt_mat_still')) {
+      root.add(scene.add.image(feltX, feltY, 'felt_mat_still').setOrigin(0, 0))
+    } else if (hasProps && scene.textures.get('dice_props').has('felt_mat_lg')) {
       root.add(scene.add.image(feltX, feltY, 'dice_props', 'felt_mat_lg').setOrigin(0, 0))
     } else {
       root.add(scene.add.rectangle(feltX, feltY, 240, 100, 0x3a6b3a).setOrigin(0, 0))
@@ -70,9 +71,17 @@ export function drawDice(
     placeDie(scene, root, hasProps, feltX + 100, feltY + 36, player[1] ?? 2, 'cream')
     placeDie(scene, root, hasProps, feltX + 150, feltY + 28, house[0] ?? 3, 'cream')
     placeDie(scene, root, hasProps, feltX + 196, feltY + 36, house[1] ?? 4, 'red')
+    if (hasProps) {
+      if (scene.textures.get('dice_props').has('dice_cup')) {
+        root.add(scene.add.image(feltX - 28, feltY + 40, 'dice_props', 'dice_cup').setOrigin(0, 0))
+      }
+      if (scene.textures.get('dice_props').has('coin_stack')) {
+        root.add(scene.add.image(feltX - 40, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
+        root.add(scene.add.image(feltX + 248, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
+      }
+    }
   }
 
-  // After a roll on a painted plate, float matching face sprites on the felt.
   if ((hasInterior || hasTable) && o.last && hasProps) {
     const player = o.last.player
     const house = o.last.house
@@ -82,45 +91,56 @@ export function drawDice(
     placeDie(scene, root, true, 380, top + 158, house[1] ?? 1, 'red')
   }
 
+  const logicLast: DiceResult | null = o.last
+    ? {
+        bet: o.last.bet,
+        roll: {
+          player: o.last.player,
+          house: o.last.house,
+          playerSum: o.last.player.reduce((a, b) => a + b, 0),
+          houseSum: o.last.house.reduce((a, b) => a + b, 0),
+        },
+        outcome: o.last.outcome,
+        payout: o.last.payout,
+        net: o.last.net,
+      }
+    : null
+  const model = diceScreenModel(sim.gold, sim.tavernGamblesThisVisit, logicLast)
+
   const statusY = bottom - 28
   root.add(scene.add.rectangle(160, statusY - 2, 320, 16, C.outline, 0.5).setOrigin(0, 0))
-  if (o.last) {
-    const msg =
-      o.last.outcome === 'win'
-        ? `Won +${o.last.net.format()} ${COPY.gold}`
-        : o.last.outcome === 'push'
-          ? 'Push — stake returned'
-          : `Lost ${o.last.bet.format()} ${COPY.gold}`
-    root.add(txt(scene, 320, statusY + 2, msg, 'bold', o.last.outcome === 'lose' ? C.warn : C.gold).setOrigin(0.5, 0))
+  if (model.payoutText) {
+    root.add(txt(scene, 320, statusY + 2, model.payoutText, 'bold', o.last?.outcome === 'lose' ? C.warn : C.gold).setOrigin(0.5, 0))
   } else if (o.deny) {
     root.add(txt(scene, 320, statusY + 2, denyCopy(o.deny), 'body', C.warn).setOrigin(0.5, 0))
   } else {
     root.add(txt(scene, 320, statusY + 2, 'Pick a bet, then roll.', 'body', C.cream).setOrigin(0.5, 0))
   }
 
-  root.add(scene.add.image(0, bottom, nine(scene, 'wood_bar', 640, 30)).setOrigin(0, 0))
-  const bets = DICE_BET_OPTIONS.length ? [...DICE_BET_OPTIONS] : [10, 50]
-  bets.forEach((amount, i) => {
-    new Btn(scene, root, ui, 8 + i * 110, bottom + 3, 104, 24, {
-      label: DICE_COPY.betLabel(amount),
+  root.add(scene.add.image(0, bottom, nine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
+  const d = LAYOUT.dice
+  model.betChips.forEach((chip, i) => {
+    new Btn(scene, root, ui, 8 + i * (d.betW + 8), bottom + 3, d.betW, d.betH, {
+      label: chip.label,
       icon: I.gold,
-      variant: o.bet === amount ? 'gold' : 'brown',
-      onPress: () => o.setBet(amount),
+      variant: o.bet === chip.amount ? 'gold' : 'brown',
+      onPress: () => o.setBet(chip.amount),
     })
   })
 
   const deny = canPlaceDiceBet(sim.gold, o.bet, sim.tavernGamblesThisVisit)
-  new Btn(scene, root, ui, 240, bottom + 3, 160, 24, {
-    label: DICE_COPY.rollDice,
+  const rollArmed = !deny
+  new Btn(scene, root, ui, 240, bottom + 1, d.rollW, Math.max(d.rollH, LAYOUT.btn.primaryH - 2), {
+    label: model.rollLabel,
     icon: I.dicePair,
-    variant: deny ? 'grey' : 'gold',
+    variant: rollArmed ? 'gold' : 'grey',
     onPress: () => {
       if (deny) return
       requestDiceBet(o.bet)
     },
   })
-  new Btn(scene, root, ui, 456, bottom + 3, 176, 24, {
-    label: DICE_COPY.backToTavern,
+  new Btn(scene, root, ui, LAYOUT.bufferW - d.backW - 8, bottom + 3, d.backW, d.betH, {
+    label: model.backLabel,
     icon: I.back,
     onPress: () => requestLeaveGamble(),
   })

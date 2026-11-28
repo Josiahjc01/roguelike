@@ -1,19 +1,63 @@
 import type Phaser from 'phaser'
 import { COPY } from '../../../modules/copy'
-import { CROWN_BRANCH_LABEL, inspectCrownNode } from '../../../modules/crownTree'
+import { buyCrownNode, CROWN_BRANCH_LABEL, inspectCrownNode } from '../../../modules/crownTree'
 import { META_NODES, metaRequirementsMet, type MetaNode } from '../../data/meta'
 import { Big } from '../../num/Big'
 import { session } from '../../session'
-import { Btn, C, divider, I, iconTile, modal, pips, txt } from '../kit3'
-import { iconForEffects, shortEffect } from '../labels'
+import { Btn, C, divider, I, icon, iconTile, modal, pips, txt, type IconRef } from '../kit3'
+import { iconForEffects } from '../labels'
+import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
 let selected = 'cr_royal_seal'
 
-const CHIP = 22
+const CHIP = LAYOUT.crownChip
+
+/** Art `icons_crown_tree` frames by node id (16×16 glyphs in 24px tiles). */
+const CROWN_ICON: Record<string, string> = {
+  cr_royal_seal: 'node_crest',
+  cr_sc_might: 'node_sword',
+  cr_sc_keen_eye: 'node_arrows',
+  cr_sc_heavy_crown: 'node_crown_shield',
+  cr_sc_flurry: 'node_swords',
+  cr_sc_page_boy: 'node_banner',
+  cr_sc_giantslayer: 'node_axes',
+  cr_sc_kingslayer: 'node_swords',
+  cr_kp_stone: 'node_wall',
+  cr_kp_veterans: 'node_arrows',
+  cr_kp_old_tower: 'node_watchtower',
+  cr_kp_masonry: 'node_keep',
+  cr_kp_deep_moat: 'node_shield',
+  cr_kp_blast_ward: 'node_shield',
+  cr_kp_second_wind: 'node_heart',
+  cr_tr_coffers: 'node_chest',
+  cr_tr_waymark: 'node_key',
+  cr_tr_charter: 'node_scroll',
+  cr_tr_rabbits_foot: 'node_pouch',
+  cr_tr_tithe: 'node_coins',
+  cr_tr_gem_purse: 'node_pouch',
+  cr_tr_bargain: 'node_deed',
+  cr_tr_war_chest: 'node_chest',
+  cr_tr_royal_mint: 'node_coins',
+  cr_crown_of_ages: 'node_crest',
+}
+
+function crownIcon(node: MetaNode, scene: Phaser.Scene): IconRef {
+  const frame = CROWN_ICON[node.id]
+  if (frame && scene.textures.exists('icons_crown_tree') && scene.textures.get('icons_crown_tree').has(frame)) {
+    return icon('icons_crown_tree', frame)
+  }
+  return iconForEffects(node.effects)
+}
 
 function layout(f: { x: number; w: number; top: number }): Map<string, { x: number; y: number }> {
-  const colX: Record<string, number> = { scepter: f.x + f.w * 0.18, bulwark: f.x + f.w * 0.5, treasury: f.x + f.w * 0.82, root: f.x + f.w * 0.5, capstone: f.x + f.w * 0.5 }
+  const colX: Record<string, number> = {
+    scepter: f.x + f.w * 0.18,
+    bulwark: f.x + f.w * 0.5,
+    treasury: f.x + f.w * 0.82,
+    root: f.x + f.w * 0.5,
+    capstone: f.x + f.w * 0.5,
+  }
   const groups = new Map<string, MetaNode[]>()
   for (const node of META_NODES) {
     const key = `${node.branch}:${node.tier}`
@@ -26,13 +70,12 @@ function layout(f: { x: number; w: number; top: number }): Map<string, { x: numb
     const step = CHIP + 8
     const total = nodes.length * step - 8
     const cx = colX[branch] ?? f.x + f.w / 2
-    nodes.forEach((node, i) => out.set(node.id, { x: Math.round(cx - total / 2 + i * step), y: f.top + 6 + tier * 30 }))
+    nodes.forEach((node, i) => out.set(node.id, { x: Math.round(cx - total / 2 + i * step), y: f.top + 6 + tier * 32 }))
   }
   return out
 }
 
 function pixelLine(g: Phaser.GameObjects.Graphics, x0: number, y0: number, x1: number, y1: number): void {
-  // Orthogonal "elbow" connector: down, across, down (reads cleaner at 1px than a diagonal).
   const midY = Math.round((y0 + y1) / 2)
   g.fillRect(Math.round(x0), Math.min(y0, midY), 1, Math.abs(midY - y0) + 1)
   g.fillRect(Math.min(x0, x1), midY, Math.abs(x1 - x0) + 1, 1)
@@ -40,11 +83,10 @@ function pixelLine(g: Phaser.GameObjects.Graphics, x0: number, y0: number, x1: n
 }
 
 export function nodeEffectLabel(node: MetaNode): string {
-  const e = node.effects[0]
-  return e ? shortEffect(e.kind, e.amount) : ''
+  return node.blurb
 }
 
-/** Crown Tree: three branches (Scepter, Bulwark, Treasury) from the Royal Seal down to the Crown of Ages. */
+/** Crown Tree (still 02): riveted modal, 24px chips, Logic inspectCrownNode footer. */
 export function drawCrownTree(ctx: ScreenCtx): void {
   const { scene, root, ui } = ctx
   const save = session.save
@@ -52,6 +94,18 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   const ranks = save.data.ranks
   const crowns = save.data.crowns
   const f = modal(scene, root, ui, { y: 18, w: 600, h: 330, title: COPY.crownTree, onClose: ctx.close })
+  // Optional Art rivet corners on the modal frame
+  if (scene.textures.exists('chrome_rivet_corner')) {
+    const rivet = (rx: number, ry: number, flipX = false, flipY = false) => {
+      const img = scene.add.image(rx, ry, 'chrome_rivet_corner').setOrigin(0, 0)
+      img.setFlip(flipX, flipY)
+      root.add(img)
+    }
+    rivet(f.x + 2, f.y + 2)
+    rivet(f.x + f.w - 18, f.y + 2, true, false)
+    rivet(f.x + 2, f.y + f.h - 18, false, true)
+    rivet(f.x + f.w - 18, f.y + f.h - 18, true, true)
+  }
   root.add(scene.add.image(f.right - 96, f.y + 10, 'icons', 'icon_crown').setOrigin(0, 0))
   root.add(txt(scene, f.right - 76, f.y + 13, crowns.format(), 'bold'))
   const pos = layout(f)
@@ -67,17 +121,17 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     }
   }
   root.add(g)
-  for (const [branch, xFrac] of [['scepter', 0.18], ['treasury', 0.82]] as const) {
-    const first = META_NODES.find((n) => n.branch === branch && n.tier === 1)
-    const p = first ? pos.get(first.id) : null
-    if (p) root.add(txt(scene, f.x + f.w * xFrac, f.top + 8, CROWN_BRANCH_LABEL[branch], 'bold', C.woodMid).setOrigin(0.5, 0))
+  for (const [branch, xFrac] of [
+    ['scepter', 0.18],
+    ['bulwark', 0.5],
+    ['treasury', 0.82],
+  ] as const) {
+    root.add(txt(scene, f.x + f.w * xFrac, f.top - 2, CROWN_BRANCH_LABEL[branch], 'bold', C.woodMid).setOrigin(0.5, 0))
   }
-  const rootPos = pos.get('cr_royal_seal')
-  if (rootPos) root.add(txt(scene, rootPos.x + CHIP + 8, rootPos.y + 6, CROWN_BRANCH_LABEL.bulwark, 'bold', C.woodMid))
 
   const buy = (node: MetaNode) => {
     const rank = ranks[node.id] ?? 0
-    if (save.buyMeta(node.id)) {
+    if (buyCrownNode(node.id)) {
       const p = pos.get(node.id)
       session.bus.emit('onPurchase', { kind: 'meta', id: node.id, cost: Big.from(node.costs[rank] ?? 0), level: rank + 1, x: p?.x ?? 0, y: p?.y ?? 0 })
     } else {
@@ -93,8 +147,7 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     const open = metaRequirementsMet(node, ranks)
     const maxed = rank >= node.maxRank
     const affordable = !maxed && open && crowns.gte(node.costs[rank] ?? Infinity)
-    iconTile(scene, root, p.x, p.y, iconForEffects(node.effects), maxed ? 'gold' : open ? 'norm' : 'lock', CHIP, open || rank > 0 ? undefined : 0x8a7a66)
-    // rank bar under the chip
+    iconTile(scene, root, p.x, p.y, crownIcon(node, scene), maxed ? 'gold' : open ? 'norm' : 'lock', CHIP, open || rank > 0 ? undefined : 0x8a7a66)
     root.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, CHIP - 2, 2, C.parchShadow).setOrigin(0, 0))
     const fill = Math.round(((CHIP - 2) * rank) / node.maxRank)
     if (fill > 0) root.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, fill, 2, maxed ? C.gold : C.woodMid).setOrigin(0, 0))
@@ -119,27 +172,26 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     })
   }
 
-  // Detail pane for the selected node — copy from Logic inspect (ui-cohesion).
+  // Detail footer from Logic inspectCrownNode: icon + levelLabel/pips, Needs… (C.warn), Locked grey+lock
   const node = META_NODES.find((n) => n.id === selected) ?? META_NODES[0]
   const status = inspectCrownNode(node.id, ranks, crowns)
-  const dy = f.y + f.h - 62
+  const dy = f.y + f.h - 68
   divider(scene, root, f.left, dy, f.w - 24)
-  iconTile(scene, root, f.left, dy + 8, iconForEffects(node.effects), status.maxed ? 'gold' : status.open ? 'norm' : 'lock', 24)
-  const name = txt(scene, f.left + 30, dy + 7, node.name, 'bold')
-  root.add(name)
-  root.add(scene.add.rectangle(f.left + 30, dy + 19, name.width, 1, C.woodLight).setOrigin(0, 0))
-  const pw = pips(scene, root, f.left + 30, dy + 23, status.pipsFilled, status.pipsTotal)
-  root.add(txt(scene, f.left + 32 + pw, dy + 21, status.levelLabel, 'body', C.woodMid))
-  root.add(txt(scene, f.left + 200, dy + 7, status.effectText, 'body').setMaxWidth(f.w - 24 - 200 - 110))
+  iconTile(scene, root, f.left, dy + 8, crownIcon(node, scene), status.maxed ? 'gold' : status.open ? 'norm' : 'lock', LAYOUT.iconTile)
+  root.add(txt(scene, f.left + 30, dy + 8, status.name, 'bold'))
+  const pw = pips(scene, root, f.left + 30, dy + 24, status.pipsFilled, status.pipsTotal, Math.min(10, status.pipsTotal))
+  root.add(txt(scene, f.left + 32 + pw, dy + 22, status.levelLabel, 'body', C.woodMid))
+  root.add(txt(scene, f.left + 200, dy + 8, status.effectText, 'body').setMaxWidth(f.w - 24 - 200 - 110))
   if (status.requirementLine) {
-    root.add(txt(scene, f.left + 200, dy + 33, status.requirementLine, 'body', C.warn).setMaxWidth(f.w - 24 - 200 - 110))
+    root.add(txt(scene, f.left + 200, dy + 34, status.requirementLine, 'body', C.warn).setMaxWidth(f.w - 24 - 200 - 110))
   }
-  const variant = status.maxed ? 'gold' : status.locked ? 'grey' : status.affordable ? 'gold' : 'grey'
-  new Btn(scene, root, ui, f.right - 100, dy + 10, 100, 22, {
-    label: status.buttonLabel,
+  const locked = status.locked
+  const variant = status.maxed ? 'gold' : locked ? 'grey' : status.affordable ? 'gold' : 'grey'
+  new Btn(scene, root, ui, f.right - 100, dy + 12, 100, LAYOUT.btn.secondaryH, {
+    label: locked ? COPY.locked : status.buttonLabel,
     icon: status.maxed ? null : status.open ? I.crown : I.lock,
     variant,
     onPress: () => buy(node),
   })
-  root.add(txt(scene, f.right - 50, dy + 37, status.hint, 'body', status.locked ? C.warn : C.woodMid).setOrigin(0.5, 0))
+  root.add(txt(scene, f.right - 50, dy + 40, status.hint, 'body', locked ? C.warn : C.woodMid).setOrigin(0.5, 0))
 }

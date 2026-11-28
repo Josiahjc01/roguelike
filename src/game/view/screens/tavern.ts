@@ -1,6 +1,16 @@
-import { requestEnterGamble, scaledLoanPrincipal, TAVERN_COPY, TAVERN_DATA, tavernSpyCostForWave } from '../../../modules/tavern'
+import {
+  requestEnterGamble,
+  requestNextWave,
+  scaledLoanPrincipal,
+  TAVERN_COPY,
+  TAVERN_DATA,
+  tavernActions,
+  tavernSpyCostForWave,
+  type TavernActionId,
+} from '../../../modules/tavern'
 import { session } from '../../session'
 import { Btn, C, I, nine, txt, type IconRef } from '../kit3'
+import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
 export type TavernTab = 'bar' | 'borrow' | 'spy'
@@ -13,61 +23,90 @@ const QUIPS = {
   spyLose: 'They caught my lad. He talked. Sorry.',
 }
 
-const TABS: Array<{ id: TavernTab | 'gamble' | 'back'; label: string; icon: IconRef }> = [
-  { id: 'bar', label: 'Bar', icon: I.tower },
-  { id: 'borrow', label: TAVERN_COPY.borrowGold, icon: I.gold },
-  { id: 'spy', label: TAVERN_COPY.sendASpy, icon: I.scroll },
-  { id: 'gamble', label: TAVERN_COPY.gamble, icon: I.dice },
-  { id: 'back', label: TAVERN_COPY.backToShop, icon: I.back },
-]
+const TAB_ICON: Partial<Record<TavernActionId, IconRef>> = {
+  bar: I.tower,
+  borrow: I.gold,
+  spy: I.scroll,
+  gamble: I.dice,
+  nextWave: I.flag,
+  backToShop: I.back,
+}
 
-/** Tavern hub (still 05): Art `tavern_interior` mid-band; interactive bottom tabs. */
+/** Tavern hub (still 05): Art mid-band + Logic `tavernActions` bottom row. */
 export function drawTavern(
   ctx: ScreenCtx,
   o: { tab: TavernTab; setTab: (t: TavernTab) => void },
 ): void {
   const { scene, root, ui, sim } = ctx
   if (!sim) return
-  const top = 24
-  const bottom = 330
+  const top = LAYOUT.hudTopH - 4
+  const bottom = LAYOUT.bufferH - LAYOUT.hudBottomH
   const midH = bottom - top
 
-  ui.add({ x: 0, y: top, w: 640, h: midH, silent: true })
+  ui.add({ x: 0, y: top, w: LAYOUT.bufferW, h: midH, silent: true })
   drawInterior(ctx, top, midH)
   if (o.tab === 'borrow') drawBorrowPanel(ctx)
   if (o.tab === 'spy') drawSpyPanel(ctx)
 
-  root.add(scene.add.image(0, bottom, nine(scene, 'wood_bar', 640, 30)).setOrigin(0, 0))
-  const gap = 4
-  const btnW = Math.floor((640 - 16 - gap * (TABS.length - 1)) / TABS.length)
-  TABS.forEach((tab, i) => {
+  root.add(scene.add.image(0, bottom, nine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
+  const actions = tavernActions(sim)
+  // Still 05 row: Bar · Borrow · Spy · Gamble · Back to shop. Next Wave as floating chip.
+  const row = actions.filter((a) => a.id !== 'nextWave')
+  const gap = LAYOUT.tavernTabGap
+  const tabH = LAYOUT.btn.secondaryH
+  const btnW = Math.floor((LAYOUT.bufferW - 16 - gap * (row.length - 1)) / row.length)
+  row.forEach((action, i) => {
     const x = 8 + i * (btnW + gap)
-    new Btn(scene, root, ui, x, bottom + 3, btnW, 24, {
-      label: tab.label,
-      icon: tab.icon,
-      variant: tab.id === o.tab ? 'gold' : 'brown',
+    const selected = action.id === o.tab || (action.id === 'bar' && o.tab === 'bar')
+    new Btn(scene, root, ui, x, bottom + 3, btnW, tabH, {
+      label: action.label,
+      icon: TAB_ICON[action.id] ?? null,
+      variant: selected && action.bind === 'tab' ? 'gold' : action.enabled ? 'brown' : 'grey',
       onPress: () => {
-        if (tab.id === 'back') ctx.close()
-        else if (tab.id === 'gamble') requestEnterGamble()
-        else o.setTab(tab.id)
+        if (action.bind === 'closeTavern') {
+          ctx.close()
+          return
+        }
+        if (action.bind === 'onRequestEnterGamble') {
+          requestEnterGamble()
+          return
+        }
+        if (action.bind === 'beginNextWave') {
+          if (requestNextWave()) ctx.close()
+          return
+        }
+        if (action.id === 'borrow' || action.id === 'spy' || action.id === 'bar') {
+          o.setTab(action.id)
+        }
       },
     })
   })
+  // Next Wave sits as a slim gold chip above the bar when intermission allows it.
+  const next = actions.find((a) => a.id === 'nextWave')
+  if (next?.enabled) {
+    new Btn(scene, root, ui, LAYOUT.bufferW - 118, bottom - 28, 110, 22, {
+      label: next.label,
+      icon: I.flag,
+      variant: 'gold',
+      onPress: () => {
+        if (requestNextWave()) ctx.close()
+      },
+    })
+  }
 }
 
 function drawInterior(ctx: ScreenCtx, top: number, midH: number): void {
   const { scene, root, sim } = ctx
   if (!sim) return
-  // Prefer opaque mid-band (640×306 at y=24) so top/bottom HUDs stay Code-owned.
-  // Hub plate is HUD-punched and lets the meadow bleed through between bars.
+  // Opaque mid-band (Art notes: parchment/HUD stay Code-owned).
   if (scene.textures.exists('tavern_interior')) {
-    root.add(scene.add.rectangle(0, top, 640, midH, C.hud, 1).setOrigin(0, 0))
+    root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.hud, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, top, 'tavern_interior').setOrigin(0, 0))
   } else if (scene.textures.exists('tavern_hub')) {
-    root.add(scene.add.rectangle(0, top, 640, midH, C.hud, 1).setOrigin(0, 0))
+    root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.hud, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, 0, 'tavern_hub').setOrigin(0, 0))
   } else {
-    root.add(scene.add.rectangle(0, top, 640, midH, C.hud, 0.96).setOrigin(0, 0))
+    root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.hud, 0.96).setOrigin(0, 0))
     root.add(scene.add.rectangle(24, top + 12, 592, midH - 48, C.woodDark).setOrigin(0, 0))
     root.add(scene.add.image(24, top + 12, nine(scene, 'wood_frame', 592, midH - 48)).setOrigin(0, 0))
     if (scene.textures.exists('tavern_npcs')) {
@@ -87,7 +126,6 @@ function drawInterior(ctx: ScreenCtx, top: number, midH: number): void {
       : sim.tavernDebt.gt(0)
         ? QUIPS.debt
         : QUIPS.idle
-  // Soft plaque so copy stays readable over painted art
   root.add(scene.add.rectangle(120, top + 22, 400, 18, C.outline, 0.45).setOrigin(0, 0))
   root.add(txt(scene, 320, top + 26, `"${quip}"`, 'bold', C.cream).setOrigin(0.5, 0).setMaxWidth(380))
 }

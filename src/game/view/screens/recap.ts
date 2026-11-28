@@ -3,6 +3,7 @@ import { latestWaveClear, type WaveClearTileId } from '../../../modules/waveClea
 import { session } from '../../session'
 import { atlases } from '../assets'
 import { badge, Btn, C, card, I, iconTile, modal, txt, type IconRef } from '../kit3'
+import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
 const TILE_ICON: Record<WaveClearTileId, IconRef> = {
@@ -60,7 +61,7 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
   if (defeated.length === 0) root.add(txt(scene, f.left + 6, ey + 28, 'Nothing defeated.', 'body'))
   if (isBest) root.add(txt(scene, f.right - 8, f.top - 2, `Best ${Math.max(best, sim.wave)}`, 'body', C.goldDark).setOrigin(1, 0))
 
-  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 30, 180, 22, {
+  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 34, 180, LAYOUT.btn.primaryH, {
     label: summary.toTheShop,
     icon: I.gold,
     variant: 'gold',
