@@ -90,6 +90,22 @@ export type GameEventMap = {
   onTavernLoan: { gold: Big; debt: Big }
   onRequestTavernSpy: Record<string, never>
   onTavernSpy: { succeeded: boolean; tapPct: number; critChance: number }
+  onRequestEnterGamble: Record<string, never>
+  onEnterGamble: Record<string, never>
+  onRequestLeaveGamble: Record<string, never>
+  onLeaveGamble: Record<string, never>
+  onRequestDiceBet: { amount: number }
+  onDiceResult: {
+    bet: Big
+    outcome: 'win' | 'lose' | 'push'
+    payout: Big
+    net: Big
+    player: number[]
+    house: number[]
+    playerSum: number
+    houseSum: number
+  }
+  onDiceDenied: { reason: 'no_run' | 'wrong_phase' | 'limit' | 'broke' | 'bad_bet' | 'cap' }
   onRequestResearch: { id: string }
   onResearch: { id: string; rank: number; cost: Big }
   onRelicDropped: RelicDropPayload

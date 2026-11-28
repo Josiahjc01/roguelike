@@ -8,7 +8,8 @@ export type LifetimeStats = {
   runs: number
   kills: number
   crowns: string
-  achievements: number
+  /** Unlocked Feats count (not “achievements”). */
+  feats: number
 }
 
 export function lifetimeStats(): LifetimeStats {
@@ -18,7 +19,7 @@ export function lifetimeStats(): LifetimeStats {
     runs: data?.runs ?? 0,
     kills: data?.kills ?? 0,
     crowns: data?.crowns.format() ?? '0',
-    achievements: data?.achievements.length ?? 0,
+    feats: data?.achievements.length ?? 0,
   }
 }
 

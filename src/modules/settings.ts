@@ -1,6 +1,8 @@
 import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { session } from '../game/session'
+import { COPY } from './copy'
+export { resetSave } from './resetSave'
 
 /** Display scale only. The game buffer stays 640×360. */
 export type DisplayScaleChoice = 'auto' | 1 | 2 | 3 | 4
@@ -19,6 +21,15 @@ export type GameSettings = {
 
 export type SettingsPatch = Partial<GameSettings>
 
+export type SettingsControlKind = 'slider' | 'toggle' | 'scale' | 'action'
+
+/** Still 04 control list for Code (labels + current values; no chrome). */
+export type SettingsControl =
+  | { id: 'masterVolume' | 'sfxVolume' | 'musicVolume' | 'screenshakeIntensity'; kind: 'slider'; label: string; value: number; display: string; column: 'left' | 'right' }
+  | { id: 'reducedMotion' | 'damageNumbers' | 'showFps' | 'fullscreen'; kind: 'toggle'; label: string; value: boolean; display: string; column: 'left' | 'right' }
+  | { id: 'displayScale'; kind: 'scale'; label: string; value: DisplayScaleChoice; choices: DisplayScaleChoice[]; column: 'left' | 'right' }
+  | { id: 'resetSave'; kind: 'action'; label: string; buttonLabel: string; column: 'left' | 'right' }
+
 export function readSettings(): GameSettings {
   const save = session.save?.data
   return {
@@ -32,6 +43,38 @@ export function readSettings(): GameSettings {
     fullscreen: save?.fullscreen ?? false,
     showFps: save?.showFps ?? false,
   }
+}
+
+function pct(v: number): string {
+  return `${Math.round(v * 100)}%`
+}
+
+function onOff(v: boolean): string {
+  return v ? COPY.settings.on : COPY.settings.off
+}
+
+/** Still 04: every slider, toggle, Window scale, Reset save. */
+export function settingsControls(settings: GameSettings = readSettings()): SettingsControl[] {
+  const S = COPY.settings
+  return [
+    { id: 'masterVolume', kind: 'slider', label: S.masterVolume, value: settings.masterVolume, display: pct(settings.masterVolume), column: 'left' },
+    { id: 'sfxVolume', kind: 'slider', label: S.soundEffects, value: settings.sfxVolume, display: pct(settings.sfxVolume), column: 'left' },
+    { id: 'musicVolume', kind: 'slider', label: S.music, value: settings.musicVolume, display: pct(settings.musicVolume), column: 'left' },
+    { id: 'screenshakeIntensity', kind: 'slider', label: S.screenshake, value: settings.screenshakeIntensity, display: pct(settings.screenshakeIntensity), column: 'left' },
+    { id: 'reducedMotion', kind: 'toggle', label: S.reducedMotion, value: settings.reducedMotion, display: onOff(settings.reducedMotion), column: 'left' },
+    { id: 'damageNumbers', kind: 'toggle', label: S.damageNumbers, value: settings.damageNumbers, display: onOff(settings.damageNumbers), column: 'right' },
+    { id: 'showFps', kind: 'toggle', label: S.showFps, value: settings.showFps, display: onOff(settings.showFps), column: 'right' },
+    {
+      id: 'displayScale',
+      kind: 'scale',
+      label: S.windowScale,
+      value: settings.displayScale,
+      choices: ['auto', 1, 2, 3, 4],
+      column: 'right',
+    },
+    { id: 'fullscreen', kind: 'toggle', label: S.fullscreen, value: settings.fullscreen, display: onOff(settings.fullscreen), column: 'right' },
+    { id: 'resetSave', kind: 'action', label: S.resetSave, buttonLabel: S.resetEllipsis, column: 'right' },
+  ]
 }
 
 export function screenshakeIntensity(): number {

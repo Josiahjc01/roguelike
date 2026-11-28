@@ -89,6 +89,7 @@ export type ActiveRunSnapshot = {
   tavernLoanWavesOverdue: number
   tavernLoanDefaulted: boolean
   tavernSpyState: TavernSpyState | null
+  tavernGamblesThisVisit: number
   relics: HeldRelic[]
   kills: number
   bossKills: number
@@ -167,6 +168,8 @@ export class RunSim {
   tavernLoanWavesOverdue = 0
   tavernLoanDefaulted = false
   tavernSpyState: TavernSpyState | null = null
+  /** Dice bets placed during the current shop visit (resets when the shop opens). */
+  tavernGamblesThisVisit = 0
 
   relics: HeldRelic[] = []
   /** Run currency for environmental effects (economy.json gems: 1 per 5th wave + 1 per boss). */
@@ -368,6 +371,7 @@ export class RunSim {
       tavernLoanWavesOverdue: this.tavernLoanWavesOverdue,
       tavernLoanDefaulted: this.tavernLoanDefaulted,
       tavernSpyState: this.tavernSpyState,
+      tavernGamblesThisVisit: this.tavernGamblesThisVisit,
       relics: this.relics.map((r) => ({ ...r })),
       kills: this.kills,
       bossKills: this.bossKills,
@@ -395,6 +399,7 @@ export class RunSim {
     sim.tavernLoanWavesOverdue = snapshot.tavernLoanWavesOverdue ?? 0
     sim.tavernLoanDefaulted = Boolean(snapshot.tavernLoanDefaulted)
     sim.tavernSpyState = snapshot.tavernSpyState ?? null
+    sim.tavernGamblesThisVisit = Math.max(0, Math.floor(snapshot.tavernGamblesThisVisit ?? 0))
     sim.relics = Array.isArray(snapshot.relics) ? snapshot.relics.map((r) => ({ ...r })) : []
     sim.kills = snapshot.kills ?? 0
     sim.bossKills = snapshot.bossKills ?? 0
@@ -487,6 +492,7 @@ export class RunSim {
   openShop(): void {
     if (this.phase !== 'recap') return
     this.phase = 'intermission'
+    this.tavernGamblesThisVisit = 0
   }
 
   buy(id: string, x = 0, y = 0): boolean {

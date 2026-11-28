@@ -3,6 +3,7 @@ import { Big } from '../game/num/Big'
 import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { session } from '../game/session'
+import { COPY } from './copy'
 import { waveClearBonusGold } from './waveScaling'
 
 export const TAVERN_DATA = tavernJson
@@ -47,6 +48,84 @@ export function applyUnpaidLoanCrownCut(crowns: Big, owed: Big, goldEarnedThisRu
   const denom = goldEarnedThisRun.gt(1) ? goldEarnedThisRun : Big.from(1)
   const ratio = Math.min(0.5, owed.div(denom).toNumber())
   return crowns.times(1 - ratio).floor().max(0)
+}
+
+/** Tavern action labels (still 05 + Next Wave). */
+export const TAVERN_COPY = {
+  bar: COPY.tavern.bar,
+  borrowGold: COPY.tavern.borrowGold,
+  settleTheTab: COPY.tavern.settleTheTab,
+  sendASpy: COPY.tavern.sendASpy,
+  gamble: COPY.tavern.gamble,
+  nextWave: COPY.tavern.nextWave,
+  backToShop: COPY.tavern.backToShop,
+} as const
+
+export type TavernActionId = 'bar' | 'borrow' | 'spy' | 'gamble' | 'nextWave' | 'backToShop'
+
+/** Still 05 bottom row bind model (Code draws icons/chrome). */
+export type TavernAction = {
+  id: TavernActionId
+  label: string
+  /** Bus emit or sim call Code should wire. */
+  bind: 'tab' | 'onRequestTavernLoan' | 'onRequestTavernSpy' | 'onRequestEnterGamble' | 'beginNextWave' | 'closeTavern'
+  enabled: boolean
+  detail?: string
+}
+
+export function tavernActions(sim: {
+  wave: number
+  gold: Big
+  tavernDebt: Big
+  tavernSpyState: TavernSpyState | null
+  phase: string
+} | null): TavernAction[] {
+  const intermission = sim?.phase === 'intermission'
+  const hasDebt = Boolean(sim && sim.tavernDebt.gt(0))
+  const spySent = Boolean(sim?.tavernSpyState)
+  const spyCost = sim ? tavernSpyCostForWave(sim.wave) : TAVERN_SPY_COST
+  const principal = sim ? scaledLoanPrincipal(sim.wave) : TAVERN_LOAN
+  return [
+    { id: 'bar', label: TAVERN_COPY.bar, bind: 'tab', enabled: true },
+    {
+      id: 'borrow',
+      label: TAVERN_COPY.borrowGold,
+      bind: 'onRequestTavernLoan',
+      enabled: Boolean(intermission && !hasDebt),
+      detail: `+${principal.format()}`,
+    },
+    {
+      id: 'spy',
+      label: TAVERN_COPY.sendASpy,
+      bind: 'onRequestTavernSpy',
+      enabled: Boolean(intermission && !spySent && sim && sim.gold.gte(spyCost)),
+      detail: spySent ? 'Sent' : spyCost.format(),
+    },
+    { id: 'gamble', label: TAVERN_COPY.gamble, bind: 'onRequestEnterGamble', enabled: Boolean(intermission) },
+    { id: 'nextWave', label: TAVERN_COPY.nextWave, bind: 'beginNextWave', enabled: Boolean(intermission) },
+    { id: 'backToShop', label: TAVERN_COPY.backToShop, bind: 'closeTavern', enabled: true },
+  ]
+}
+
+/** Still 05: open the dice table from the tavern. Code listens for onEnterGamble. */
+export function requestEnterGamble(): void {
+  session.bus.emit('onRequestEnterGamble', {})
+}
+
+export function requestLeaveGamble(): void {
+  session.bus.emit('onRequestLeaveGamble', {})
+}
+
+export function requestDiceBet(amount: number): void {
+  session.bus.emit('onRequestDiceBet', { amount })
+}
+
+/** Still 05 Next Wave — starts the next combat wave from intermission. */
+export function requestNextWave(): boolean {
+  const sim = session.sim
+  if (!sim || sim.phase !== 'intermission') return false
+  sim.beginNextWave()
+  return true
 }
 
 export function bindTavern(bus: EventBus<GameEventMap>): void {

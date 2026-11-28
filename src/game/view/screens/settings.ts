@@ -1,5 +1,5 @@
-import { changeSettings, desktopShell, readSettings, type DisplayScaleChoice } from '../../../modules/settings'
-import { session } from '../../session'
+import { COPY } from '../../../modules/copy'
+import { changeSettings, desktopShell, readSettings, resetSave, type DisplayScaleChoice } from '../../../modules/settings'
 import { Btn, C, I, iconTile, modal, slider, toggle, txt, type IconRef } from '../kit3'
 import type { ScreenCtx } from './common'
 
@@ -7,7 +7,8 @@ import type { ScreenCtx } from './common'
 export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confirming: boolean; setConfirming: (v: boolean) => void }): void {
   const { scene, root, ui } = ctx
   const s = readSettings()
-  const f = modal(scene, root, ui, { w: 540, h: 270, title: 'Settings', onClose: ctx.close })
+  const f = modal(scene, root, ui, { w: 540, h: 270, title: COPY.settingsTitle, onClose: ctx.close })
+  const S = COPY.settings
   const colW = 248
   const leftX = f.left
   const rightX = f.left + colW + 20
@@ -26,33 +27,33 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
   }
   const toggleRow = (x: number, y: number, icon: IconRef, name: string, on: boolean, set: (v: boolean) => void) => {
     label(x, y, icon, name)
-    root.add(txt(scene, x + 28, y + 13, on ? 'On' : 'Off', 'body', C.woodMid))
+    root.add(txt(scene, x + 28, y + 13, on ? S.on : S.off, 'body', C.woodMid))
     toggle(scene, root, ui, x + colW - 28, y + 6, on, (v) => {
       set(v)
       ctx.redraw()
     })
   }
   let y = f.top
-  sliderRow(leftX, y, I.speaker, 'Master volume', s.masterVolume, (v) => changeSettings({ masterVolume: v }))
+  sliderRow(leftX, y, I.speaker, S.masterVolume, s.masterVolume, (v) => changeSettings({ masterVolume: v }))
   y += rowH
-  sliderRow(leftX, y, I.speaker, 'Sound effects', s.sfxVolume, (v) => changeSettings({ sfxVolume: v }))
+  sliderRow(leftX, y, I.speaker, S.soundEffects, s.sfxVolume, (v) => changeSettings({ sfxVolume: v }))
   y += rowH
-  sliderRow(leftX, y, I.note, 'Music', s.musicVolume, (v) => changeSettings({ musicVolume: v }))
+  sliderRow(leftX, y, I.note, S.music, s.musicVolume, (v) => changeSettings({ musicVolume: v }))
   y += rowH
-  sliderRow(leftX, y, I.shake, 'Screenshake', s.screenshakeIntensity, (v) => changeSettings({ screenshakeIntensity: v }))
+  sliderRow(leftX, y, I.shake, S.screenshake, s.screenshakeIntensity, (v) => changeSettings({ screenshakeIntensity: v }))
   y += rowH
-  toggleRow(leftX, y, I.motion, 'Reduced motion', s.reducedMotion, (v) => changeSettings({ reducedMotion: v }))
+  toggleRow(leftX, y, I.motion, S.reducedMotion, s.reducedMotion, (v) => changeSettings({ reducedMotion: v }))
 
   y = f.top
-  toggleRow(rightX, y, I.crit, 'Damage numbers', s.damageNumbers, (v) => changeSettings({ damageNumbers: v }))
+  toggleRow(rightX, y, I.crit, S.damageNumbers, s.damageNumbers, (v) => changeSettings({ damageNumbers: v }))
   y += rowH
-  toggleRow(rightX, y, I.time, 'Show FPS', s.showFps, (v) => changeSettings({ showFps: v }))
+  toggleRow(rightX, y, I.time, S.showFps, s.showFps, (v) => changeSettings({ showFps: v }))
   y += rowH
-  label(rightX, y, I.window, 'Window scale')
+  label(rightX, y, I.window, S.windowScale)
   const choices: DisplayScaleChoice[] = ['auto', 1, 2, 3, 4]
   choices.forEach((choice, i) => {
     new Btn(scene, root, ui, rightX + 28 + i * 44, y + 14, 42, 18, {
-      label: choice === 'auto' ? 'Auto' : `${choice}x`,
+      label: choice === 'auto' ? S.auto : `${choice}x`,
       variant: s.displayScale === choice ? 'gold' : 'brown',
       onPress: () => {
         changeSettings({ displayScale: choice })
@@ -61,12 +62,12 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
     })
   })
   y += rowH + 4
-  toggleRow(rightX, y, I.window, desktopShell() ? 'Fullscreen' : 'Fullscreen (browser)', s.fullscreen, (v) => changeSettings({ fullscreen: v }))
+  toggleRow(rightX, y, I.window, desktopShell() ? S.fullscreen : `${S.fullscreen} (browser)`, s.fullscreen, (v) => changeSettings({ fullscreen: v }))
   y += rowH
-  label(rightX, y, I.skull, 'Reset save')
-  new Btn(scene, root, ui, rightX + 28, y + 13, 110, 18, { label: 'Reset...', variant: 'red', onPress: () => opts.setConfirming(true) })
+  label(rightX, y, I.skull, S.resetSave)
+  new Btn(scene, root, ui, rightX + 28, y + 13, 110, 18, { label: S.resetEllipsis, variant: 'red', onPress: () => opts.setConfirming(true) })
 
-  new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 30, 140, 20, { label: 'Close', onPress: ctx.close })
+  new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 30, 140, 20, { label: COPY.close, onPress: ctx.close })
 
   if (opts.confirming) {
     drawConfirm(ctx, {
@@ -76,7 +77,7 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
       no: 'Keep it',
       onYes: () => {
         opts.setConfirming(false)
-        void session.save?.wipe().then(() => opts.onReset())
+        void resetSave().then(() => opts.onReset())
       },
       onNo: () => opts.setConfirming(false),
     })
