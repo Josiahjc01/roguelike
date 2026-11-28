@@ -1,30 +1,10 @@
 {
  "frames": {
-  "modal_riveted": {
-   "frame": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 48
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 48
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 48
-   }
-  },
   "frame_riveted": {
    "frame": {
-    "x": 65,
+    "x": 0,
     "y": 0,
-    "w": 64,
+    "w": 48,
     "h": 48
    },
    "rotated": false,
@@ -32,140 +12,216 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
+    "w": 48,
     "h": 48
    },
    "sourceSize": {
-    "w": 64,
+    "w": 48,
     "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
-  "wood_bar_rivets": {
+  "flourish_gold_left_xl": {
    "frame": {
-    "x": 130,
+    "x": 49,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 56,
+    "h": 32
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 56,
+    "h": 32
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 56,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
-  "slider_knob_notched": {
+  "flourish_gold_right_xl": {
    "frame": {
-    "x": 195,
+    "x": 106,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 56,
+    "h": 32
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 56,
+    "h": 32
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 56,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
-  "slider_knob_notched_press": {
+  "modal_riveted": {
    "frame": {
-    "x": 0,
-    "y": 49,
-    "w": 64,
-    "h": 48
+    "x": 163,
+    "y": 0,
+    "w": 32,
+    "h": 32
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 32,
+    "h": 32
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
-   }
-  },
-  "slider_track_gold": {
-   "frame": {
-    "x": 65,
-    "y": 49,
-    "w": 64,
-    "h": 48
+    "w": 32,
+    "h": 32
    },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 48
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 48
-   }
-  },
-  "stat_tile_riveted": {
-   "frame": {
-    "x": 130,
-    "y": 49,
-    "w": 64,
-    "h": 48
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 48
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 48
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "flourish_gold_left": {
    "frame": {
-    "x": 195,
-    "y": 49,
-    "w": 64,
-    "h": 48
+    "x": 196,
+    "y": 0,
+    "w": 48,
+    "h": 28
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 48,
+    "h": 28
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 48,
+    "h": 28
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "flourish_gold_right": {
    "frame": {
     "x": 0,
-    "y": 98,
+    "y": 49,
+    "w": 48,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 28
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "stat_tile_riveted": {
+   "frame": {
+    "x": 49,
+    "y": 49,
+    "w": 24,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "flourish_gold_left_sm": {
+   "frame": {
+    "x": 74,
+    "y": 49,
+    "w": 36,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "flourish_gold_right_sm": {
+   "frame": {
+    "x": 111,
+    "y": 49,
+    "w": 36,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "wood_bar_rivets": {
+   "frame": {
+    "x": 148,
+    "y": 49,
     "w": 64,
-    "h": 48
+    "h": 16
    },
    "rotated": false,
    "trimmed": false,
@@ -173,25 +229,100 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 16
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "slider_knob_notched": {
+   "frame": {
+    "x": 213,
+    "y": 49,
+    "w": 14,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 14,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 14,
+    "h": 14
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "slider_knob_notched_press": {
+   "frame": {
+    "x": 228,
+    "y": 49,
+    "w": 14,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 14,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 14,
+    "h": 14
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "slider_track_gold": {
+   "frame": {
+    "x": 0,
+    "y": 78,
+    "w": 32,
+    "h": 6
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 6
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 6
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   }
  },
  "meta": {
-  "app": "tools/art/gemini_pack.py",
+  "app": "art-fidelity",
   "image": "chrome_still.png",
   "format": "RGBA8888",
   "size": {
-   "w": 259,
-   "h": 146
+   "w": 256,
+   "h": 84
   },
   "scale": "1",
   "atlas": "chrome_still",
-  "note": "Thick riveted frames, notched slider knobs, footer rivets, gold flourishes",
-  "palette": "TapKeep C tokens (ui-cohesion.md)"
+  "note": "Dense gold flourishes + riveted chrome + notched knobs (true frame sizes)"
  }
 }
