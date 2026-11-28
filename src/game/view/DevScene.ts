@@ -72,8 +72,8 @@ export class DevScene extends Phaser.Scene {
       this.render()
     })
     if (!session.devOpen) {
-      // Top-right, clear of wood footer / Next Wave / dice flourishes / Back labels.
-      const button = new PixButton(this, 602, 4, 32, 14, 'Dev')
+      // Top row, left of in-run pause (600,3,18) — clear of footer / Next Wave / Back labels.
+      const button = new PixButton(this, 566, 4, 30, 14, 'Dev')
       this.root.add([button.image, button.label])
       this.ui.add(button.control(() => this.toggle()))
       return
