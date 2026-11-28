@@ -21,7 +21,7 @@ const TABS: Array<{ id: TavernTab | 'gamble' | 'back'; label: string; icon: Icon
   { id: 'back', label: TAVERN_COPY.backToShop, icon: I.back },
 ]
 
-/** Tavern / Bar hub shell (Gemini still 05): Art tavern_interior + NPCs; Gamble → onEnterGamble. */
+/** Tavern hub (still 05): Art `tavern_interior` mid-band; interactive bottom tabs. */
 export function drawTavern(
   ctx: ScreenCtx,
   o: { tab: TavernTab; setTab: (t: TavernTab) => void },
@@ -32,9 +32,7 @@ export function drawTavern(
   const bottom = 330
   const midH = bottom - top
 
-  root.add(scene.add.rectangle(0, top, 640, midH, C.hud, 0.96).setOrigin(0, 0))
   ui.add({ x: 0, y: top, w: 640, h: midH, silent: true })
-
   drawInterior(ctx, top, midH)
   if (o.tab === 'borrow') drawBorrowPanel(ctx)
   if (o.tab === 'spy') drawSpyPanel(ctx)
@@ -60,38 +58,24 @@ export function drawTavern(
 function drawInterior(ctx: ScreenCtx, top: number, midH: number): void {
   const { scene, root, sim } = ctx
   if (!sim) return
-  const hasInterior = scene.textures.exists('tavern_interior')
-  const hasNpcs = scene.textures.exists('tavern_npcs')
-
-  if (hasInterior) {
-    // Art: 640×306 mid band (y=24..330) — see art_code_wiring.json
+  // Prefer full hub plate (640×360, HUD punched); else mid-band interior; else placeholder.
+  if (scene.textures.exists('tavern_hub')) {
+    root.add(scene.add.image(0, 0, 'tavern_hub').setOrigin(0, 0))
+  } else if (scene.textures.exists('tavern_interior')) {
+    root.add(scene.add.rectangle(0, top, 640, midH, C.hud, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, top, 'tavern_interior').setOrigin(0, 0))
   } else {
+    root.add(scene.add.rectangle(0, top, 640, midH, C.hud, 0.96).setOrigin(0, 0))
     root.add(scene.add.rectangle(24, top + 12, 592, midH - 48, C.woodDark).setOrigin(0, 0))
     root.add(scene.add.image(24, top + 12, nine(scene, 'wood_frame', 592, midH - 48)).setOrigin(0, 0))
+    if (scene.textures.exists('tavern_npcs')) {
+      root.add(scene.add.image(88, top + midH - 52, 'tavern_npcs', 'tavern_patron_rich').setOrigin(0.5, 1))
+      root.add(scene.add.image(552, top + midH - 52, 'tavern_npcs', 'tavern_spy').setOrigin(0.5, 1))
+      root.add(scene.add.image(320, top + midH - 56, 'tavern_npcs', 'tavern_bartender').setOrigin(0.5, 1))
+    }
   }
 
   const spy = sim.tavernSpyState
-  const grim = Boolean(sim.tavernLoanDefaulted || (spy && !spy.succeeded))
-
-  if (hasNpcs) {
-    root.add(scene.add.image(88, top + midH - 52, 'tavern_npcs', 'tavern_patron_rich').setOrigin(0.5, 1))
-    root.add(scene.add.image(552, top + midH - 52, 'tavern_npcs', 'tavern_spy').setOrigin(0.5, 1))
-    if (grim && scene.textures.exists('tavern_barkeep')) {
-      ensureBarkeepAnim(scene)
-      const keep = scene.add.sprite(320, top + midH - 56, 'tavern_barkeep', 'tavern_barkeep_idle_0').setOrigin(0.5, 1).setScale(2)
-      keep.play('tavern_barkeep:shrug')
-      root.add(keep)
-    } else {
-      root.add(scene.add.image(320, top + midH - 56, 'tavern_npcs', 'tavern_bartender').setOrigin(0.5, 1))
-    }
-  } else {
-    ensureBarkeepAnim(scene)
-    const keep = scene.add.sprite(320, top + midH - 78, 'tavern_barkeep', 'tavern_barkeep_idle_0').setOrigin(0.5, 1).setScale(3)
-    if (grim) keep.play('tavern_barkeep:shrug')
-    root.add(keep)
-  }
-
   const quip = sim.tavernLoanDefaulted
     ? QUIPS.defaulted
     : spy
@@ -101,7 +85,9 @@ function drawInterior(ctx: ScreenCtx, top: number, midH: number): void {
       : sim.tavernDebt.gt(0)
         ? QUIPS.debt
         : QUIPS.idle
-  root.add(txt(scene, 320, top + 28, `"${quip}"`, 'bold', C.cream).setOrigin(0.5, 0).setMaxWidth(400))
+  // Soft plaque so copy stays readable over painted art
+  root.add(scene.add.rectangle(120, top + 22, 400, 18, C.outline, 0.45).setOrigin(0, 0))
+  root.add(txt(scene, 320, top + 26, `"${quip}"`, 'bold', C.cream).setOrigin(0.5, 0).setMaxWidth(380))
 }
 
 function drawBorrowPanel(ctx: ScreenCtx): void {
@@ -181,18 +167,5 @@ function drawSpyPanel(ctx: ScreenCtx): void {
         ctx.redraw()
       }
     },
-  })
-}
-
-function ensureBarkeepAnim(scene: Phaser.Scene): void {
-  if (scene.anims.exists('tavern_barkeep:shrug')) return
-  scene.anims.create({
-    key: 'tavern_barkeep:shrug',
-    frames: [
-      { key: 'tavern_barkeep', frame: 'tavern_barkeep_shrug_0' },
-      { key: 'tavern_barkeep', frame: 'tavern_barkeep_shrug_1' },
-    ],
-    frameRate: 3,
-    repeat: -1,
   })
 }

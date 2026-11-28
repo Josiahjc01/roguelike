@@ -15,7 +15,10 @@ export type DiceUiResult = {
   house: number[]
 }
 
-/** Dice gamble shell using Art dice_interior / dice_dealer / dice_props (art_code_wiring.json). */
+/**
+ * Dice shell (still 06). Prefer Art `dice_table` plate (scene baked in);
+ * otherwise compose interior + dealer + props. Interactive controls stay Code-owned.
+ */
 export function drawDice(
   ctx: ScreenCtx,
   o: {
@@ -30,59 +33,63 @@ export function drawDice(
   const top = 24
   const bottom = 330
   const midH = bottom - top
+  const hasTable = scene.textures.exists('dice_table')
   const hasInterior = scene.textures.exists('dice_interior')
   const hasDealer = scene.textures.exists('dice_dealer')
   const hasProps = scene.textures.exists('dice_props')
 
-  root.add(scene.add.rectangle(0, top, 640, midH, C.night, 0.88).setOrigin(0, 0))
   ui.add({ x: 0, y: top, w: 640, h: midH, silent: true })
 
-  if (hasInterior) {
+  if (hasTable) {
+    // Full 640×360 plate with HUD punched — don't double-draw NPCs/dice (baked into art).
+    root.add(scene.add.image(0, 0, 'dice_table').setOrigin(0, 0))
+  } else if (hasInterior) {
+    root.add(scene.add.rectangle(0, top, 640, midH, C.night, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, top, 'dice_interior').setOrigin(0, 0))
   } else {
+    root.add(scene.add.rectangle(0, top, 640, midH, C.night, 0.88).setOrigin(0, 0))
     root.add(scene.add.rectangle(48, top + 16, 544, midH - 56, C.woodDark).setOrigin(0, 0))
     root.add(scene.add.image(48, top + 16, nine(scene, 'wood_frame', 544, midH - 56)).setOrigin(0, 0))
   }
 
-  if (hasDealer) {
-    ensureDealerAnim(scene)
-    const dealer = scene.add.sprite(320, top + 118, 'dice_dealer', 'dice_dealer_idle_0').setOrigin(0.5, 1)
-    if (scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
-    root.add(dealer)
-  } else if (scene.textures.exists('tavern_barkeep')) {
-    root.add(scene.add.sprite(320, top + 118, 'tavern_barkeep', 'tavern_barkeep_idle_0').setOrigin(0.5, 1).setScale(2.5))
-  }
-
-  if (hasProps) {
-    root.add(scene.add.image(220, top + 96, 'dice_props', 'prop_candle').setOrigin(0, 0))
-    root.add(scene.add.image(400, top + 96, 'dice_props', 'prop_lantern').setOrigin(0, 0))
-  }
-
+  // Compose live dice only when we are not on a full painted plate (so faces update after rolls).
+  const composeLive = !hasTable
   const feltX = 200
   const feltY = top + 130
-  const feltW = 240
-  const feltH = 100
-  if (hasProps && scene.textures.get('dice_props').has('felt_mat_lg')) {
-    root.add(scene.add.image(feltX, feltY, 'dice_props', 'felt_mat_lg').setOrigin(0, 0))
-  } else {
-    root.add(scene.add.rectangle(feltX, feltY, feltW, feltH, 0x3a6b3a).setOrigin(0, 0))
-    root.add(scene.add.rectangle(feltX + 2, feltY + 2, feltW - 4, feltH - 4, 0x4a8a4a).setOrigin(0, 0))
+  if (composeLive) {
+    if (hasDealer) {
+      ensureDealerAnim(scene)
+      const dealer = scene.add.sprite(320, top + 118, 'dice_dealer', 'dice_dealer_idle_0').setOrigin(0.5, 1)
+      if (scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
+      root.add(dealer)
+    }
+    if (hasProps && scene.textures.get('dice_props').has('felt_mat_lg')) {
+      root.add(scene.add.image(feltX, feltY, 'dice_props', 'felt_mat_lg').setOrigin(0, 0))
+    } else if (composeLive) {
+      root.add(scene.add.rectangle(feltX, feltY, 240, 100, 0x3a6b3a).setOrigin(0, 0))
+    }
+    const player = o.last?.player ?? [5, 2]
+    const house = o.last?.house ?? [3, 4]
+    placeDie(scene, root, hasProps, feltX + 54, feltY + 28, player[0] ?? 5, 'red')
+    placeDie(scene, root, hasProps, feltX + 100, feltY + 36, player[1] ?? 2, 'cream')
+    placeDie(scene, root, hasProps, feltX + 150, feltY + 28, house[0] ?? 3, 'cream')
+    placeDie(scene, root, hasProps, feltX + 196, feltY + 36, house[1] ?? 4, 'red')
+    if (hasProps) {
+      root.add(scene.add.image(feltX - 40, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
+      root.add(scene.add.image(feltX + 248, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
+    }
+  } else if (o.last && hasProps) {
+    // On painted plate: float result dice above the table so faces match the roll.
+    const player = o.last.player
+    const house = o.last.house
+    placeDie(scene, root, true, 250, top + 150, player[0] ?? 1, 'red')
+    placeDie(scene, root, true, 290, top + 158, player[1] ?? 1, 'cream')
+    placeDie(scene, root, true, 340, top + 150, house[0] ?? 1, 'cream')
+    placeDie(scene, root, true, 380, top + 158, house[1] ?? 1, 'red')
   }
 
-  const player = o.last?.player ?? [5, 2]
-  const house = o.last?.house ?? [3, 4]
-  placeDie(scene, root, hasProps, feltX + 54, feltY + 28, player[0] ?? 5, 'red')
-  placeDie(scene, root, hasProps, feltX + 100, feltY + 36, player[1] ?? 2, 'cream')
-  placeDie(scene, root, hasProps, feltX + 150, feltY + 28, house[0] ?? 3, 'cream')
-  placeDie(scene, root, hasProps, feltX + 196, feltY + 36, house[1] ?? 4, 'red')
-
-  if (hasProps) {
-    root.add(scene.add.image(feltX - 40, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
-    root.add(scene.add.image(feltX + feltW + 8, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
-    root.add(scene.add.image(feltX - 28, feltY + 70, 'dice_props', 'dice_cup').setOrigin(0, 0))
-  }
-
-  const statusY = feltY + feltH + 8
+  const statusY = bottom - 28
+  root.add(scene.add.rectangle(160, statusY - 2, 320, 16, C.outline, 0.5).setOrigin(0, 0))
   if (o.last) {
     const msg =
       o.last.outcome === 'win'
@@ -90,11 +97,11 @@ export function drawDice(
         : o.last.outcome === 'push'
           ? 'Push — stake returned'
           : `Lost ${o.last.bet.format()} ${COPY.gold}`
-    root.add(txt(scene, 320, statusY, msg, 'bold', o.last.outcome === 'lose' ? C.warn : C.gold).setOrigin(0.5, 0))
+    root.add(txt(scene, 320, statusY + 2, msg, 'bold', o.last.outcome === 'lose' ? C.warn : C.gold).setOrigin(0.5, 0))
   } else if (o.deny) {
-    root.add(txt(scene, 320, statusY, denyCopy(o.deny), 'body', C.warn).setOrigin(0.5, 0))
+    root.add(txt(scene, 320, statusY + 2, denyCopy(o.deny), 'body', C.warn).setOrigin(0.5, 0))
   } else {
-    root.add(txt(scene, 320, statusY, 'Pick a bet, then roll.', 'body', C.leather).setOrigin(0.5, 0))
+    root.add(txt(scene, 320, statusY + 2, 'Pick a bet, then roll.', 'body', C.cream).setOrigin(0.5, 0))
   }
 
   root.add(scene.add.image(0, bottom, nine(scene, 'wood_bar', 640, 30)).setOrigin(0, 0))
@@ -140,19 +147,10 @@ function placeDie(
     root.add(scene.add.image(x, y, 'dice_props', frame).setOrigin(0, 0))
     return
   }
-  // Fallback rectangles if Art assets are not loaded yet
   const face = color === 'red' ? C.red : C.cream
   const pip = color === 'red' ? C.cream : C.outline
-  const size = 28
-  root.add(scene.add.rectangle(x + 2, y + 2, size, size, C.outline, 0.45).setOrigin(0, 0))
-  root.add(scene.add.rectangle(x, y, size, size, face).setOrigin(0, 0))
-  for (const [px, py] of [
-    [12, 12],
-    [6, 6],
-    [18, 18],
-  ].slice(0, n > 3 ? 3 : n)) {
-    root.add(scene.add.rectangle(x + px, y + py, 3, 3, pip).setOrigin(0, 0))
-  }
+  root.add(scene.add.rectangle(x, y, 28, 28, face).setOrigin(0, 0))
+  root.add(scene.add.rectangle(x + 12, y + 12, 3, 3, pip).setOrigin(0, 0))
 }
 
 function denyCopy(reason: DiceDenyReason): string {
