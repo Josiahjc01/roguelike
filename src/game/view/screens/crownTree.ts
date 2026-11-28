@@ -132,7 +132,7 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   root.add(txt(scene, f.left + 32 + pw, dy + 21, `${status.rank}/${status.maxRank}`, 'body', C.woodMid))
   root.add(txt(scene, f.left + 200, dy + 7, node.blurb, 'body').setMaxWidth(f.w - 24 - 200 - 110))
   if (status.requirementLine) {
-    root.add(txt(scene, f.left + 200, dy + 33, status.requirementLine, 'body', C.rust).setMaxWidth(f.w - 24 - 200 - 110))
+    root.add(txt(scene, f.left + 200, dy + 33, status.requirementLine, 'body', C.warn).setMaxWidth(f.w - 24 - 200 - 110))
   }
   const variant = status.maxed ? 'gold' : status.locked ? 'grey' : status.affordable ? 'gold' : 'grey'
   new Btn(scene, root, ui, f.right - 100, dy + 10, 100, 22, {
@@ -141,5 +141,5 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     variant,
     onPress: () => buy(node),
   })
-  root.add(txt(scene, f.right - 50, dy + 37, status.hint, 'body', status.locked ? C.rust : C.woodMid).setOrigin(0.5, 0))
+  root.add(txt(scene, f.right - 50, dy + 37, status.hint, 'body', status.locked ? C.warn : C.woodMid).setOrigin(0.5, 0))
 }

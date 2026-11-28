@@ -219,16 +219,15 @@ export class MetaScene extends Phaser.Scene {
         },
       })
     }
-    // Crowns + best wave plaque (bottom-left) and relic count
-    const px = 8
+    // Full-width footer HUD (Gemini still 01): crowns, best wave, relic count. Dev sits in DevScene.
     const py = 330
-    root.add(this.add.image(px, py, nine(this, 'wood_bar', 300, 24)).setOrigin(0, 0))
-    root.add(this.add.image(px + 8, py + 4, 'icons', 'icon_crown').setOrigin(0, 0))
-    root.add(txt(this, px + 27, py + 7, save.data.crowns.format(), 'light'))
-    root.add(this.add.image(px + 92, py + 4, 'icons', 'icon_wave_flag').setOrigin(0, 0))
-    root.add(txt(this, px + 111, py + 7, `Best ${save.data.bestWave}`, 'light'))
-    root.add(this.add.image(px + 196, py + 4, 'ui_kit3', 'icon_chest').setOrigin(0, 0))
-    root.add(txt(this, px + 215, py + 7, `${save.data.discoveredRelics.length}/${RELICS.length}`, 'light'))
+    root.add(this.add.image(0, py, nine(this, 'wood_bar', 640, 30)).setOrigin(0, 0))
+    root.add(this.add.image(10, py + 7, 'icons', 'icon_crown').setOrigin(0, 0))
+    root.add(txt(this, 29, py + 10, save.data.crowns.format(), 'light'))
+    root.add(this.add.image(110, py + 7, 'icons', 'icon_wave_flag').setOrigin(0, 0))
+    root.add(txt(this, 129, py + 10, `Best ${save.data.bestWave}`, 'light'))
+    root.add(this.add.image(230, py + 7, 'ui_kit3', 'icon_chest').setOrigin(0, 0))
+    root.add(txt(this, 249, py + 10, `${save.data.discoveredRelics.length}/${RELICS.length}`, 'light'))
     if (this.confirm === 'newRun') {
       drawConfirm(this.ctx(), {
         title: 'New run?',

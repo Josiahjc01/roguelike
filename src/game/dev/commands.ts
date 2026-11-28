@@ -418,6 +418,7 @@ export function registerBuiltInCommands(): void {
     ['splash', 'Relic splash'],
     ['chamber', 'Relic Chamber'],
     ['tavern', 'Tavern'],
+    ['dice', 'Dice gamble'],
     ['lab', 'Research Lab'],
     ['pause', 'Pause menu'],
     ['settings', 'Settings (run)'],

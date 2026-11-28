@@ -3,7 +3,6 @@ import juice from '../data/juice.json'
 import { enemyById } from '../data/enemies'
 import { CASTLE_X, CONTACT_X, GROUND_Y } from '../data/layout'
 import { RELICS, relicById } from '../data/relics'
-import { upgradeById, upgradeRequirementsMet } from '../data/upgrades'
 import type { RunEndPayload } from '../events/types'
 import { session } from '../session'
 import type { EnemyInst, RunSim } from '../sim/sim'
@@ -12,7 +11,6 @@ import { desktopShell } from '../../modules/settings'
 import { atlases, type AtlasDef } from './assets'
 import { attachJuice, type Juice } from './juice'
 import { C, I, nine, resetScroll, sqButton, txt } from './kit3'
-import { iconForEffects } from './labels'
 import { drawRelicChamber, drawRelicSplash } from './relicChamber'
 import { startNewRun } from './runLauncher'
 import type { ScreenCtx } from './screens/common'
@@ -21,10 +19,15 @@ import { drawLab } from './screens/lab'
 import { drawPause } from './screens/pause'
 import { drawRecap } from './screens/recap'
 import { drawConfirm, drawSettings } from './screens/settings'
+import { drawDice, type DiceUiResult } from './screens/dice'
 import { drawShop, type ShopTab } from './screens/shop'
 import { drawStats } from './screens/stats'
-import { drawTavern } from './screens/tavern'
+import { drawTavern, type TavernTab } from './screens/tavern'
 import { PointerUi } from './ui'
+import { ACHIEVEMENTS } from '../../modules/achievements'
+import { COPY } from '../../modules/copy'
+import { DICE_BET_OPTIONS, type DiceDenyReason } from '../../modules/dice'
+import { requestLeaveGamble } from '../../modules/tavern'
 
 type Actor = {
   sprite: Phaser.GameObjects.Sprite
@@ -34,17 +37,15 @@ type Actor = {
   dying: boolean
 }
 
-type Overlay = 'none' | 'pause' | 'settings' | 'stats' | 'retreat' | 'tavern' | 'lab' | 'chamber' | 'quit'
+type Overlay = 'none' | 'pause' | 'settings' | 'stats' | 'retreat' | 'tavern' | 'dice' | 'lab' | 'chamber' | 'quit'
 
-/** Held-relic strip in the bottom wood bar. */
-const RELIC_BAR_X = 398
+/** Held-relic strip in the bottom wood bar (Gemini still 03: five visible slots). */
+const RELIC_BAR_X = 486
 const RELIC_BAR_Y = 333
-const RELIC_STEP = 26
-const RELIC_SLOTS = 7
+const RELIC_STEP = 24
+const RELIC_SLOTS = 5
 const TOP_H = 24
 const BOTTOM_Y = 330
-/** Quick-buy slots in the bottom bar (usable between waves; the sim refuses mid-wave buys). */
-const QUICK_BUY = ['tap_pointy_finger', 'tap_lucky_clover', 'cas_stone_walls', 'cas_archer_tower']
 const CASTLE_TIERS = [
   'tier_01_palisade',
   'tier_02_stone_base',
@@ -59,8 +60,6 @@ const CASTLE_TIERS = [
 ]
 const HP_X = 236
 const HP_W = 168
-
-type Slot = { id: string; bg: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image; cost: Phaser.GameObjects.BitmapText; coin: Phaser.GameObjects.Image; state: string; down: boolean }
 
 export class GameScene extends Phaser.Scene {
   private world!: Phaser.GameObjects.Container
@@ -84,7 +83,6 @@ export class GameScene extends Phaser.Scene {
   private gemIcon!: Phaser.GameObjects.Image
   private hintText!: Phaser.GameObjects.BitmapText
   private qaText!: Phaser.GameObjects.BitmapText
-  private slots: Slot[] = []
   private shown = ''
   private overlay: Overlay = 'none'
   private resetConfirm = false
@@ -94,12 +92,19 @@ export class GameScene extends Phaser.Scene {
   private juiceRig: Juice | null = null
   private relicBar!: Phaser.GameObjects.Container
   private shopTab: ShopTab = 'tap'
+  private tavernTab: TavernTab = 'bar'
+  private diceBet = DICE_BET_OPTIONS[0] ?? 10
+  private lastDice: DiceUiResult | null = null
+  private diceDeny: DiceDenyReason | null = null
   private splashQueue: string[] = []
   private redrawTick = 0
   private bestAtStart = 0
   private pendingScreen: string | null = null
   /** Finishers for relics mid-flight to the bar (so a wave end collects them synchronously). */
   private worldRelicsInFlight: Array<() => void> = []
+  private featLabel!: Phaser.GameObjects.BitmapText
+  private combatStatTexts: Phaser.GameObjects.BitmapText[] = []
+  private slotRoot!: Phaser.GameObjects.Container
 
   constructor() {
     super('game')
@@ -110,12 +115,15 @@ export class GameScene extends Phaser.Scene {
     this.overlay = 'none'
     this.shown = ''
     this.splashQueue = []
-    this.slots = []
     this.actors = new Map()
     this.worldRelics = []
     this.worldRelicsInFlight = []
     this.hpFillW = -1
     this.resetConfirm = false
+    this.tavernTab = 'bar'
+    this.diceBet = DICE_BET_OPTIONS[0] ?? 10
+    this.lastDice = null
+    this.diceDeny = null
   }
 
   create(): void {
@@ -177,6 +185,31 @@ export class GameScene extends Phaser.Scene {
       session.bus.on('onRunEnd', (event) => {
         session.save?.commitRun(event)
       }),
+      session.bus.on('onEnterGamble', () => {
+        this.lastDice = null
+        this.diceDeny = null
+        this.setOverlay('dice')
+      }),
+      session.bus.on('onLeaveGamble', () => {
+        this.tavernTab = 'bar'
+        this.setOverlay('tavern')
+      }),
+      session.bus.on('onDiceResult', (event) => {
+        this.lastDice = {
+          bet: event.bet,
+          outcome: event.outcome,
+          payout: event.payout,
+          net: event.net,
+          player: event.player,
+          house: event.house,
+        }
+        this.diceDeny = null
+        this.redrawTick += 1
+      }),
+      session.bus.on('onDiceDenied', (event) => {
+        this.diceDeny = event.reason
+        this.redrawTick += 1
+      }),
     )
     const onKey = (event: KeyboardEvent) => {
       if (session.devOpen) return
@@ -187,6 +220,7 @@ export class GameScene extends Phaser.Scene {
         event.preventDefault()
         if (sim.phase === 'ended') return
         if (this.overlay === 'none') this.setOverlay('pause')
+        else if (this.overlay === 'dice') requestLeaveGamble()
         else if (this.overlay === 'settings' || this.overlay === 'stats' || this.overlay === 'retreat' || this.overlay === 'quit')
           this.setOverlay(sim.phase === 'combat' ? 'pause' : 'none')
         else this.setOverlay('none')
@@ -232,8 +266,8 @@ export class GameScene extends Phaser.Scene {
     this.syncActors(delta)
     this.syncCastle(delta)
     if (!sim.paused) this.driftClouds(delta)
-    const money = sim.phase === 'intermission' ? `${sim.gold.toJSON()}:${sim.gems}:${sim.tavernDebt.toJSON()}:${session.save?.data.crowns.toJSON()}` : ''
-    const signature = `${sim.phase}:${this.overlay}:${this.resetConfirm}:${this.shopTab}:${this.splashQueue.length}:${sim.wave}:${this.redrawTick}:${money}`
+    const money = sim.phase === 'intermission' ? `${sim.gold.toJSON()}:${sim.gems}:${sim.tavernDebt.toJSON()}:${session.save?.data.crowns.toJSON()}:${sim.tavernGamblesThisVisit}` : ''
+    const signature = `${sim.phase}:${this.overlay}:${this.resetConfirm}:${this.shopTab}:${this.tavernTab}:${this.diceBet}:${this.lastDice?.outcome ?? ''}:${this.diceDeny ?? ''}:${this.splashQueue.length}:${sim.wave}:${this.redrawTick}:${money}`
     if (signature !== this.shown) {
       this.shown = signature
       this.layout(sim)
@@ -268,47 +302,40 @@ export class GameScene extends Phaser.Scene {
     this.hintText = txt(this, 320, 40, '', 'light').setOrigin(0.5, 0)
     this.qaText = txt(this, 12, 312, '', 'light', C.gold)
     h.add([this.hintText, this.qaText])
-    // Quick-buy slots
-    QUICK_BUY.forEach((id, i) => {
-      const x = 8 + i * 92
-      const y = BOTTOM_Y + 3
-      const def = upgradeById(id)
-      const bg = this.add.image(x, y, nine(this, 'slot_normal', 88, 24)).setOrigin(0, 0)
-      const ic = iconForEffects(def.effects)
-      const iconImg = this.add.image(x + 5, y + 4, ic.key, ic.frame).setOrigin(0, 0)
-      const coin = this.add.image(x + 25, y + 4, 'icons', 'icon_gold').setOrigin(0, 0).setScale(0.75)
-      const cost = txt(this, x + 39, y + 6, '', 'light')
-      h.add([bg, iconImg, coin, cost])
-      this.slots.push({ id, bg, icon: iconImg, cost, coin, state: '', down: false })
-    })
-    h.add(this.add.image(RELIC_BAR_X - 6, BOTTOM_Y + 6, 'ui_kit3', 'icon_chest').setOrigin(1, 0).setAlpha(0.9))
+    // Bottom strip (Gemini still 03): combat readout + FEAT chip + relic slots.
+    this.slotRoot = this.add.container(0, 0)
+    h.add(this.slotRoot)
+    const by = BOTTOM_Y + 6
+    const combat: Array<{ icon: typeof I.sword; x: number }> = [
+      { icon: I.sword, x: 8 },
+      { icon: I.crit, x: 70 },
+      { icon: I.heart, x: 132 },
+    ]
+    this.combatStatTexts = []
+    for (const row of combat) {
+      this.slotRoot.add(this.add.image(row.x, by, row.icon.key, row.icon.frame).setOrigin(0, 0))
+      const label = txt(this, row.x + 20, by + 3, '0', 'light')
+      this.slotRoot.add(label)
+      this.combatStatTexts.push(label)
+    }
+    this.slotRoot.add(this.add.image(196, BOTTOM_Y + 3, nine(this, 'slot_normal', 170, 24)).setOrigin(0, 0))
+    this.slotRoot.add(this.add.image(202, by, 'icons', 'icon_crown').setOrigin(0, 0))
+    this.featLabel = txt(this, 222, by + 3, COPY.featToast('—'), 'light')
+    this.slotRoot.add(this.featLabel)
   }
 
-  /** HUD controls (pause + quick-buy) go first so modals stack above them. */
+  /** HUD controls (pause + relic strip) go first so modals stack above them. */
   private addHudControls(sim: RunSim): void {
     if (sim.phase === 'ended') return
     const pause = this.add.container(0, 0)
     this.shopRoot.add(pause)
     sqButton(this, pause, this.ui, 600, 3, 18, I.pause, () => this.setOverlay(this.overlay === 'pause' ? 'none' : 'pause'))
-    this.slots.forEach((slot, i) => {
-      const x = 8 + i * 92
-      this.ui.add({
-        x,
-        y: BOTTOM_Y + 3,
-        w: 88,
-        h: 24,
-        onPress: () => this.quickBuy(slot),
-        setDown: (d) => {
-          slot.down = d
-          slot.state = ''
-        },
-      })
-    })
+    if (this.overlay === 'tavern' || this.overlay === 'dice') return
     // Relic strip opens the chamber between waves.
     this.ui.add({
-      x: RELIC_BAR_X - 24,
+      x: RELIC_BAR_X - 8,
       y: BOTTOM_Y + 3,
-      w: 24 + RELIC_SLOTS * RELIC_STEP,
+      w: 8 + RELIC_SLOTS * RELIC_STEP,
       h: 24,
       onPress: () => {
         if (sim.phase === 'intermission' && this.overlay === 'none') this.setOverlay('chamber')
@@ -316,24 +343,6 @@ export class GameScene extends Phaser.Scene {
     })
   }
 
-  private quickBuy(slot: Slot): void {
-    const sim = session.sim
-    if (!sim) return
-    const x = 8 + this.slots.indexOf(slot) * 92 + 44
-    if (sim.phase !== 'intermission') {
-      session.bus.emit('onPurchaseDenied', { id: slot.id, x, y: BOTTOM_Y })
-      this.flashHint('Spend gold between waves')
-      return
-    }
-    if (sim.buy(slot.id, x, BOTTOM_Y)) this.redrawTick += 1
-  }
-
-  private hintTimer: Phaser.Time.TimerEvent | null = null
-  private flashHint(text: string): void {
-    this.hintOverride = text
-    this.hintTimer?.remove()
-    this.hintTimer = this.time.delayedCall(1400, () => (this.hintOverride = ''))
-  }
   private hintOverride = ''
 
   private refreshHud(sim: RunSim): void {
@@ -361,25 +370,17 @@ export class GameScene extends Phaser.Scene {
     if (sim.godMode) notes.push('QA god')
     this.qaText.setText(notes.join('  '))
     this.briar.setVisible(sim.stats.zoneSlow > 0 || (session.save?.rank('longGrass') ?? 0) > 0)
-    const open = sim.phase === 'intermission'
-    for (const slot of this.slots) {
-      const def = upgradeById(slot.id)
-      const level = sim.level(slot.id)
-      const cost = sim.cost(slot.id)
-      const maxed = level >= def.maxLevel || !cost
-      const locked = !upgradeRequirementsMet(def, Object.fromEntries(def.prereqs.map((r) => [r.id, sim.level(r.id)])))
-      const can = open && !maxed && !locked && Boolean(cost && sim.gold.gte(cost))
-      const label = maxed ? 'MAX' : cost!.format()
-      const state = `${slot.down}:${can}:${open}:${label}`
-      if (state === slot.state) continue
-      slot.state = state
-      slot.bg.setTexture(nine(this, slot.down ? 'slot_press' : can ? 'slot_ready' : 'slot_normal', 88, 24))
-      slot.cost.setText(label).setTint(can ? C.gold : 0xffffff)
-      const a = open ? (can || maxed ? 1 : 0.7) : 0.55
-      slot.icon.setAlpha(a)
-      slot.coin.setAlpha(a).setVisible(!maxed)
-      slot.cost.setAlpha(a)
+    if (this.combatStatTexts.length >= 3) {
+      this.combatStatTexts[0].setText(sim.stats.tapDamage.format())
+      this.combatStatTexts[1].setText(`${Math.round(sim.stats.critChance * 100)}`)
+      this.combatStatTexts[2].setText(sim.stats.maxHp.format())
     }
+    if (this.featLabel) {
+      const owned = session.save?.data.achievements ?? []
+      const last = [...ACHIEVEMENTS].reverse().find((f) => owned.includes(f.id))
+      this.featLabel.setText(COPY.featToast(last?.name ?? '—'))
+    }
+    if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
   }
 
   private refreshRelicBar(): void {
@@ -451,7 +452,7 @@ export class GameScene extends Phaser.Scene {
     this.refreshRelicBar()
     if (sim.phase === 'ended') this.overlay = 'none'
     // Mid-wave only the pause family of overlays applies.
-    if (sim.phase !== 'intermission' && (this.overlay === 'tavern' || this.overlay === 'lab' || this.overlay === 'chamber')) this.overlay = 'none'
+    if (sim.phase !== 'intermission' && (this.overlay === 'tavern' || this.overlay === 'dice' || this.overlay === 'lab' || this.overlay === 'chamber')) this.overlay = 'none'
     sim.paused = sim.phase === 'combat' && this.overlay !== 'none'
     // With no overlay the HUD (pause, quick-buy, relic strip) stays live above the shop/recap modal.
     const hudOnTop = this.overlay === 'none'
@@ -498,7 +499,27 @@ export class GameScene extends Phaser.Scene {
         })
         return
       }
-      if (this.overlay === 'tavern') return drawTavern(ctx)
+      if (this.overlay === 'tavern') {
+        return drawTavern(ctx, {
+          tab: this.tavernTab,
+          setTab: (t) => {
+            this.tavernTab = t
+            this.shown = ''
+          },
+        })
+      }
+      if (this.overlay === 'dice') {
+        return drawDice(ctx, {
+          bet: this.diceBet,
+          setBet: (n) => {
+            this.diceBet = n
+            this.diceDeny = null
+            this.shown = ''
+          },
+          last: this.lastDice,
+          deny: this.diceDeny,
+        })
+      }
       if (this.overlay === 'lab') return drawLab(ctx)
       if (this.overlay === 'none' || this.overlay === 'pause' || this.overlay === 'settings' || this.overlay === 'stats' || this.overlay === 'retreat' || this.overlay === 'quit') {
         drawShop(ctx, {
@@ -508,7 +529,10 @@ export class GameScene extends Phaser.Scene {
             resetScroll()
             this.shown = ''
           },
-          openTavern: () => this.setOverlay('tavern'),
+          openTavern: () => {
+            this.tavernTab = 'bar'
+            this.setOverlay('tavern')
+          },
           openLab: () => this.setOverlay('lab'),
           openRelics: () => this.setOverlay('chamber'),
         })
@@ -667,7 +691,14 @@ export class GameScene extends Phaser.Scene {
       case 'tavern':
       case 'lab':
         toIntermission()
+        if (id === 'tavern') this.tavernTab = 'bar'
         this.setOverlay(id)
+        break
+      case 'dice':
+        toIntermission()
+        this.tavernTab = 'bar'
+        this.setOverlay('tavern')
+        session.bus.emit('onRequestEnterGamble', {})
         break
       case 'pause':
       case 'settings':
