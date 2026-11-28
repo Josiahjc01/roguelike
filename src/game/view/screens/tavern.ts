@@ -58,12 +58,14 @@ export function drawTavern(
 function drawInterior(ctx: ScreenCtx, top: number, midH: number): void {
   const { scene, root, sim } = ctx
   if (!sim) return
-  // Prefer full hub plate (640×360, HUD punched); else mid-band interior; else placeholder.
-  if (scene.textures.exists('tavern_hub')) {
-    root.add(scene.add.image(0, 0, 'tavern_hub').setOrigin(0, 0))
-  } else if (scene.textures.exists('tavern_interior')) {
+  // Prefer opaque mid-band (640×306 at y=24) so top/bottom HUDs stay Code-owned.
+  // Hub plate is HUD-punched and lets the meadow bleed through between bars.
+  if (scene.textures.exists('tavern_interior')) {
     root.add(scene.add.rectangle(0, top, 640, midH, C.hud, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, top, 'tavern_interior').setOrigin(0, 0))
+  } else if (scene.textures.exists('tavern_hub')) {
+    root.add(scene.add.rectangle(0, top, 640, midH, C.hud, 1).setOrigin(0, 0))
+    root.add(scene.add.image(0, 0, 'tavern_hub').setOrigin(0, 0))
   } else {
     root.add(scene.add.rectangle(0, top, 640, midH, C.hud, 0.96).setOrigin(0, 0))
     root.add(scene.add.rectangle(24, top + 12, 592, midH - 48, C.woodDark).setOrigin(0, 0))
