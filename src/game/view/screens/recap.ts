@@ -10,15 +10,16 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
   const { scene, root, ui, sim } = ctx
   if (!sim) return
   const summary = latestWaveClear(sim.waveStats)
-  const f = modal(scene, root, ui, { y: 44, w: 420, h: 272, title: `Wave ${sim.wave} cleared`, dim: 0.3 })
+  const f = modal(scene, root, ui, { y: 44, w: 420, h: 272, title: summary.title || `Wave ${sim.wave} cleared`, dim: 0.3 })
   const best = session.save?.data.bestWave ?? 0
   const isBest = sim.wave > best
+  const L = summary.labels
   const rows: Array<[typeof I.sword, string, number, (n: number) => string]> = [
-    [I.accuracy, 'Tap accuracy', summary.accuracyPct, (n) => `${Math.round(n)}%`],
-    [I.wasted, 'Wasted taps', summary.wastedTaps, (n) => `${Math.round(n)}`],
+    [I.accuracy, L.tapAccuracy, summary.accuracyPct, (n) => `${Math.round(n)}%`],
+    [I.wasted, L.wastedTaps, summary.wastedTaps, (n) => `${Math.round(n)}`],
     [I.time, 'Wave time', summary.durationS, (n) => `${n.toFixed(1)}s`],
-    [I.gold, 'Gold earned', summary.goldEarned.toNumber(), (n) => fmtShort(n)],
-    [I.heart, 'Gate damage', summary.gateDamage.toNumber(), (n) => fmtShort(n)],
+    [I.gold, L.goldEarned, summary.goldEarned.toNumber(), (n) => fmtShort(n)],
+    [I.heart, L.gateDamage, summary.gateDamage.toNumber(), (n) => fmtShort(n)],
     [I.trophy, isBest ? 'New best wave' : 'Best wave', Math.max(best, sim.wave), (n) => `${Math.round(n)}`],
   ]
   rows.forEach(([icon, label, value, fmt], i) => {
@@ -42,7 +43,7 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
   })
   const ey = f.top + 3 * 32 + 4
   card(scene, root, f.left, ey, f.w - 24, 62)
-  root.add(txt(scene, f.left + 6, ey + 4, 'DEFEATED', 'body', C.woodMid))
+  root.add(txt(scene, f.left + 6, ey + 4, L.defeated, 'body', C.woodMid))
   const defeated = summary.defeated
     .map((row) => ({ enemy: ENEMIES.find((e) => e.id === row.id), count: row.count }))
     .filter((row): row is { enemy: (typeof ENEMIES)[number]; count: number } => Boolean(row.enemy))
@@ -57,7 +58,7 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
   })
   if (defeated.length === 0) root.add(txt(scene, f.left + 6, ey + 26, 'Nothing defeated.', 'body'))
   if (sim.gems > 0 || sim.wave % 5 === 0) root.add(txt(scene, f.left, f.y + f.h - 26, `Gems ${sim.gems}`, 'bold', C.skyDeep))
-  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 30, 180, 22, { label: 'To the shop', icon: I.gold, variant: 'gold', onPress: onContinue })
+  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 30, 180, 22, { label: L.toTheShop, icon: I.gold, variant: 'gold', onPress: onContinue })
 }
 
 function fmtShort(n: number): string {

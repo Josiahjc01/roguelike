@@ -1,6 +1,7 @@
 import { nine } from './kit3'
 import Phaser from 'phaser'
 import { ACHIEVEMENTS } from '../../modules/achievements'
+import { COPY } from '../../modules/copy'
 import { screenshakeIntensity, readSettings } from '../../modules/settings'
 import juice from '../data/juice.json'
 import { session } from '../session'
@@ -266,7 +267,7 @@ export function attachJuice(
   off.push(
     session.bus.on('onAchievement', (event) => {
       const def = ACHIEVEMENTS.find((a) => a.id === event.id)
-      toast(`FEAT: ${def?.name ?? event.id}`)
+      toast(COPY.featToast(def?.name ?? event.id))
     }),
   )
   off.push(

@@ -1,4 +1,6 @@
 import type Phaser from 'phaser'
+import { COPY } from '../../../modules/copy'
+import { CROWN_BRANCH_LABEL, inspectCrownNode } from '../../../modules/crownTree'
 import { META_NODES, metaRequirementsMet, type MetaNode } from '../../data/meta'
 import { Big } from '../../num/Big'
 import { session } from '../../session'
@@ -49,7 +51,7 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   if (!save) return
   const ranks = save.data.ranks
   const crowns = save.data.crowns
-  const f = modal(scene, root, ui, { y: 18, w: 600, h: 330, title: 'Crown Tree', onClose: ctx.close })
+  const f = modal(scene, root, ui, { y: 18, w: 600, h: 330, title: COPY.crownTree, onClose: ctx.close })
   root.add(scene.add.image(f.right - 96, f.y + 10, 'icons', 'icon_crown').setOrigin(0, 0))
   root.add(txt(scene, f.right - 76, f.y + 13, crowns.format(), 'bold'))
   const pos = layout(f)
@@ -65,13 +67,13 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     }
   }
   root.add(g)
-  for (const [label, branch] of [['Scepter', 'scepter'], ['Treasury', 'treasury']] as const) {
+  for (const [branch, xFrac] of [['scepter', 0.18], ['treasury', 0.82]] as const) {
     const first = META_NODES.find((n) => n.branch === branch && n.tier === 1)
     const p = first ? pos.get(first.id) : null
-    if (p) root.add(txt(scene, branch === 'scepter' ? f.x + f.w * 0.18 : f.x + f.w * 0.82, f.top + 8, label, 'bold', C.woodMid).setOrigin(0.5, 0))
+    if (p) root.add(txt(scene, f.x + f.w * xFrac, f.top + 8, CROWN_BRANCH_LABEL[branch], 'bold', C.woodMid).setOrigin(0.5, 0))
   }
   const rootPos = pos.get('cr_royal_seal')
-  if (rootPos) root.add(txt(scene, rootPos.x + CHIP + 8, rootPos.y + 6, 'Bulwark', 'bold', C.woodMid))
+  if (rootPos) root.add(txt(scene, rootPos.x + CHIP + 8, rootPos.y + 6, CROWN_BRANCH_LABEL.bulwark, 'bold', C.woodMid))
 
   const buy = (node: MetaNode) => {
     const rank = ranks[node.id] ?? 0
@@ -117,37 +119,27 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     })
   }
 
-  // Detail pane for the selected node
+  // Detail pane for the selected node — copy from Logic inspect (ui-cohesion).
   const node = META_NODES.find((n) => n.id === selected) ?? META_NODES[0]
-  const rank = ranks[node.id] ?? 0
-  const maxed = rank >= node.maxRank
-  const open = metaRequirementsMet(node, ranks)
-  const cost = node.costs[rank] ?? 0
+  const status = inspectCrownNode(node.id, ranks, crowns)
   const dy = f.y + f.h - 62
   divider(scene, root, f.left, dy, f.w - 24)
-  iconTile(scene, root, f.left, dy + 8, iconForEffects(node.effects), maxed ? 'gold' : open ? 'norm' : 'lock', 24)
+  iconTile(scene, root, f.left, dy + 8, iconForEffects(node.effects), status.maxed ? 'gold' : status.open ? 'norm' : 'lock', 24)
   const name = txt(scene, f.left + 30, dy + 7, node.name, 'bold')
   root.add(name)
   root.add(scene.add.rectangle(f.left + 30, dy + 19, name.width, 1, C.woodLight).setOrigin(0, 0))
-  const pw = pips(scene, root, f.left + 30, dy + 23, rank, node.maxRank)
-  root.add(txt(scene, f.left + 32 + pw, dy + 21, `${rank}/${node.maxRank}`, 'body', C.woodMid))
+  const pw = pips(scene, root, f.left + 30, dy + 23, status.rank, status.maxRank)
+  root.add(txt(scene, f.left + 32 + pw, dy + 21, `${status.rank}/${status.maxRank}`, 'body', C.woodMid))
   root.add(txt(scene, f.left + 200, dy + 7, node.blurb, 'body').setMaxWidth(f.w - 24 - 200 - 110))
-  const reqText = node.requires.map((r) => `${META_NODES.find((n) => n.id === r.id)?.name ?? r.id} ${r.rank}`).join(', ')
-  if (!open) root.add(txt(scene, f.left + 200, dy + 33, `Needs ${reqText}`, 'body', C.rust).setMaxWidth(f.w - 24 - 200 - 110))
-  const variant = maxed ? 'gold' : !open ? 'grey' : crowns.gte(cost) ? 'gold' : 'grey'
+  if (status.requirementLine) {
+    root.add(txt(scene, f.left + 200, dy + 33, status.requirementLine, 'body', C.rust).setMaxWidth(f.w - 24 - 200 - 110))
+  }
+  const variant = status.maxed ? 'gold' : status.locked ? 'grey' : status.affordable ? 'gold' : 'grey'
   new Btn(scene, root, ui, f.right - 100, dy + 10, 100, 22, {
-    label: maxed ? 'Max' : open ? Big.from(cost).format() : 'Locked',
-    icon: maxed ? null : open ? I.crown : I.lock,
+    label: status.buttonLabel,
+    icon: status.maxed ? null : status.open ? I.crown : I.lock,
     variant,
     onPress: () => buy(node),
   })
-  const short = Big.from(cost).minus(crowns)
-  const hint = maxed
-    ? 'Fully upgraded'
-    : !open
-      ? 'Buy the parent node first'
-      : crowns.gte(cost)
-        ? 'Tap the node again'
-        : `${short.format()} more crowns`
-  root.add(txt(scene, f.right - 50, dy + 37, hint, 'body', !open && !maxed ? C.rust : C.woodMid).setOrigin(0.5, 0))
+  root.add(txt(scene, f.right - 50, dy + 37, status.hint, 'body', status.locked ? C.rust : C.woodMid).setOrigin(0.5, 0))
 }

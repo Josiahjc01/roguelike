@@ -3,6 +3,7 @@ import { Big } from '../game/num/Big'
 import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { session } from '../game/session'
+import { COPY } from './copy'
 import { waveClearBonusGold } from './waveScaling'
 
 export const TAVERN_DATA = tavernJson
@@ -48,6 +49,15 @@ export function applyUnpaidLoanCrownCut(crowns: Big, owed: Big, goldEarnedThisRu
   const ratio = Math.min(0.5, owed.div(denom).toNumber())
   return crowns.times(1 - ratio).floor().max(0)
 }
+
+/** Tavern action labels (Borrow gold / Settle the tab / Send a spy / Gamble). */
+export const TAVERN_COPY = {
+  borrowGold: COPY.tavern.borrowGold,
+  settleTheTab: COPY.tavern.settleTheTab,
+  sendASpy: COPY.tavern.sendASpy,
+  gamble: COPY.tavern.gamble,
+  backToShop: COPY.tavern.backToShop,
+} as const
 
 /** Still 05: open the dice table from the tavern. Code listens for onEnterGamble. */
 export function requestEnterGamble(): void {

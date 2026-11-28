@@ -1,5 +1,5 @@
 import { DICE_BET_OPTIONS } from '../../../modules/dice'
-import { requestEnterGamble, scaledLoanPrincipal, TAVERN_DATA, tavernSpyCostForWave } from '../../../modules/tavern'
+import { requestEnterGamble, scaledLoanPrincipal, TAVERN_COPY, TAVERN_DATA, tavernSpyCostForWave } from '../../../modules/tavern'
 import { session } from '../../session'
 import { Btn, C, I, modal, nine, row, txt } from '../kit3'
 import type { ScreenCtx } from './common'
@@ -51,7 +51,7 @@ export function drawTavern(ctx: ScreenCtx): void {
   const hasDebt = sim.tavernDebt.gt(0)
   row(scene, root, ui, rx, f.top, rw, {
     icon: I.gold,
-    name: 'Borrow gold',
+    name: TAVERN_COPY.borrowGold,
     sub: `${Math.round(tier.interestPerWave * 100)}% a wave, ${tier.graceWaves} waves grace`,
     effect: `+${principal.format()}`,
     price: { text: hasDebt ? 'Owed' : 'Borrow', icon: hasDebt ? I.lock : null, variant: hasDebt ? 'grey' : 'brown' },
@@ -63,7 +63,7 @@ export function drawTavern(ctx: ScreenCtx): void {
   const pay = sim.gold.min(sim.tavernDebt)
   row(scene, root, ui, rx, f.top + 34, rw, {
     icon: I.mug,
-    name: 'Settle the tab',
+    name: TAVERN_COPY.settleTheTab,
     sub: hasDebt ? (sim.tavernLoanDefaulted ? 'Defaulted: 50% of gold garnished' : `Owe ${sim.tavernDebt.format()} gold`) : 'Nothing owed',
     effect: hasDebt ? `-${sim.tavernDebt.format()}` : '',
     price: { text: hasDebt ? pay.format() : 'Paid', icon: hasDebt ? I.gold : null, variant: hasDebt && pay.gt(0) ? 'gold' : 'grey' },
@@ -76,7 +76,7 @@ export function drawTavern(ctx: ScreenCtx): void {
   const spyData = TAVERN_DATA.spy
   row(scene, root, ui, rx, f.top + 68, rw, {
     icon: I.scroll,
-    name: 'Send a spy',
+    name: TAVERN_COPY.sendASpy,
     sub: spy
       ? spy.succeeded
         ? `Next wave: +${Math.round(spy.tapPct * 100)}% tap, +${Math.round(spy.critChance * 100)}% crit`
@@ -91,14 +91,14 @@ export function drawTavern(ctx: ScreenCtx): void {
   })
   row(scene, root, ui, rx, f.top + 102, rw, {
     icon: I.crit,
-    name: 'Gamble',
+    name: TAVERN_COPY.gamble,
     sub: `Dice table. Bets ${DICE_BET_OPTIONS.join(' / ')} gold`,
     effect: '2d6',
-    price: { text: 'Play', icon: null, variant: 'brown' },
+    price: { text: TAVERN_COPY.gamble, icon: null, variant: 'brown' },
     onBuy: () => requestEnterGamble(),
   })
   root.add(
-    txt(scene, rx, f.top + 140, 'Loans repay themselves from wave gold. Unpaid debt at the end of a run trims your crowns.', 'body', C.woodMid).setMaxWidth(rw),
+    txt(scene, rx, f.top + 140, 'Loans repay themselves from wave gold. Unpaid debt at the end of a run trims your Crowns.', 'body', C.woodMid).setMaxWidth(rw),
   )
-  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 30, 180, 22, { label: 'Back to shop', icon: I.back, onPress: ctx.close })
+  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 30, 180, 22, { label: TAVERN_COPY.backToShop, icon: I.back, onPress: ctx.close })
 }

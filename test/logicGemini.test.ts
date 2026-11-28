@@ -9,10 +9,12 @@ import { session } from '../src/game/session'
 import { RunSim } from '../src/game/sim/sim'
 import { mulberry32 } from '../src/game/sim/rng'
 import type { WaveStat } from '../src/game/sim/csv'
-import { inspectCrownNode, crownNodesByBranch, buyCrownNode } from '../src/modules/crownTree'
-import { readCurrencies, canAffordGold, canAffordCrowns } from '../src/modules/currency'
+import { COPY } from '../src/modules/copy'
+import { inspectCrownNode, crownNodesByBranch, buyCrownNode, CROWN_BRANCH_LABEL } from '../src/modules/crownTree'
+import { readCurrencies, canAffordGold, canAffordCrowns, CURRENCY_LABEL } from '../src/modules/currency'
 import {
   DICE_BET_OPTIONS,
+  DICE_COPY,
   canPlaceDiceBet,
   settleDiceBet,
   resolveRoll,
@@ -20,10 +22,17 @@ import {
   maxAllowedBet,
 } from '../src/modules/dice'
 import { resetSave, readSettings, changeSettings } from '../src/modules/settings'
+import { TAVERN_COPY } from '../src/modules/tavern'
 import { summarizeWaveClear, tapAccuracyPct, wastedTaps } from '../src/modules/waveClear'
 
 describe('crown tree (Scepter / Bulwark / Treasury)', () => {
   it('exposes the three playable branches plus root and capstone', () => {
+    expect(CROWN_BRANCH_LABEL.scepter).toBe(COPY.branch.scepter)
+    expect(CROWN_BRANCH_LABEL.bulwark).toBe('Bulwark')
+    expect(CROWN_BRANCH_LABEL.treasury).toBe('Treasury')
+    expect(COPY.crownTree).toBe('Crown Tree')
+    expect(CURRENCY_LABEL.crowns).toBe('Crowns')
+    expect(CURRENCY_LABEL.gold).toBe('Gold')
     expect(crownNodesByBranch('scepter').length).toBeGreaterThan(0)
     expect(crownNodesByBranch('bulwark').length).toBeGreaterThan(0)
     expect(crownNodesByBranch('treasury').length).toBeGreaterThan(0)
@@ -35,8 +44,9 @@ describe('crown tree (Scepter / Bulwark / Treasury)', () => {
     const ranks: Record<string, number> = { cr_royal_seal: 1, cr_kp_stone: 1 }
     const status = inspectCrownNode('cr_kp_old_tower', ranks, Big.from(100))
     expect(status.locked).toBe(true)
-    expect(status.requirementLine).toBe('Needs Veteran Archers 1')
-    expect(status.hint).toBe('Buy the parent node first')
+    expect(status.requirementLine).toBe(COPY.crown.needs('Veteran Archers 1'))
+    expect(status.hint).toBe(COPY.crown.buyParentFirst)
+    expect(status.buttonLabel).toBe(COPY.locked)
     ranks.cr_kp_veterans = 1
     const open = inspectCrownNode('cr_kp_old_tower', ranks, Big.from(100))
     expect(open.open).toBe(true)
@@ -78,11 +88,15 @@ describe('wave-clear stats', () => {
     expect(tapAccuracyPct(8, 6)).toBe(75)
     expect(wastedTaps(8, 6)).toBe(2)
     const summary = summarizeWaveClear(stat)
+    expect(summary.title).toBe('Wave 1 cleared')
     expect(summary.accuracyPct).toBe(75)
     expect(summary.wastedTaps).toBe(2)
     expect(summary.gateDamage.eq(0)).toBe(true)
     expect(summary.goldEarned.eq(12)).toBe(true)
     expect(summary.defeated).toEqual([{ id: 'goblin', count: 6 }])
+    expect(summary.labels.gateDamage).toBe('Gate damage')
+    expect(summary.labels.defeated).toBe('DEFEATED')
+    expect(summary.labels.toTheShop).toBe('To the shop')
   })
 
   it('treats zero taps as perfect accuracy', () => {
@@ -166,6 +180,14 @@ describe('currency', () => {
 describe('dice bets + RNG + payouts', () => {
   it('offers Bet 10 and Bet 50 like the Gemini still', () => {
     expect(DICE_BET_OPTIONS).toEqual([10, 50])
+    expect(DICE_COPY.betLabels()).toEqual(['Bet 10', 'Bet 50'])
+    expect(DICE_COPY.rollDice).toBe('ROLL DICE')
+    expect(DICE_COPY.backToTavern).toBe('Back to Tavern')
+    expect(TAVERN_COPY.borrowGold).toBe('Borrow gold')
+    expect(TAVERN_COPY.sendASpy).toBe('Send a spy')
+    expect(TAVERN_COPY.gamble).toBe('Gamble')
+    expect(COPY.feats).toBe('Feats')
+    expect(COPY.gate).toBe('Gate')
   })
 
   it('caps wager by gold fraction and visit limit', () => {

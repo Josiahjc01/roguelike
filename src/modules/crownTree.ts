@@ -1,16 +1,12 @@
 import { META_NODES, metaById, metaRequirementsMet, type MetaNode } from '../game/data/meta'
 import { Big } from '../game/num/Big'
 import { session } from '../game/session'
+import { COPY, type CopyBranchId } from './copy'
 
-export type CrownBranchId = 'root' | 'scepter' | 'bulwark' | 'treasury' | 'capstone'
+export type CrownBranchId = CopyBranchId
 
-export const CROWN_BRANCH_LABEL: Record<CrownBranchId, string> = {
-  root: 'Royal Seal',
-  scepter: 'Scepter',
-  bulwark: 'Bulwark',
-  treasury: 'Treasury',
-  capstone: 'Crown of Ages',
-}
+/** Canonical branch labels: Scepter / Bulwark / Treasury (ui-cohesion). */
+export const CROWN_BRANCH_LABEL: Record<CrownBranchId, string> = { ...COPY.branch }
 
 export type CrownNodeStatus = {
   node: MetaNode
@@ -20,10 +16,12 @@ export type CrownNodeStatus = {
   open: boolean
   maxed: boolean
   affordable: boolean
-  /** Still footer: "Needs Veteran Archers 1" */
+  /** Footer: "Needs Veteran Archers 1" */
   requirementLine: string | null
-  /** Still footer: "Buy the parent node first" / "Fully upgraded" / crowns shortfall */
+  /** Footer: "Buy the parent node first" / shortfall / maxed */
   hint: string
+  /** Button: Locked / Max / crown cost */
+  buttonLabel: string
   locked: boolean
 }
 
@@ -47,7 +45,7 @@ export function requirementLine(node: MetaNode, ranks: Record<string, number>): 
       const name = META_NODES.find((n) => n.id === req.id)?.name ?? req.id
       return `${name} ${req.rank}`
     })
-  return parts.length ? `Needs ${parts.join(', ')}` : 'Needs parent'
+  return parts.length ? COPY.crown.needs(parts.join(', ')) : COPY.crown.needsParent
 }
 
 export function inspectCrownNode(
@@ -63,10 +61,11 @@ export function inspectCrownNode(
   const cost = maxed ? null : Big.from(costNum)
   const affordable = Boolean(cost && open && crowns.gte(cost))
   const req = requirementLine(node, ranks)
-  let hint = 'Tap the node again'
-  if (maxed) hint = 'Fully upgraded'
-  else if (!open) hint = 'Buy the parent node first'
-  else if (cost && crowns.lt(cost)) hint = `${cost.minus(crowns).format()} more crowns`
+  let hint: string = COPY.crown.tapAgain
+  if (maxed) hint = COPY.crown.fullyUpgraded
+  else if (!open) hint = COPY.crown.buyParentFirst
+  else if (cost && crowns.lt(cost)) hint = COPY.crown.moreCrowns(cost.minus(crowns).format())
+  const buttonLabel: string = maxed ? COPY.max : !open ? COPY.locked : cost ? cost.format() : COPY.locked
   return {
     node,
     rank,
@@ -77,11 +76,12 @@ export function inspectCrownNode(
     affordable,
     requirementLine: req,
     hint,
+    buttonLabel,
     locked: !open && !maxed,
   }
 }
 
-/** Buy one rank with crowns from the meta save. Returns false when locked / broke / maxed. */
+/** Buy one rank with Crowns from the meta save. Returns false when locked / broke / maxed. */
 export function buyCrownNode(id: string): boolean {
   return session.save?.buyMeta(id) ?? false
 }

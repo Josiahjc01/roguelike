@@ -1,11 +1,18 @@
 import { Big } from '../game/num/Big'
 import { session } from '../game/session'
+import { COPY } from './copy'
 
-/** Dual currency snapshot for HUD / screens. Gold is run-only; crowns are meta. */
+/** Dual currency snapshot for HUD / screens. Gold is run-only; Crowns are meta. */
 export type Currencies = {
   gold: Big
   crowns: Big
 }
+
+/** HUD / label words: Gold, Crowns (ui-cohesion). */
+export const CURRENCY_LABEL = {
+  gold: COPY.gold,
+  crowns: COPY.crowns,
+} as const
 
 export function readGold(): Big {
   return session.sim?.gold ?? Big.zero

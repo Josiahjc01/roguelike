@@ -1,6 +1,6 @@
 import { session } from '../game/session'
 
-/** Settings → Reset save. Wipes crowns, crown tree, relics, feats, and stats. */
+/** Settings → Reset save. Wipes Crowns, the Crown Tree, Relics, Feats, and Stats. */
 export async function resetSave(): Promise<void> {
   const save = session.save
   if (!save) return

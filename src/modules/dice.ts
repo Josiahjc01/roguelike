@@ -3,6 +3,7 @@ import { Big } from '../game/num/Big'
 import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { session } from '../game/session'
+import { COPY } from './copy'
 
 const GAMBLE = tavernJson.gamble
 
@@ -10,6 +11,15 @@ const GAMBLE = tavernJson.gamble
 export const DICE_BET_OPTIONS: readonly number[] = Object.freeze(
   (GAMBLE.betOptions ?? [GAMBLE.minWager, 50]).map((n) => Math.max(1, Math.floor(n))),
 )
+
+/** Player-facing dice chrome (ui-cohesion). */
+export const DICE_COPY = {
+  rollDice: COPY.dice.rollDice,
+  backToTavern: COPY.dice.backToTavern,
+  gamble: COPY.tavern.gamble,
+  betLabel: (amount: number) => COPY.dice.bet(amount),
+  betLabels: () => DICE_BET_OPTIONS.map((n) => COPY.dice.bet(n)),
+} as const
 
 export const DICE_WIN_MULTIPLIER = GAMBLE.winMultiplier
 export const DICE_MAX_PER_VISIT = GAMBLE.maxGamblesPerShopVisit
