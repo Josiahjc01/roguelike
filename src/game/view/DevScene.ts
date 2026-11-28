@@ -72,8 +72,8 @@ export class DevScene extends Phaser.Scene {
       this.render()
     })
     if (!session.devOpen) {
-      // Sit above the 30px wood footer so we don't cover tavern/dice right labels.
-      const button = new PixButton(this, 600, 308, 34, 16, 'Dev')
+      // Top-right, clear of wood footer / Next Wave / dice flourishes / Back labels.
+      const button = new PixButton(this, 602, 4, 32, 14, 'Dev')
       this.root.add([button.image, button.label])
       this.ui.add(button.control(() => this.toggle()))
       return
