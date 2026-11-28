@@ -62,28 +62,28 @@ export function enterOverlay(
   })
 }
 
-/** Logo critter life: gentle bob on the TAPKEEP wordmark. */
+/** Logo critter life: gentle bob + occasional peek squash on the TAPKEEP wordmark. */
 export function attachLogoCritter(scene: Phaser.Scene, logo: Phaser.GameObjects.Image): () => void {
   const baseY = logo.y
   if (prefersReducedMotion()) return () => {}
   const bob = scene.tweens.add({
     targets: logo,
-    y: baseY - 2,
-    duration: 1400,
+    y: baseY - 3,
+    duration: 1200,
     ease: 'Sine.easeInOut',
     yoyo: true,
     repeat: -1,
   })
   const peek = scene.time.addEvent({
-    delay: 3200,
+    delay: 2800,
     loop: true,
     callback: () => {
       if (!logo.scene || prefersReducedMotion()) return
       scene.tweens.add({
         targets: logo,
-        scaleX: 1.04,
-        scaleY: 0.96,
-        duration: 90,
+        scaleX: 1.05,
+        scaleY: 0.94,
+        duration: 80,
         yoyo: true,
         ease: 'Quad.easeOut',
       })
@@ -99,15 +99,15 @@ export function attachLogoCritter(scene: Phaser.Scene, logo: Phaser.GameObjects.
   }
 }
 
-/** Subtle cloth wave on a flag icon. */
+/** Subtle cloth wave on a flag icon (menu footer / HUD wave flag). */
 export function attachFlagWave(scene: Phaser.Scene, flag: Phaser.GameObjects.Image): () => void {
   if (prefersReducedMotion()) return () => {}
   const base = flag.angle
   const wave = scene.tweens.add({
     targets: flag,
-    angle: base + 8,
-    scaleX: 0.92,
-    duration: 520,
+    angle: base + 10,
+    scaleX: 0.9,
+    duration: 480,
     ease: 'Sine.easeInOut',
     yoyo: true,
     repeat: -1,
@@ -149,6 +149,69 @@ export function attachFlicker(
   }
 }
 
+/** Dealer lean react on tumble (still 06). Falls back to idle when lean ends. */
+export function playDealerReact(scene: Phaser.Scene, dealer: Phaser.GameObjects.Sprite): void {
+  if (prefersReducedMotion() || !dealer.scene) return
+  ensureDealerKeys(scene)
+  const painted = dealer.alpha < 0.2
+  if (painted) {
+    // Flash lean overlay over Art plate dealer, then fade out.
+    dealer.setAlpha(1)
+    if (scene.anims.exists('dice_dealer:lean')) dealer.play('dice_dealer:lean')
+    scene.tweens.add({
+      targets: dealer,
+      alpha: 0,
+      delay: 420,
+      duration: 220,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        if (dealer.scene && scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
+      },
+    })
+    return
+  }
+  if (scene.anims.exists('dice_dealer:lean')) {
+    dealer.setVisible(true)
+    dealer.play('dice_dealer:lean')
+    dealer.once('animationcomplete', () => {
+      if (!dealer.scene) return
+      if (scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
+    })
+    return
+  }
+  scene.tweens.add({
+    targets: dealer,
+    scaleY: 0.94,
+    y: dealer.y + 2,
+    duration: 120,
+    yoyo: true,
+    ease: 'Quad.easeOut',
+  })
+}
+
+function ensureDealerKeys(scene: Phaser.Scene): void {
+  if (!scene.textures.exists('dice_dealer')) return
+  if (!scene.anims.exists('dice_dealer:idle')) {
+    scene.anims.create({
+      key: 'dice_dealer:idle',
+      frames: [
+        { key: 'dice_dealer', frame: 'dice_dealer_idle_0' },
+        { key: 'dice_dealer', frame: 'dice_dealer_idle_1' },
+      ],
+      frameRate: 3,
+      repeat: -1,
+    })
+  }
+  if (!scene.anims.exists('dice_dealer:lean')) {
+    scene.anims.create({
+      key: 'dice_dealer:lean',
+      frames: [{ key: 'dice_dealer', frame: 'dice_dealer_lean_0' }],
+      frameRate: 1,
+      repeat: 0,
+    })
+  }
+}
+
 export function playNpcIdle(sprite: Phaser.GameObjects.Sprite, artKey: string, startFrame = 0): void {
   const key = `${artKey}:idle`
   if (!sprite.scene?.anims.exists(key)) return
@@ -159,8 +222,8 @@ export function playNpcIdle(sprite: Phaser.GameObjects.Sprite, artKey: string, s
 export type DieTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Container
 
 /**
- * Dice tumble then settle on `faces` (1–6). Reduced motion snaps.
- * Accepts Images or Containers (Code dice shell uses Containers with pip children).
+ * Mid-air tumble → bounce settle matching still 06 energy.
+ * Reduced motion snaps faces. Accepts Art prop Images or pip Containers.
  */
 export function tumbleDice(
   scene: Phaser.Scene,
@@ -173,8 +236,12 @@ export function tumbleDice(
   const finish = () => {
     dice.forEach((die, i) => {
       if (!die.scene) return
+      const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
       die.setAngle(0)
-      die.setScale(1)
+      die.setScale(baseScale)
+      const settleY = (die.getData('settleY') as number | undefined) ?? die.y
+      die.y = settleY
+      syncDieShadow(die, 1)
       const face = settled[i] ?? 1
       die.setData('face', face)
       paintDieFace(die, face)
@@ -185,40 +252,67 @@ export function tumbleDice(
     finish()
     return
   }
-  const tumbleMs = juice.dice?.tumbleMs ?? 420
-  const settleMs = juice.dice?.settleMs ?? 120
-  const staggerMs = juice.dice?.staggerMs ?? 60
+  const tumbleMs = juice.dice?.tumbleMs ?? 520
+  const settleMs = juice.dice?.settleMs ?? 160
+  const staggerMs = juice.dice?.staggerMs ?? 70
+  const liftPx = juice.dice?.liftPx ?? 28
   let pending = dice.length
   dice.forEach((die, i) => {
     const delay = i * staggerMs
-    const baseY = die.y
-    die.setScale(1.1)
+    const settleY = (die.getData('settleY') as number | undefined) ?? die.y
+    const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
+    die.setData('settleY', settleY)
+    // Launch mid-air like still 06 (leading die slightly higher).
+    die.y = settleY - liftPx - (i % 2 === 0 ? 6 : 0)
+    die.setScale(baseScale * 1.08)
+    die.setAngle(-22 + i * 14)
+    syncDieShadow(die, 0.45)
     scene.tweens.add({
       targets: die,
-      angle: 360 * (2 + i) + (settled[i] ?? 1) * 15,
-      y: baseY - 18,
-      duration: tumbleMs,
+      angle: 360 * (2 + (i % 2)) + (settled[i] ?? 1) * 20,
+      y: settleY - liftPx - 8,
+      duration: Math.floor(tumbleMs * 0.55),
       delay,
-      ease: 'Quad.easeOut',
+      ease: 'Sine.easeInOut',
       yoyo: true,
       onUpdate: () => {
         if (!die.scene) return
         paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+        const t = Math.max(0, Math.min(1, (settleY - die.y) / (liftPx + 8)))
+        syncDieShadow(die, 0.35 + t * 0.45)
       },
       onComplete: () => {
         if (!die.scene) return
-        die.y = baseY
+        // Fall + bounce settle onto felt.
         scene.tweens.add({
           targets: die,
-          scaleX: 1,
-          scaleY: 1,
-          angle: 0,
-          duration: settleMs,
-          ease: 'Back.easeOut',
+          y: settleY,
+          scaleX: baseScale * 1.04,
+          scaleY: baseScale * 0.9,
+          angle: 8,
+          duration: Math.floor(tumbleMs * 0.35),
+          ease: 'Quad.easeIn',
+          onUpdate: () => {
+            if (!die.scene) return
+            paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+            syncDieShadow(die, 0.7)
+          },
           onComplete: () => {
-            paintDieFace(die, settled[i] ?? 1)
-            pending -= 1
-            if (pending <= 0) finish()
+            if (!die.scene) return
+            scene.tweens.add({
+              targets: die,
+              scaleX: baseScale,
+              scaleY: baseScale,
+              angle: 0,
+              duration: settleMs,
+              ease: 'Back.easeOut',
+              onComplete: () => {
+                paintDieFace(die, settled[i] ?? 1)
+                syncDieShadow(die, 1)
+                pending -= 1
+                if (pending <= 0) finish()
+              },
+            })
           },
         })
       },
@@ -226,24 +320,47 @@ export function tumbleDice(
   })
 }
 
-/** Update face tint (Image) or rebuild pips (Container from dice shell). */
+function syncDieShadow(die: DieTarget, grounded: number): void {
+  const shadow = die.getData('shadow') as Phaser.GameObjects.Ellipse | undefined
+  if (!shadow || !shadow.scene) return
+  const settleY = (die.getData('settleY') as number | undefined) ?? die.y
+  const lift = Math.max(0, settleY - die.y)
+  shadow.x = die.x
+  shadow.y = settleY + 2
+  shadow.setScale(Math.max(0.55, 1.2 - lift * 0.018), Math.max(0.45, 1 - lift * 0.012))
+  shadow.setAlpha(0.16 + grounded * 0.24)
+}
+
+/** Update Art die frame (Image) or rebuild pips (Container fallback). */
 export function paintDieFace(die: DieTarget, face: number): void {
-  die.setData('face', face)
+  const n = Math.max(1, Math.min(6, Math.round(face)))
+  die.setData('face', n)
   if ('list' in die && Array.isArray((die as Phaser.GameObjects.Container).list)) {
     const c = die as Phaser.GameObjects.Container
+    // Keep shadow/data; rebuild face rects only when using pip containers.
+    const kids = c.list.slice()
+    for (const kid of kids) {
+      if (kid !== c.getData('shadow')) c.remove(kid, true)
+    }
     const faceColor = (c.getData('faceColor') as number) ?? 0xfff6dc
     const pipColor = (c.getData('pipColor') as number) ?? 0x2a1a14
     const size = (c.getData('size') as number) ?? 28
-    c.removeAll(true)
     c.add(c.scene.add.rectangle(2, 2, size, size, 0x2a1a14, 0.45).setOrigin(0, 0))
     c.add(c.scene.add.rectangle(0, 0, size, size, faceColor).setOrigin(0, 0))
-    for (const [px, py] of pipLayout(face, size)) {
+    for (const [px, py] of pipLayout(n, size)) {
       c.add(c.scene.add.rectangle(px, py, 3, 3, pipColor).setOrigin(0, 0))
     }
     return
   }
+  const img = die as Phaser.GameObjects.Image
+  const color = (img.getData('dieColor') as 'red' | 'cream' | undefined) ?? 'cream'
+  const frame = color === 'red' ? `dice_red_lg_${n}` : `dice_cream_lg_${n}`
+  if (img.texture?.key === 'dice_props' && img.texture.has(frame)) {
+    img.setFrame(frame)
+    return
+  }
   const tints = [0xffffff, 0xfff6dc, 0xffd35a, 0xeab544, 0xcc3a2e, 0xb07a24]
-  ;(die as Phaser.GameObjects.Image).setTint(tints[(face - 1) % tints.length] ?? 0xfff6dc)
+  img.setTint(tints[(n - 1) % tints.length] ?? 0xfff6dc)
 }
 
 function pipLayout(value: number, size: number): Array<[number, number]> {

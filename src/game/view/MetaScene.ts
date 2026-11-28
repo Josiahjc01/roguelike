@@ -8,7 +8,7 @@ import { ENEMIES } from '../data/enemies'
 import { session } from '../session'
 import { atlases } from './assets'
 import { Btn, C, chromeNine, I, nine, resetScroll, txt, type IconRef } from './kit3'
-import { attachLogoCritter } from './motion'
+import { attachFlagWave, attachLogoCritter, cloudDriftSpeed, enterOverlay, playNpcIdle } from './motion'
 import { LAYOUT } from './theme'
 import { drawRelicChamber } from './relicChamber'
 import { hasResumableRun, resumeRun, startNewRun } from './runLauncher'
@@ -63,10 +63,9 @@ export class MetaScene extends Phaser.Scene {
       () => window.removeEventListener('keydown', onKey),
     )
     this.events.once('shutdown', () => {
+      this.clearAmbient()
       for (const unsub of this.off) unsub()
       this.off = []
-      for (const stop of this.ambientStop) stop()
-      this.ambientStop = []
       if (session.pointer) session.pointer = null
       session.openScreen = null
       session.wheel = null
@@ -76,10 +75,17 @@ export class MetaScene extends Phaser.Scene {
   }
 
   update(_t: number, delta: number): void {
+    const drift = cloudDriftSpeed()
+    if (drift <= 0) return
     for (const cloud of this.clouds) {
-      cloud.x -= delta * 0.004
+      cloud.x -= delta * drift
       if (cloud.x < -50) cloud.x = 660
     }
+  }
+
+  private clearAmbient(): void {
+    for (const stop of this.ambientStop) stop()
+    this.ambientStop = []
   }
 
   /**
@@ -119,7 +125,7 @@ export class MetaScene extends Phaser.Scene {
         const art = arts.get(enemy.artKey)
         if (!art) return
         const s = this.add.sprite(520 + i * 34, GROUND_Y + (i % 2) * 6, art.key, `${art.key}_idle_0`).setOrigin(art.pivot.x, art.pivot.y).setFlipX(false)
-        if (this.anims.exists(`${art.key}:idle`)) s.play({ key: `${art.key}:idle`, startFrame: i % 2 })
+        playNpcIdle(s, art.key, i % 2)
       })
   }
 
@@ -148,6 +154,7 @@ export class MetaScene extends Phaser.Scene {
   }
 
   private redraw(): void {
+    this.clearAmbient()
     this.root.removeAll(true)
     this.ui.clear()
     session.wheel = null
@@ -191,8 +198,6 @@ export class MetaScene extends Phaser.Scene {
   private drawMain(): void {
     const save = session.save!
     const root = this.root
-    for (const stop of this.ambientStop) stop()
-    this.ambientStop = []
     // Still 01: TAPKEEP wordmark with crown + critter (logo_still when Art shipped it).
     const logoKey = this.textures.exists('logo_still') ? 'logo_still' : 'logo'
     const logo = this.add.image(320, 48, logoKey).setOrigin(0.5, 0.5)
@@ -278,10 +283,13 @@ export class MetaScene extends Phaser.Scene {
     root.add(this.add.image(0, py, chromeNine(this, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
     root.add(this.add.image(10, py + 7, 'icons', 'icon_crown').setOrigin(0, 0))
     root.add(txt(this, 29, py + 10, save.data.crowns.format(), 'light'))
-    root.add(this.add.image(110, py + 7, 'icons', 'icon_wave_flag').setOrigin(0, 0))
+    const flag = this.add.image(110, py + 7, 'icons', 'icon_wave_flag').setOrigin(0, 0)
+    root.add(flag)
+    this.ambientStop.push(attachFlagWave(this, flag))
     root.add(txt(this, 129, py + 10, `Best ${save.data.bestWave}`, 'light'))
     root.add(this.add.image(230, py + 7, 'ui_kit3', 'icon_chest').setOrigin(0, 0))
     root.add(txt(this, 249, py + 10, `${save.data.discoveredRelics.length}/${RELICS.length}`, 'light'))
+    enterOverlay(this, root, { fromY: 6, fromScale: 0.97 })
     if (this.confirm === 'newRun') {
       drawConfirm(this.ctx(), {
         title: 'New run?',

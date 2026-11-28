@@ -187,6 +187,18 @@ export class Btn {
     const dy = down ? 1 : 0
     if (this.label) this.label.y = Math.round(this.y + (this.h - 7) / 2) + dy
     if (this.iconImg) this.iconImg.y = Math.round(this.y + this.h / 2 - 8) + dy
+    // Still-energy press: brief squash (skipped when Reduced motion).
+    if (down && !prefersReducedMotion()) {
+      this.image.setScale(1, 0.94)
+      this.scene.tweens.add({
+        targets: this.image,
+        scaleY: 1,
+        duration: 90,
+        ease: 'Back.easeOut',
+      })
+    } else if (!down) {
+      this.image.setScale(1, 1)
+    }
   }
 
   private setHover(over: boolean): void {
@@ -194,9 +206,11 @@ export class Btn {
     // Cohesion §4: skip hover flourish when Reduced motion is on.
     if (prefersReducedMotion()) {
       this.image.setTexture(btnTex(this.scene, BTN[this.variant].normal, this.w, this.h))
+      this.image.setScale(1)
       return
     }
     this.image.setTexture(btnTex(this.scene, over ? BTN[this.variant].hover : BTN[this.variant].normal, this.w, this.h))
+    this.image.setScale(over ? 1.02 : 1)
   }
 }
 
@@ -305,11 +319,15 @@ export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, u
 }
 
 /** Play open animation for the modal last started via `modal()`. Call after body content is added. */
-export function playModalEnter(scene: Phaser.Scene, root: Phaser.GameObjects.Container): void {
+export function playModalEnter(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  opts?: { durationMs?: number; fromY?: number; fromScale?: number },
+): void {
   const from = root.getData('modalEnterFrom') as number | undefined
   root.setData('modalEnterFrom', undefined)
   if (from === undefined) {
-    enterOverlay(scene, root)
+    enterOverlay(scene, root, opts)
     return
   }
   const kids = root.list.slice(from) as Phaser.GameObjects.GameObject[]
@@ -320,7 +338,7 @@ export function playModalEnter(scene: Phaser.Scene, root: Phaser.GameObjects.Con
     wrap.add(kid)
   }
   root.add(wrap)
-  enterOverlay(scene, wrap)
+  enterOverlay(scene, wrap, opts)
 }
 
 export function divider(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number, w: number, color: number = C.woodLight): void {

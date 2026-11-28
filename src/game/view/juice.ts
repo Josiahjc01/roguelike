@@ -274,6 +274,7 @@ export function attachJuice(
     session.bus.on('onTavernLoan', (event) => {
       if (event.gold.gt(0)) {
         burst(320, 140, 12, 0xffd35a)
+        number(320, 120, `+${event.gold.format()}`, 1.25, '#eab544')
         nudge(juice.shake.tavernWinBigPx, juice.shake.tavernWinBigMs)
       }
     }),
@@ -281,6 +282,17 @@ export function attachJuice(
   off.push(
     session.bus.on('onTavernSpy', (event) => {
       burst(320, 140, 10, event.succeeded ? 0x6bff8f : 0xff5a5a)
+    }),
+  )
+  off.push(
+    session.bus.on('onDiceResult', (event) => {
+      if (event.net.gt(0)) {
+        burst(320, 150, readSettings().reducedMotion ? 4 : 10, 0xffd35a)
+        number(320, 130, `+${event.net.format()}`, 1.25, '#eab544')
+        if (!readSettings().reducedMotion) nudge(juice.shake.tavernWinBigPx, juice.shake.tavernWinBigMs)
+      } else if (event.net.lt(0)) {
+        number(320, 130, event.net.format(), 1, '#ff6d6d')
+      }
     }),
   )
 

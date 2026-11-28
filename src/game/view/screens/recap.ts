@@ -2,7 +2,8 @@ import { ENEMIES } from '../../data/enemies'
 import { latestWaveClear, type WaveClearTileId } from '../../../modules/waveClear'
 import { session } from '../../session'
 import { atlases } from '../assets'
-import { badge, Btn, C, card, I, iconTile, modal, txt, type IconRef } from '../kit3'
+import { badge, Btn, C, card, I, iconTile, modal, playModalEnter, txt, type IconRef } from '../kit3'
+import { countUpValue, playNpcIdle } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
@@ -29,18 +30,10 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     root.add(txt(scene, x + 30, y + 1, tile.label.toUpperCase(), 'body', C.woodMid))
     const num = txt(scene, x + 30, y + 14, tile.id === 'tapAccuracy' ? '0%' : '0', 'bold')
     root.add(num)
-    const counter = { v: 0 }
-    scene.tweens.add({
-      targets: counter,
-      v: tile.raw,
-      duration: 520,
-      delay: 120 + i * 90,
-      ease: 'Quad.easeOut',
-      onUpdate: () => {
-        if (!num.scene) return
-        num.setText(tile.id === 'tapAccuracy' ? `${Math.round(counter.v)}%` : fmtShort(counter.v))
-      },
-    })
+    countUpValue(scene, 0, tile.raw, (v) => {
+      if (!num.scene) return
+      num.setText(tile.id === 'tapAccuracy' ? `${Math.round(v)}%` : fmtShort(v))
+    }, { durationMs: 520, delayMs: 120 + i * 90 })
   })
 
   const ey = f.top + 96
@@ -54,7 +47,7 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     const art = atlases(scene).get(enemy.artKey)
     const sprite = scene.add.sprite(x, ey + 62, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
     if ((art?.frameHeight ?? 0) > 40) sprite.setScale(0.6)
-    if (scene.anims.exists(`${enemy.artKey}:idle`)) sprite.play(`${enemy.artKey}:idle`)
+    playNpcIdle(sprite, enemy.artKey)
     root.add(sprite)
     badge(scene, root, x + 8, ey + 42, countLabel)
   })
@@ -67,6 +60,7 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     variant: 'gold',
     onPress: onContinue,
   })
+  playModalEnter(scene, root)
 }
 
 function fmtShort(n: number): string {
