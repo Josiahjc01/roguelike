@@ -49,10 +49,12 @@ export const COPY = {
   },
 
   tavern: {
+    bar: 'Bar',
     borrowGold: 'Borrow gold',
     settleTheTab: 'Settle the tab',
     sendASpy: 'Send a spy',
     gamble: 'Gamble',
+    nextWave: 'Next Wave',
     backToShop: 'Back to shop',
   },
 
@@ -60,6 +62,9 @@ export const COPY = {
     rollDice: 'ROLL DICE',
     bet: (amount: number | string) => `Bet ${amount}`,
     backToTavern: 'Back to Tavern',
+    win: (payout: string) => `You win ${payout} gold`,
+    lose: (bet: string) => `You lose ${bet} gold`,
+    push: 'Push — stake returned',
   },
 
   settings: {
