@@ -580,4 +580,11 @@ export const I = {
   play: icon('ui_kit3', 'icon_play'),
   tree: icon('ui_kit3', 'icon_tree'),
   back: icon('ui_kit3', 'icon_back'),
+  /** Gemini stills pack — Art lane extras (stills 03, 05, 06). */
+  dice: icon('ui_kit3', 'icon_dice'),
+  dicePair: icon('ui_kit3', 'icon_dice_pair'),
+  target: icon('ui_kit3', 'icon_target'),
+  gateDamage: icon('ui_kit3', 'icon_heart_broken'),
+  gateDamageStat: icon('statIcons', 'icon_stat_gate_damage'),
+  goldEarned: icon('statIcons', 'icon_stat_gold_earned'),
 }

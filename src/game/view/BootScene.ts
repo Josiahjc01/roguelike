@@ -44,13 +44,26 @@ export class BootScene extends Phaser.Scene {
       loader.atlas('relics', 'assets/relics/relics.png', 'assets/relics/relics.json')
       loader.atlas('relic_frames', 'assets/relics/relic_frames.png', 'assets/relics/relic_frames.json')
       loader.atlas('chest_chamber', 'assets/relics/chest_chamber.png', 'assets/relics/chest_chamber.json')
+      // Gemini stills art pack (tools/art/gemini_pack.py) — Art lane
+      loader.atlas('gemini_props', 'assets/ui/gemini_props.png', 'assets/ui/gemini_props.json')
+      loader.atlas('gemini_npcs', 'assets/ui/gemini_npcs.png', 'assets/ui/gemini_npcs.json')
+      loader.atlas('icons_crown_tree', 'assets/ui/icons_crown_tree.png', 'assets/ui/icons_crown_tree.json')
 
-      // Backgrounds (field/cloud/book/briar await final art; UI panels now come from ui_kit2)
+      // Backgrounds: meadow layers + tavern/dice hubs from Gemini stills
       loader.image('field', 'assets/bg/field.png')
       loader.image('cloud', 'assets/bg/cloud.png')
       loader.image('book', 'assets/bg/book.png')
       loader.image('briar', 'assets/ui/briar.png')
       loader.image('logo', 'assets/ui/logo.png')
+      loader.image('logo_still', 'assets/ui/logo_still.png')
+      loader.image('menu_sky', 'assets/bg/menu_sky.png')
+      loader.image('menu_mountains', 'assets/bg/menu_mountains.png')
+      loader.image('menu_hills', 'assets/bg/menu_hills.png')
+      loader.image('menu_meadow', 'assets/bg/menu_meadow.png')
+      loader.image('menu_path', 'assets/bg/menu_path.png')
+      loader.image('sun', 'assets/bg/sun.png')
+      loader.image('tavern_hub', 'assets/bg/tavern_hub.png')
+      loader.image('dice_table', 'assets/bg/dice_table.png')
 
       // Finished bitmap fonts
       loader.bitmapFont('font_normal', 'assets/ui/font.png', 'assets/ui/font_normal.xml')
