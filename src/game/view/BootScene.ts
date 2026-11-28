@@ -48,6 +48,10 @@ export class BootScene extends Phaser.Scene {
       loader.atlas('gemini_props', 'assets/ui/gemini_props.png', 'assets/ui/gemini_props.json')
       loader.atlas('gemini_npcs', 'assets/ui/gemini_npcs.png', 'assets/ui/gemini_npcs.json')
       loader.atlas('icons_crown_tree', 'assets/ui/icons_crown_tree.png', 'assets/ui/icons_crown_tree.json')
+      // Code PR #3 blockers: full tavern / dice sprites (see assets/art_code_wiring.json)
+      loader.atlas('tavern_npcs', 'assets/ui/tavern_npcs.png', 'assets/ui/tavern_npcs.json')
+      loader.atlas('dice_dealer', 'assets/ui/dice_dealer.png', 'assets/ui/dice_dealer.json')
+      loader.atlas('dice_props', 'assets/ui/dice_props.png', 'assets/ui/dice_props.json')
 
       // Backgrounds: meadow layers + tavern/dice hubs from Gemini stills
       loader.image('field', 'assets/bg/field.png')
@@ -63,7 +67,9 @@ export class BootScene extends Phaser.Scene {
       loader.image('menu_path', 'assets/bg/menu_path.png')
       loader.image('sun', 'assets/bg/sun.png')
       loader.image('tavern_hub', 'assets/bg/tavern_hub.png')
+      loader.image('tavern_interior', 'assets/bg/tavern_interior.png')
       loader.image('dice_table', 'assets/bg/dice_table.png')
+      loader.image('dice_interior', 'assets/bg/dice_interior.png')
 
       // Finished bitmap fonts
       loader.bitmapFont('font_normal', 'assets/ui/font.png', 'assets/ui/font_normal.xml')
