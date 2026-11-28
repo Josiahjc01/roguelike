@@ -106,14 +106,22 @@ export function drawDice(
   }
 
   root.add(scene.add.image(0, bottom, chromeNine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
-  // Art control-bar gold flourishes (still 06)
+  // Art #5 denser flourishes (prefer sm to fit 30px wood bar; fall back to standard).
   if (scene.textures.exists('chrome_still')) {
-    // Trimmed atlas cells are ~21×21 corner flourishes — place at native size.
-    if (scene.textures.get('chrome_still').has('flourish_gold_left')) {
-      root.add(scene.add.image(2, bottom + 4, 'chrome_still', 'flourish_gold_left').setOrigin(0, 0))
+    const atlas = scene.textures.get('chrome_still')
+    const left = atlas.has('flourish_gold_left_sm') ? 'flourish_gold_left_sm' : atlas.has('flourish_gold_left') ? 'flourish_gold_left' : null
+    const right = atlas.has('flourish_gold_right_sm') ? 'flourish_gold_right_sm' : atlas.has('flourish_gold_right') ? 'flourish_gold_right' : null
+    if (left) {
+      const fr = atlas.get(left)
+      root.add(scene.add.image(2, bottom + Math.max(0, Math.floor((LAYOUT.hudBottomH - fr.cutHeight) / 2)), 'chrome_still', left).setOrigin(0, 0))
     }
-    if (scene.textures.get('chrome_still').has('flourish_gold_right')) {
-      root.add(scene.add.image(LAYOUT.bufferW - 23, bottom + 4, 'chrome_still', 'flourish_gold_right').setOrigin(0, 0))
+    if (right) {
+      const fr = atlas.get(right)
+      root.add(
+        scene.add
+          .image(LAYOUT.bufferW - fr.cutWidth - 2, bottom + Math.max(0, Math.floor((LAYOUT.hudBottomH - fr.cutHeight) / 2)), 'chrome_still', right)
+          .setOrigin(0, 0),
+      )
     }
   }
   const d = LAYOUT.dice

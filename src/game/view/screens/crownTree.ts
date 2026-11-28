@@ -13,7 +13,7 @@ let selected = 'cr_royal_seal'
 
 const CHIP = LAYOUT.crownChip
 
-/** Art `icons_crown_tree` frames by node id (16×16 glyphs in 24px tiles). */
+/** Art `icons_crown_tree` frames by node id (24×24 chips as of Art #5 `8d5970a`). */
 const CROWN_ICON: Record<string, string> = {
   cr_royal_seal: 'node_crest',
   cr_sc_might: 'node_sword',
@@ -48,6 +48,26 @@ function crownIcon(node: MetaNode, scene: Phaser.Scene): IconRef {
     return icon('icons_crown_tree', frame)
   }
   return iconForEffects(node.effects)
+}
+
+/** Art 24×24 chips already carry a frame — draw them raw; kit fallbacks keep iconTile. */
+function placeCrownChip(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  x: number,
+  y: number,
+  ref: IconRef,
+  kind: 'norm' | 'gold' | 'lock' | 'dark',
+  silhouette?: number,
+): void {
+  if (ref.key === 'icons_crown_tree') {
+    const img = scene.add.image(x, y, ref.key, ref.frame).setOrigin(0, 0)
+    if (silhouette !== undefined) img.setTintFill(silhouette)
+    else if (kind === 'gold') img.setTint(0xffe08a)
+    root.add(img)
+    return
+  }
+  iconTile(scene, root, x, y, ref, kind, CHIP, silhouette)
 }
 
 function layout(f: { x: number; w: number; top: number }): Map<string, { x: number; y: number }> {
@@ -136,7 +156,7 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     const open = metaRequirementsMet(node, ranks)
     const maxed = rank >= node.maxRank
     const affordable = !maxed && open && crowns.gte(node.costs[rank] ?? Infinity)
-    iconTile(scene, root, p.x, p.y, crownIcon(node, scene), maxed ? 'gold' : open ? 'norm' : 'lock', CHIP, open || rank > 0 ? undefined : 0x8a7a66)
+    placeCrownChip(scene, root, p.x, p.y, crownIcon(node, scene), maxed ? 'gold' : open ? 'norm' : 'lock', open || rank > 0 ? undefined : 0x8a7a66)
     root.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, CHIP - 2, 2, C.parchShadow).setOrigin(0, 0))
     const fill = Math.round(((CHIP - 2) * rank) / node.maxRank)
     if (fill > 0) root.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, fill, 2, maxed ? C.gold : C.woodMid).setOrigin(0, 0))
@@ -166,7 +186,7 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   const status = inspectCrownNode(node.id, ranks, crowns)
   const dy = f.y + f.h - 68
   divider(scene, root, f.left, dy, f.w - 24)
-  iconTile(scene, root, f.left, dy + 8, crownIcon(node, scene), status.maxed ? 'gold' : status.open ? 'norm' : 'lock', LAYOUT.iconTile)
+  placeCrownChip(scene, root, f.left, dy + 8, crownIcon(node, scene), status.maxed ? 'gold' : status.open ? 'norm' : 'lock')
   root.add(txt(scene, f.left + 30, dy + 8, status.name, 'bold'))
   const pw = pips(scene, root, f.left + 30, dy + 24, status.pipsFilled, status.pipsTotal, Math.min(10, status.pipsTotal))
   root.add(txt(scene, f.left + 32 + pw, dy + 22, status.levelLabel, 'body', C.woodMid))

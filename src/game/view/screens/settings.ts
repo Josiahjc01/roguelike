@@ -12,10 +12,7 @@ import { Btn, C, I, iconTile, modal, slider, toggle, txt, type IconRef } from '.
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
-/**
- * Prefer Art `icons_settings` when frames are real 16×16 glyphs.
- * Art #5 tip still ships padded 32×16 cells with wrong sheet content — use kit3 until Art updates.
- */
+/** Art #5 `8d5970a` — tight 24×24 settings glyphs (built-in frame). */
 const ART_ICON: Partial<Record<SettingsControl['id'], IconRef>> = {
   masterVolume: I.setSpeaker,
   sfxVolume: I.setSfx,
@@ -45,8 +42,8 @@ const KIT_ICON: Record<SettingsControl['id'], IconRef> = {
 function artSettingsReady(scene: Phaser.Scene, ref: IconRef): boolean {
   if (!scene.textures.exists(ref.key) || !scene.textures.get(ref.key).has(ref.frame)) return false
   const frame = scene.textures.get(ref.key).get(ref.frame)
-  // Accept only tight 16×16 (or ≤18) glyphs — reject padded 32×16 Art placeholders.
-  return frame.cutWidth <= 18 && frame.cutHeight <= 18 && frame.cutWidth >= 12 && frame.cutHeight >= 12
+  // Art 8d5970a ships tight 24×24; reject older padded 32×16 placeholders.
+  return frame.cutWidth >= 20 && frame.cutWidth <= 26 && frame.cutHeight >= 20 && frame.cutHeight <= 26
 }
 
 function controlIcon(scene: Phaser.Scene, id: SettingsControl['id']): IconRef {
@@ -66,7 +63,12 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
   const rightX = f.left + colW + 20
   const rowH = 38
   const label = (x: number, y: number, icon: IconRef, name: string, value?: string) => {
-    iconTile(scene, root, x, y + 2, icon, 'norm', LAYOUT.iconTile)
+    // Art 24×24 glyphs already include a frame — skip kit tile to avoid double chrome.
+    if (icon.key === 'icons_settings') {
+      root.add(scene.add.image(x, y + 2, icon.key, icon.frame).setOrigin(0, 0))
+    } else {
+      iconTile(scene, root, x, y + 2, icon, 'norm', LAYOUT.iconTile)
+    }
     root.add(txt(scene, x + 28, y + 1, name, 'bold'))
     if (value) root.add(txt(scene, x + colW - 4, y + 2, value, 'body', C.woodMid).setOrigin(1, 0))
   }

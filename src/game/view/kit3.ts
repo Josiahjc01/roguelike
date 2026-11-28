@@ -38,7 +38,7 @@ const SLICES: Record<string, [number, number, number, number]> = {
 }
 for (const [name, [l, r, t, b]] of Object.entries(SLICES)) P3[name] = { key: `ui_kit3:${name}`, l, r, t, b }
 // Art #5 Design-gap chrome (art_code_wiring.json → design_gap_art).
-// chrome_still cells are trimmed in JSON to content bounds (were padded 64×48).
+// Art tip `8d5970a` ships true frame sizes (no padded 64×48 cells).
 P3.frame_riveted = { key: 'frame_riveted:frame_riveted', l: 12, r: 12, t: 12, b: 12 }
 P3.modal_riveted = { key: 'chrome_still:modal_riveted', l: 7, r: 7, t: 7, b: 7 }
 P3.wood_bar_rivets = { key: 'chrome_still:wood_bar_rivets', l: 8, r: 8, t: 2, b: 2 }

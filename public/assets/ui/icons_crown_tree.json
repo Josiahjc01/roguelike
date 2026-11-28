@@ -4,434 +4,517 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_axes": {
    "frame": {
-    "x": 17,
+    "x": 25,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_arrows": {
    "frame": {
-    "x": 34,
+    "x": 50,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_shield": {
    "frame": {
-    "x": 51,
+    "x": 75,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_gear": {
    "frame": {
-    "x": 68,
+    "x": 100,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_crest": {
    "frame": {
-    "x": 85,
+    "x": 125,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_swords": {
    "frame": {
-    "x": 102,
+    "x": 150,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_banner": {
    "frame": {
     "x": 0,
-    "y": 17,
-    "w": 16,
-    "h": 16
+    "y": 25,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_crown_shield": {
    "frame": {
-    "x": 17,
-    "y": 17,
-    "w": 16,
-    "h": 16
+    "x": 25,
+    "y": 25,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_heart": {
    "frame": {
-    "x": 34,
-    "y": 17,
-    "w": 16,
-    "h": 16
+    "x": 50,
+    "y": 25,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_hammer": {
    "frame": {
-    "x": 51,
-    "y": 17,
-    "w": 16,
-    "h": 16
+    "x": 75,
+    "y": 25,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_wall": {
    "frame": {
-    "x": 68,
-    "y": 17,
-    "w": 16,
-    "h": 16
+    "x": 100,
+    "y": 25,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_watchtower": {
    "frame": {
-    "x": 85,
-    "y": 17,
-    "w": 16,
-    "h": 16
+    "x": 125,
+    "y": 25,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_keep": {
    "frame": {
-    "x": 102,
-    "y": 17,
-    "w": 16,
-    "h": 16
+    "x": 150,
+    "y": 25,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_chest": {
    "frame": {
     "x": 0,
-    "y": 34,
-    "w": 16,
-    "h": 16
+    "y": 50,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_pouch": {
    "frame": {
-    "x": 17,
-    "y": 34,
-    "w": 16,
-    "h": 16
+    "x": 25,
+    "y": 50,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_coins": {
    "frame": {
-    "x": 34,
-    "y": 34,
-    "w": 16,
-    "h": 16
+    "x": 50,
+    "y": 50,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_key": {
    "frame": {
-    "x": 51,
-    "y": 34,
-    "w": 16,
-    "h": 16
+    "x": 75,
+    "y": 50,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_scroll": {
    "frame": {
-    "x": 68,
-    "y": 34,
-    "w": 16,
-    "h": 16
+    "x": 100,
+    "y": 50,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_gold_key": {
    "frame": {
-    "x": 85,
-    "y": 34,
-    "w": 16,
-    "h": 16
+    "x": 125,
+    "y": 50,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "node_deed": {
    "frame": {
-    "x": 102,
-    "y": 34,
-    "w": 16,
-    "h": 16
+    "x": 150,
+    "y": 50,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 24,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   }
  },
  "meta": {
-  "app": "tools/art/gemini_pack.py",
+  "app": "art-fidelity",
   "image": "icons_crown_tree.png",
   "format": "RGBA8888",
   "size": {
-   "w": 118,
-   "h": 50
+   "w": 174,
+   "h": 74
   },
   "scale": "1",
   "atlas": "icons_crown_tree",
-  "note": "Crown Tree node glyphs \u2014 Scepter / Bulwark / Treasury (still 02)",
-  "palette": "TapKeep C tokens (ui-cohesion.md)"
+  "note": "Richer 24\u00d724 still-02 node glyphs"
  }
 }
