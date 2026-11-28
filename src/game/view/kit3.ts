@@ -1,30 +1,9 @@
 import Phaser from 'phaser'
 import { session } from '../session'
+import { C, INK } from './theme'
 import { kitSlice, type Control, type PointerUi } from './ui'
 
-/** Locked Tapkeep palette (GEMINI_ART_RULES.md). */
-export const C = {
-  outline: 0x2a1a14,
-  woodDark: 0x4a2e22,
-  woodMid: 0x6e4630,
-  woodLight: 0x9a6a44,
-  leather: 0xc8925c,
-  parchShadow: 0xb5a07a,
-  parch: 0xd8cca2,
-  parchLight: 0xece2c2,
-  cream: 0xf8f0da,
-  sky: 0xaaccdf,
-  skyDeep: 0x7c9cc0,
-  grass: 0x7c9a5a,
-  red: 0xcc3a2e,
-  rust: 0x844030,
-  gold: 0xeab544,
-  goldDark: 0xb07a24,
-  steel: 0xbab4aa,
-  steelDark: 0x6f6a6a,
-  iron: 0x48403e,
-  night: 0x140e14,
-} as const
+export { C, INK, LAYOUT, CHROME, hex, CSS_VARS } from './theme'
 
 type Part = { key: string; l: number; r: number; t: number; b: number }
 
@@ -82,8 +61,6 @@ function btnTex(scene: Phaser.Scene, frame: string, w: number, h: number): strin
 
 export type TextStyle = 'bold' | 'body' | 'title' | 'light'
 
-/** Text colours: warm browns on parchment (never near-black), cream on wood. */
-export const INK = { body: 0x5a3a28, bold: 0x4a2e22, title: 0xa8743e, light: 0xf8f0da, muted: 0x7a5a40 } as const
 /** Visual cap height (px) of each style, for vertical centring. */
 export const CAP_H: Record<TextStyle, number> = { body: 7, bold: 7, light: 7, title: 18 }
 
