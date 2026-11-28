@@ -194,11 +194,12 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   if (status.requirementLine) {
     root.add(txt(scene, f.left + 200, dy + 34, status.requirementLine, 'body', C.warn).setMaxWidth(f.w - 24 - 200 - 110))
   }
+  // Still/Design: Locked = grey + lock + Logic `buttonLabel` ("Locked"); open shows crown cost.
   const locked = status.locked
-  const variant = status.maxed ? 'gold' : locked ? 'grey' : status.affordable ? 'gold' : 'grey'
+  const variant = status.maxed ? 'gold' : locked || !status.affordable ? 'grey' : 'gold'
   new Btn(scene, root, ui, f.right - 100, dy + 12, 100, LAYOUT.btn.secondaryH, {
-    label: locked ? COPY.locked : status.buttonLabel,
-    icon: status.maxed ? null : status.open ? I.crown : I.lock,
+    label: status.buttonLabel,
+    icon: status.maxed ? null : locked || status.buttonLabel === COPY.locked ? I.lock : I.crown,
     variant,
     onPress: () => buy(node),
   })

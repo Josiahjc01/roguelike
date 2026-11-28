@@ -88,10 +88,17 @@ export class MetaScene extends Phaser.Scene {
    */
   private drawMeadowBackdrop(): void {
     if (this.textures.exists('field')) {
-      this.add.image(0, 0, 'field').setOrigin(0, 0)
+      // Full-bleed cover: scale to fill 640×360 (crop overflow) so path/grass never leave a hole.
+      const W = LAYOUT.bufferW
+      const H = LAYOUT.bufferH
+      this.add.rectangle(0, 0, W, H, 0x6b4a32).setOrigin(0, 0)
+      const src = this.textures.get('field').getSourceImage() as HTMLImageElement | HTMLCanvasElement
+      const scale = Math.max(W / src.width, H / src.height)
+      const dw = Math.ceil(src.width * scale)
+      const dh = Math.ceil(src.height * scale)
+      this.add.image(W / 2, H / 2, 'field').setOrigin(0.5, 0.5).setDisplaySize(dw, dh)
       this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0).setAlpha(0.85))
       // Art #5 field already paints outpost/sign/goblin; skip duplicate props when field is continuous.
-      // (Props atlas cells are heavily padded — field.png is the clean still-matching backdrop.)
       return
     }
     // Fallback layered meadow if field.png missing
