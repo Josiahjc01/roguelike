@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { session } from '../session'
+import { enterOverlay, prefersReducedMotion } from './motion'
 import { C, INK } from './theme'
 import { kitSlice, type Control, type PointerUi } from './ui'
 
@@ -162,11 +163,30 @@ export class Btn {
     const dy = down ? 1 : 0
     if (this.label) this.label.y = Math.round(this.y + (this.h - 7) / 2) + dy
     if (this.iconImg) this.iconImg.y = Math.round(this.y + this.h / 2 - 8) + dy
+    // Still-energy press: brief squash (skipped when Reduced motion).
+    if (down && !prefersReducedMotion()) {
+      this.image.setScale(1, 0.94)
+      this.scene.tweens.add({
+        targets: this.image,
+        scaleY: 1,
+        duration: 90,
+        ease: 'Back.easeOut',
+      })
+    } else if (!down) {
+      this.image.setScale(1, 1)
+    }
   }
 
   private setHover(over: boolean): void {
     if (!this.image.scene || this.down) return
+    // Cohesion §4: skip hover flourish when Reduced motion is on.
+    if (prefersReducedMotion()) {
+      this.image.setTexture(btnTex(this.scene, BTN[this.variant].normal, this.w, this.h))
+      this.image.setScale(1)
+      return
+    }
     this.image.setTexture(btnTex(this.scene, over ? BTN[this.variant].hover : BTN[this.variant].normal, this.w, this.h))
+    this.image.setScale(over ? 1.02 : 1)
   }
 }
 
@@ -196,7 +216,8 @@ export function sqButton(
       ic.y = Math.round(y + size / 2 - 8) + (d ? 1 : 0)
     },
     setHover: (o) => {
-      if (img.scene) img.setTexture(nine(scene, o ? 'sq_hover' : 'sq_normal', size, size))
+      if (!img.scene || prefersReducedMotion()) return
+      img.setTexture(nine(scene, o ? 'sq_hover' : 'sq_normal', size, size))
     },
   }
   ui?.add(control)
@@ -213,7 +234,10 @@ export function closeButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Cont
     h: 18,
     onPress,
     setDown: (d) => img.scene && img.setFrame(d ? 'close_pressed' : 'close_normal'),
-    setHover: (o) => img.scene && img.setFrame(o ? 'close_hover' : 'close_normal'),
+    setHover: (o) => {
+      if (!img.scene || prefersReducedMotion()) return
+      img.setFrame(o ? 'close_hover' : 'close_normal')
+    },
   })
 }
 
@@ -239,6 +263,7 @@ export type ModalFrame = { x: number; y: number; w: number; h: number; top: numb
 export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui: PointerUi, o: ModalOptions): ModalFrame {
   const x = Math.round(o.x ?? (640 - o.w) / 2)
   const y = Math.round(o.y ?? (360 - o.h) / 2)
+  const start = root.length
   if (o.dim !== 0) root.add(scene.add.rectangle(0, 0, 640, 360, C.night, o.dim ?? 0.45).setOrigin(0, 0))
   ui.add({ x: 0, y: 0, w: 640, h: 360, silent: true })
   const tabW = 34
@@ -264,7 +289,31 @@ export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, u
   root.add(title)
   divider(scene, root, x + 10, y + 32, o.w - 20)
   if (o.onClose) closeButton(scene, root, ui, x + o.w - 22, y + 8, o.onClose)
+  root.setData('modalEnterFrom', start)
   return { x, y, w: o.w, h: o.h, top: y + 38, left: x + 12, right: x + o.w - 12, bottom: y + o.h - 8 }
+}
+
+/** Play open animation for the modal last started via `modal()`. Call after body content is added. */
+export function playModalEnter(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  opts?: { durationMs?: number; fromY?: number; fromScale?: number },
+): void {
+  const from = root.getData('modalEnterFrom') as number | undefined
+  root.setData('modalEnterFrom', undefined)
+  if (from === undefined) {
+    enterOverlay(scene, root, opts)
+    return
+  }
+  const kids = root.list.slice(from) as Phaser.GameObjects.GameObject[]
+  if (kids.length === 0) return
+  const wrap = scene.add.container(0, 0)
+  for (const kid of kids) {
+    root.remove(kid, false)
+    wrap.add(kid)
+  }
+  root.add(wrap)
+  enterOverlay(scene, wrap, opts)
 }
 
 export function divider(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number, w: number, color: number = C.woodLight): void {
@@ -505,7 +554,10 @@ export function slider(
       const v = Math.round(Math.max(0, Math.min(1, (px - x) / w)) * 20) / 20
       if (Math.abs(v - value) > 0.001) onChange(v)
     },
-    setHover: (o) => knob.scene && knob.setFrame(o ? 'slider_knob_hover' : 'slider_knob_normal'),
+    setHover: (o) => {
+      if (!knob.scene || prefersReducedMotion()) return
+      knob.setFrame(o ? 'slider_knob_hover' : 'slider_knob_normal')
+    },
   })
 }
 

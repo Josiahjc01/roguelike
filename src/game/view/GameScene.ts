@@ -11,6 +11,7 @@ import { desktopShell } from '../../modules/settings'
 import { atlases, type AtlasDef } from './assets'
 import { attachJuice, type Juice } from './juice'
 import { C, I, nine, resetScroll, sqButton, txt } from './kit3'
+import { attachFlagWave, cloudDriftSpeed } from './motion'
 import { drawRelicChamber, drawRelicSplash } from './relicChamber'
 import { startNewRun } from './runLauncher'
 import type { ScreenCtx } from './screens/common'
@@ -96,6 +97,7 @@ export class GameScene extends Phaser.Scene {
   private diceBet = DICE_BET_OPTIONS[0] ?? 10
   private lastDice: DiceUiResult | null = null
   private diceDeny: DiceDenyReason | null = null
+  private diceTumbleKey = ''
   private splashQueue: string[] = []
   private redrawTick = 0
   private bestAtStart = 0
@@ -105,6 +107,7 @@ export class GameScene extends Phaser.Scene {
   private featLabel!: Phaser.GameObjects.BitmapText
   private combatStatTexts: Phaser.GameObjects.BitmapText[] = []
   private slotRoot!: Phaser.GameObjects.Container
+  private ambientStop: Array<() => void> = []
 
   constructor() {
     super('game')
@@ -124,6 +127,7 @@ export class GameScene extends Phaser.Scene {
     this.diceBet = DICE_BET_OPTIONS[0] ?? 10
     this.lastDice = null
     this.diceDeny = null
+    this.diceTumbleKey = ''
   }
 
   create(): void {
@@ -204,6 +208,7 @@ export class GameScene extends Phaser.Scene {
           house: event.house,
         }
         this.diceDeny = null
+        this.diceTumbleKey = `${event.player.join('-')}:${event.house.join('-')}:${event.outcome}:${Date.now()}`
         this.redrawTick += 1
       }),
       session.bus.on('onDiceDenied', (event) => {
@@ -235,6 +240,8 @@ export class GameScene extends Phaser.Scene {
     window.addEventListener('keydown', onKey)
     this.events.once('shutdown', () => {
       window.removeEventListener('keydown', onKey)
+      for (const stop of this.ambientStop) stop()
+      this.ambientStop = []
       for (const unsub of this.off) unsub()
       this.off = []
       if (session.pointer) session.pointer = null
@@ -294,7 +301,9 @@ export class GameScene extends Phaser.Scene {
     h.add(this.add.image(HP_X, 6, nine(this, 'bar_track', HP_W, 12)).setOrigin(0, 0))
     this.hpFill = this.add.image(HP_X + 2, 8, nine(this, 'bar_fill_red', HP_W - 4, 8)).setOrigin(0, 0)
     this.hpText = txt(this, HP_X + HP_W / 2, 7, '0', 'light').setOrigin(0.5, 0)
-    icon(424, I.flag)
+    const flag = this.add.image(424, 4, I.flag.key, I.flag.frame).setOrigin(0, 0)
+    h.add(flag)
+    this.ambientStop.push(attachFlagWave(this, flag))
     this.waveText = txt(this, 443, 7, 'Wave 1', 'light')
     icon(524, I.skull)
     this.killText = txt(this, 543, 7, '0', 'light')
@@ -518,6 +527,7 @@ export class GameScene extends Phaser.Scene {
           },
           last: this.lastDice,
           deny: this.diceDeny,
+          tumbleKey: this.diceTumbleKey,
         })
       }
       if (this.overlay === 'lab') return drawLab(ctx)
@@ -865,8 +875,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private driftClouds(delta: number): void {
+    const drift = cloudDriftSpeed()
+    if (drift <= 0) return
     for (const cloud of this.clouds) {
-      cloud.x -= delta * 0.004
+      cloud.x -= delta * drift
       if (cloud.x < -50) cloud.x = 660
     }
   }

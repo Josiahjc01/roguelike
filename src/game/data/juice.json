@@ -42,5 +42,6 @@
   "toast": { "inMs": 180, "holdMs": 2400 },
   "menu": { "inMs": 120, "outMs": 90 },
   "relic": { "bobPx": 2, "pickupDelayMs": 3000, "flyMs": 280 },
-  "combo": { "windowMs": 550, "maxPitchStep": 10, "pitchPerHit": 0.03 }
+  "combo": { "windowMs": 550, "maxPitchStep": 10, "pitchPerHit": 0.03 },
+  "dice": { "tumbleMs": 560, "settleMs": 160, "staggerMs": 70, "liftPx": 28 }
 }

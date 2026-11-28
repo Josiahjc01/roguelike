@@ -1,7 +1,8 @@
 import { ENEMIES } from '../../data/enemies'
 import { latestWaveClear } from '../../../modules/waveClear'
 import { atlases } from '../assets'
-import { badge, Btn, C, card, I, iconTile, modal, txt } from '../kit3'
+import { badge, Btn, C, card, I, iconTile, modal, playModalEnter, txt } from '../kit3'
+import { countUpValue, playNpcIdle } from '../motion'
 import type { ScreenCtx } from './common'
 
 /** Wave cleared modal (Gemini still 03): 2×2 stats via Logic waveClear + COPY labels. */
@@ -24,17 +25,9 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     root.add(txt(scene, x + 30, y + 1, label.toUpperCase(), 'body', C.woodMid))
     const num = txt(scene, x + 30, y + 14, fmt(0), 'bold')
     root.add(num)
-    const counter = { v: 0 }
-    scene.tweens.add({
-      targets: counter,
-      v: value,
-      duration: 520,
-      delay: 120 + i * 90,
-      ease: 'Quad.easeOut',
-      onUpdate: () => {
-        if (num.scene) num.setText(fmt(counter.v))
-      },
-    })
+    countUpValue(scene, 0, value, (v) => {
+      if (num.scene) num.setText(fmt(v))
+    }, { durationMs: 520, delayMs: 120 + i * 90 })
   })
   const ey = f.top + 96
   card(scene, root, f.left, ey, f.w - 24, 72)
@@ -47,7 +40,7 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     const art = atlases(scene).get(enemy.artKey)
     const sprite = scene.add.sprite(x, ey + 62, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
     if ((art?.frameHeight ?? 0) > 40) sprite.setScale(0.6)
-    if (scene.anims.exists(`${enemy.artKey}:idle`)) sprite.play(`${enemy.artKey}:idle`)
+    playNpcIdle(sprite, enemy.artKey)
     root.add(sprite)
     badge(scene, root, x + 8, ey + 42, `x${count}`)
   })
@@ -58,6 +51,8 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     variant: 'gold',
     onPress: onContinue,
   })
+  // Still 03 energy: taller parchment pop into place.
+  playModalEnter(scene, root, { durationMs: 160, fromY: 18, fromScale: 0.9 })
 }
 
 function fmtShort(n: number): string {

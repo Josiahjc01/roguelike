@@ -1,8 +1,11 @@
+import Phaser from 'phaser'
 import { canPlaceDiceBet, DICE_BET_OPTIONS, DICE_COPY, type DiceDenyReason } from '../../../modules/dice'
 import { COPY } from '../../../modules/copy'
 import { requestDiceBet, requestLeaveGamble } from '../../../modules/tavern'
 import type { Big } from '../../num/Big'
+import { playDiceResultMotion, resetDiceFaces } from '../diceMotion'
 import { Btn, C, I, nine, txt } from '../kit3'
+import { attachFlicker, enterOverlay, paintDieFace, playDealerReact, type DieTarget } from '../motion'
 import type { ScreenCtx } from './common'
 
 /** Last settled roll from Logic's onDiceResult (still 06 shell). */
@@ -15,9 +18,12 @@ export type DiceUiResult = {
   house: number[]
 }
 
+/** Tracks which result token already played tumble (avoid re-tumble on incidental redraw). */
+let lastTumbleKey = ''
+
 /**
- * Dice shell (still 06). Prefer opaque Art `dice_interior` mid-band (scene baked in);
- * fall back to `dice_table` or compose dealer + props. Interactive controls stay Code-owned.
+ * Dice shell (still 06). Prefer opaque Art `dice_interior` mid-band;
+ * fall back to `dice_table` or compose dealer + props. Tumble overlays live dice.
  */
 export function drawDice(
   ctx: ScreenCtx,
@@ -26,6 +32,9 @@ export function drawDice(
     setBet: (n: number) => void
     last: DiceUiResult | null
     deny: DiceDenyReason | null
+    /** Bump when a fresh onDiceResult arrives so tumble plays once. */
+    tumbleKey?: string
+    onBusy?: (busy: boolean) => void
   },
 ): void {
   const { scene, root, ui, sim } = ctx
@@ -38,52 +47,82 @@ export function drawDice(
   const hasDealer = scene.textures.exists('dice_dealer')
   const hasProps = scene.textures.exists('dice_props')
 
+  const shell = scene.add.container(0, 0)
+  root.add(shell)
   ui.add({ x: 0, y: top, w: 640, h: midH, silent: true })
+
+  let dealer: Phaser.GameObjects.Sprite | null = null
 
   // Opaque mid-band first (fills y=24..330). Full dice_table is HUD-punched and bleeds meadow.
   if (hasInterior) {
-    root.add(scene.add.rectangle(0, top, 640, midH, C.night, 1).setOrigin(0, 0))
-    root.add(scene.add.image(0, top, 'dice_interior').setOrigin(0, 0))
+    shell.add(scene.add.rectangle(0, top, 640, midH, C.night, 1).setOrigin(0, 0))
+    shell.add(scene.add.image(0, top, 'dice_interior').setOrigin(0, 0))
   } else if (hasTable) {
-    root.add(scene.add.rectangle(0, top, 640, midH, C.night, 1).setOrigin(0, 0))
-    root.add(scene.add.image(0, 0, 'dice_table').setOrigin(0, 0))
+    shell.add(scene.add.rectangle(0, top, 640, midH, C.night, 1).setOrigin(0, 0))
+    shell.add(scene.add.image(0, 0, 'dice_table').setOrigin(0, 0))
   } else {
-    root.add(scene.add.rectangle(0, top, 640, midH, C.night, 0.88).setOrigin(0, 0))
-    root.add(scene.add.rectangle(48, top + 16, 544, midH - 56, C.woodDark).setOrigin(0, 0))
-    root.add(scene.add.image(48, top + 16, nine(scene, 'wood_frame', 544, midH - 56)).setOrigin(0, 0))
+    shell.add(scene.add.rectangle(0, top, 640, midH, C.night, 0.88).setOrigin(0, 0))
+    shell.add(scene.add.rectangle(48, top + 16, 544, midH - 56, C.woodDark).setOrigin(0, 0))
+    shell.add(scene.add.image(48, top + 16, nine(scene, 'wood_frame', 544, midH - 56)).setOrigin(0, 0))
     if (hasDealer) {
       ensureDealerAnim(scene)
-      const dealer = scene.add.sprite(320, top + 118, 'dice_dealer', 'dice_dealer_idle_0').setOrigin(0.5, 1)
+      dealer = scene.add.sprite(320, top + 118, 'dice_dealer', 'dice_dealer_idle_0').setOrigin(0.5, 1)
       if (scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
-      root.add(dealer)
+      shell.add(dealer)
     }
-    const feltX = 200
-    const feltY = top + 130
     if (hasProps && scene.textures.get('dice_props').has('felt_mat_lg')) {
-      root.add(scene.add.image(feltX, feltY, 'dice_props', 'felt_mat_lg').setOrigin(0, 0))
+      shell.add(scene.add.image(200, top + 130, 'dice_props', 'felt_mat_lg').setOrigin(0, 0))
     } else {
-      root.add(scene.add.rectangle(feltX, feltY, 240, 100, 0x3a6b3a).setOrigin(0, 0))
+      shell.add(scene.add.rectangle(200, top + 130, 240, 100, 0x3a6b3a).setOrigin(0, 0))
+      shell.add(scene.add.rectangle(202, top + 132, 236, 96, 0x4a8a4a).setOrigin(0, 0))
     }
-    const player = o.last?.player ?? [5, 2]
-    const house = o.last?.house ?? [3, 4]
-    placeDie(scene, root, hasProps, feltX + 54, feltY + 28, player[0] ?? 5, 'red')
-    placeDie(scene, root, hasProps, feltX + 100, feltY + 36, player[1] ?? 2, 'cream')
-    placeDie(scene, root, hasProps, feltX + 150, feltY + 28, house[0] ?? 3, 'cream')
-    placeDie(scene, root, hasProps, feltX + 196, feltY + 36, house[1] ?? 4, 'red')
   }
 
-  // After a roll on a painted plate, float matching face sprites on the felt.
-  if ((hasInterior || hasTable) && o.last && hasProps) {
-    const player = o.last.player
-    const house = o.last.house
-    placeDie(scene, root, true, 250, top + 150, player[0] ?? 1, 'red')
-    placeDie(scene, root, true, 290, top + 158, player[1] ?? 1, 'cream')
-    placeDie(scene, root, true, 340, top + 150, house[0] ?? 1, 'cream')
-    placeDie(scene, root, true, 380, top + 158, house[1] ?? 1, 'red')
+  // Soft candle / lantern glows over still 06 light sources (works on Art plates too).
+  const glowPts: Array<[number, number, number]> = [
+    [168, top + 148, 14],
+    [472, top + 140, 12],
+    [500, top + 132, 10],
+    [528, top + 148, 16],
+  ]
+  for (const [gx, gy, r] of glowPts) {
+    const glow = scene.add.rectangle(gx, gy, r, r, C.gold, 0.28).setOrigin(0.5, 0.5)
+    shell.add(glow)
+    attachFlicker(scene, glow, { minAlpha: 0.1, maxAlpha: 0.38, periodMs: 140 + ((gx + gy) % 90) })
+  }
+  if (hasProps && scene.textures.get('dice_props').has('prop_candle') && !hasInterior && !hasTable) {
+    const cL = scene.add.image(156, top + 120, 'dice_props', 'prop_candle').setOrigin(0, 0)
+    const cR = scene.add.image(460, top + 118, 'dice_props', 'prop_candle').setOrigin(0, 0)
+    shell.add([cL, cR])
+    attachFlicker(scene, cL, { minAlpha: 0.72, maxAlpha: 1, periodMs: 160 })
+    attachFlicker(scene, cR, { minAlpha: 0.68, maxAlpha: 1, periodMs: 200 })
+  }
+
+  // Live dice on felt — tumbleable overlays matching still 06 mid-air path.
+  const feltY = top + 150
+  const playerFaces = o.last?.player ?? [5, 2]
+  const houseFaces = o.last?.house ?? [3, 4]
+  const playerDice = [
+    placeDie(scene, shell, hasProps, 250, feltY, playerFaces[0] ?? 5, 'red'),
+    placeDie(scene, shell, hasProps, 290, feltY + 8, playerFaces[1] ?? 2, 'cream'),
+  ]
+  const houseDice = [
+    placeDie(scene, shell, hasProps, 340, feltY, houseFaces[0] ?? 3, 'cream'),
+    placeDie(scene, shell, hasProps, 380, feltY + 8, houseFaces[1] ?? 4, 'red'),
+  ]
+
+  // Optional composed dealer when Art plate has none to lean-react.
+  if (!dealer && hasDealer && (hasInterior || hasTable)) {
+    ensureDealerAnim(scene)
+    // Hidden off-plate lean driver: react via frame swap on a tiny sprite near top of felt.
+    dealer = scene.add.sprite(320, top + 118, 'dice_dealer', 'dice_dealer_idle_0').setOrigin(0.5, 1).setVisible(false)
+    shell.add(dealer)
+  } else if (!dealer && hasDealer) {
+    ensureDealerAnim(scene)
   }
 
   const statusY = bottom - 28
-  root.add(scene.add.rectangle(160, statusY - 2, 320, 16, C.outline, 0.5).setOrigin(0, 0))
+  shell.add(scene.add.rectangle(160, statusY - 2, 320, 16, C.outline, 0.5).setOrigin(0, 0))
   if (o.last) {
     const msg =
       o.last.outcome === 'win'
@@ -91,17 +130,17 @@ export function drawDice(
         : o.last.outcome === 'push'
           ? 'Push — stake returned'
           : `Lost ${o.last.bet.format()} ${COPY.gold}`
-    root.add(txt(scene, 320, statusY + 2, msg, 'bold', o.last.outcome === 'lose' ? C.warn : C.gold).setOrigin(0.5, 0))
+    shell.add(txt(scene, 320, statusY + 2, msg, 'bold', o.last.outcome === 'lose' ? C.warn : C.gold).setOrigin(0.5, 0))
   } else if (o.deny) {
-    root.add(txt(scene, 320, statusY + 2, denyCopy(o.deny), 'body', C.warn).setOrigin(0.5, 0))
+    shell.add(txt(scene, 320, statusY + 2, denyCopy(o.deny), 'body', C.warn).setOrigin(0.5, 0))
   } else {
-    root.add(txt(scene, 320, statusY + 2, 'Pick a bet, then roll.', 'body', C.cream).setOrigin(0.5, 0))
+    shell.add(txt(scene, 320, statusY + 2, 'Pick a bet, then roll.', 'body', C.cream).setOrigin(0.5, 0))
   }
 
-  root.add(scene.add.image(0, bottom, nine(scene, 'wood_bar', 640, 30)).setOrigin(0, 0))
+  shell.add(scene.add.image(0, bottom, nine(scene, 'wood_bar', 640, 30)).setOrigin(0, 0))
   const bets = DICE_BET_OPTIONS.length ? [...DICE_BET_OPTIONS] : [10, 50]
   bets.forEach((amount, i) => {
-    new Btn(scene, root, ui, 8 + i * 110, bottom + 3, 104, 24, {
+    new Btn(scene, shell, ui, 8 + i * 110, bottom + 3, 104, 24, {
       label: DICE_COPY.betLabel(amount),
       icon: I.gold,
       variant: o.bet === amount ? 'gold' : 'brown',
@@ -110,7 +149,7 @@ export function drawDice(
   })
 
   const deny = canPlaceDiceBet(sim.gold, o.bet, sim.tavernGamblesThisVisit)
-  new Btn(scene, root, ui, 240, bottom + 3, 160, 24, {
+  new Btn(scene, shell, ui, 240, bottom + 3, 160, 24, {
     label: DICE_COPY.rollDice,
     icon: I.dicePair,
     variant: deny ? 'grey' : 'gold',
@@ -119,11 +158,33 @@ export function drawDice(
       requestDiceBet(o.bet)
     },
   })
-  new Btn(scene, root, ui, 456, bottom + 3, 176, 24, {
+  new Btn(scene, shell, ui, 456, bottom + 3, 176, 24, {
     label: DICE_COPY.backToTavern,
     icon: I.back,
     onPress: () => requestLeaveGamble(),
   })
+
+  enterOverlay(scene, shell, { fromY: 8, fromScale: 0.96 })
+
+  const tumbleKey = o.tumbleKey ?? ''
+  if (o.last && tumbleKey && tumbleKey !== lastTumbleKey) {
+    lastTumbleKey = tumbleKey
+    resetDiceFaces([...playerDice, ...houseDice], 1)
+    if (dealer) playDealerReact(scene, dealer)
+    playDiceResultMotion(
+      scene,
+      {
+        player: playerDice,
+        house: houseDice,
+        feedbackRoot: shell,
+        feedbackAt: { x: 320, y: feltY - 8 },
+        onBusy: o.onBusy,
+      },
+      o.last,
+    )
+  } else if (!o.last) {
+    lastTumbleKey = ''
+  }
 }
 
 function placeDie(
@@ -134,17 +195,34 @@ function placeDie(
   y: number,
   value: number,
   color: 'red' | 'cream',
-): void {
+): DieTarget {
   const n = Math.max(1, Math.min(6, Math.round(value)))
   const frame = color === 'red' ? `dice_red_lg_${n}` : `dice_cream_lg_${n}`
+  // Soft shadow under the die (still 06 mid-air cast).
+  const shadow = scene.add.ellipse(x + 14, y + 30, 22, 8, 0x000000, 0.35).setOrigin(0.5, 0.5)
+  root.add(shadow)
   if (hasProps && scene.textures.get('dice_props').has(frame)) {
-    root.add(scene.add.image(x, y, 'dice_props', frame).setOrigin(0, 0))
-    return
+    const img = scene.add.image(x, y, 'dice_props', frame).setOrigin(0, 0)
+    img.setData('dieColor', color)
+    img.setData('face', n)
+    img.setData('shadow', shadow)
+    img.setData('settleY', y)
+    root.add(img)
+    return img
   }
   const face = color === 'red' ? C.red : C.cream
   const pip = color === 'red' ? C.cream : C.outline
-  root.add(scene.add.rectangle(x, y, 28, 28, face).setOrigin(0, 0))
-  root.add(scene.add.rectangle(x + 12, y + 12, 3, 3, pip).setOrigin(0, 0))
+  const die = scene.add.container(x, y)
+  die.setData('faceColor', face)
+  die.setData('pipColor', pip)
+  die.setData('size', 28)
+  die.setData('face', n)
+  die.setData('dieColor', color)
+  die.setData('shadow', shadow)
+  die.setData('settleY', y)
+  paintDieFace(die, n)
+  root.add(die)
+  return die
 }
 
 function denyCopy(reason: DiceDenyReason): string {
@@ -163,14 +241,23 @@ function denyCopy(reason: DiceDenyReason): string {
 }
 
 function ensureDealerAnim(scene: Phaser.Scene): void {
-  if (scene.anims.exists('dice_dealer:idle')) return
-  scene.anims.create({
-    key: 'dice_dealer:idle',
-    frames: [
-      { key: 'dice_dealer', frame: 'dice_dealer_idle_0' },
-      { key: 'dice_dealer', frame: 'dice_dealer_idle_1' },
-    ],
-    frameRate: 3,
-    repeat: -1,
-  })
+  if (!scene.anims.exists('dice_dealer:idle')) {
+    scene.anims.create({
+      key: 'dice_dealer:idle',
+      frames: [
+        { key: 'dice_dealer', frame: 'dice_dealer_idle_0' },
+        { key: 'dice_dealer', frame: 'dice_dealer_idle_1' },
+      ],
+      frameRate: 3,
+      repeat: -1,
+    })
+  }
+  if (!scene.anims.exists('dice_dealer:lean')) {
+    scene.anims.create({
+      key: 'dice_dealer:lean',
+      frames: [{ key: 'dice_dealer', frame: 'dice_dealer_lean_0' }],
+      frameRate: 1,
+      repeat: 0,
+    })
+  }
 }
