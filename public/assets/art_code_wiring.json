@@ -1,0 +1,46 @@
+{
+  "code_pr3_blockers": {
+    "tavern": {
+      "backdrop": "assets/bg/tavern_hub.png",
+      "interior_band": "assets/bg/tavern_interior.png  # 640\u00d7306, y=24..330",
+      "npcs_atlas": "assets/ui/tavern_npcs.png",
+      "npc_frames": [
+        "tavern_bartender",
+        "tavern_patron_rich",
+        "tavern_spy",
+        "menu_goblin"
+      ],
+      "existing_barkeep": "assets/ui/tavern_barkeep.png  # keep for shrug anim",
+      "note": "Art: still-05 full density; HUD bands punched transparent for Code chrome"
+    },
+    "dice": {
+      "backdrop": "assets/bg/dice_table.png",
+      "interior_band": "assets/bg/dice_interior.png",
+      "dealer_atlas": "assets/ui/dice_dealer.png",
+      "dealer_frames": [
+        "dice_dealer_idle_0",
+        "dice_dealer_idle_1",
+        "dice_dealer_lean_0"
+      ],
+      "props_atlas": "assets/ui/dice_props.png",
+      "die_frames": "dice_red_lg_{1-6} / dice_cream_lg_{1-6} (32px still-scale) or dice_red_{n} (16px)",
+      "cups": "dice_cup / dice_cup_b",
+      "felt": "felt_mat_lg (240\u00d7100 gold stitch) or felt_mat (96\u00d748)",
+      "control_bar_flourish": "flourish_gold_left / flourish_gold_right (also in chrome_still)"
+    }
+  },
+  "design_gap_art": {
+    "menu": {
+      "field": "assets/bg/field.png \u2014 still-01 side ruins + center towers (no hatch/checkers)"
+    },
+    "crown_tree": {
+      "frame": "assets/ui/frame_riveted.png",
+      "nodes": "icons_crown_tree#node_* (24\u00d724)"
+    },
+    "wave_settings": {
+      "chrome": "chrome_still (true frame sizes)",
+      "flourishes": "flourish_gold_* / _sm / _xl",
+      "settings_icons": "icons_settings 24\u00d724 tight"
+    }
+  }
+}

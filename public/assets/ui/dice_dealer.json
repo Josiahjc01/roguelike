@@ -1,0 +1,99 @@
+{
+ "frames": {
+  "dice_dealer_idle_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "dice_dealer_idle_1": {
+   "frame": {
+    "x": 73,
+    "y": 0,
+    "w": 72,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "dice_dealer_lean_0": {
+   "frame": {
+    "x": 146,
+    "y": 0,
+    "w": 72,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  }
+ },
+ "meta": {
+  "app": "art-fidelity-fix",
+  "image": "dice_dealer.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 218,
+   "h": 80
+  },
+  "scale": "1",
+  "atlas": "dice_dealer",
+  "note": "still 06 dealer"
+ },
+ "animations": {
+  "dice_dealer_idle": {
+   "key": "dice_dealer_idle",
+   "frames": [
+    "dice_dealer_idle_0",
+    "dice_dealer_idle_1"
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  }
+ }
+}

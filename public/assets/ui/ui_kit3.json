@@ -1119,6 +1119,86 @@
     "w": 9,
     "h": 13
    }
+  },
+  "icon_dice": {
+   "frame": {
+    "x": 0,
+    "y": 90,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icon_dice_pair": {
+   "frame": {
+    "x": 17,
+    "y": 90,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icon_heart_broken": {
+   "frame": {
+    "x": 34,
+    "y": 90,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icon_target": {
+   "frame": {
+    "x": 51,
+    "y": 90,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
   }
  },
  "meta": {
@@ -1127,7 +1207,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 256,
-   "h": 89
+   "h": 106
   },
   "scale": "1",
   "palette": "locked 25-colour Tapkeep palette (GEMINI_ART_RULES.md)",
@@ -1283,6 +1363,7 @@
     "b": 0
    }
   },
-  "usage": "modal = parchment modal; tab_on/off = folder tabs; tile_* = framed icon tiles; pip_* = level pips; badge = wave badge; close_* = close X; sq_* = small square buttons; scroll_* = list scrollbar; wood_bar = HUD planks; wood_frame = playfield frame; slot_* = quick-buy slots; bar_* = HP/progress bars; icon_* 16x16; prop_* lab decorations"
+  "usage": "modal = parchment modal; tab_on/off = folder tabs; tile_* = framed icon tiles; pip_* = level pips; badge = wave badge; close_* = close X; sq_* = small square buttons; scroll_* = list scrollbar; wood_bar = HUD planks; wood_frame = playfield frame; slot_* = quick-buy slots; bar_* = HP/progress bars; icon_* 16x16; prop_* lab decorations",
+  "gemini": "extended with dice/target/broken-heart icons from gemini_pack.py"
  }
 }

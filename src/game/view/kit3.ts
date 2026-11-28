@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { session } from '../session'
+import { enterOverlay, prefersReducedMotion } from './motion'
 import { C, INK } from './theme'
 import { kitSlice, type Control, type PointerUi } from './ui'
 
@@ -36,6 +37,30 @@ const SLICES: Record<string, [number, number, number, number]> = {
   bar_fill_green: [1, 1, 2, 2],
 }
 for (const [name, [l, r, t, b]] of Object.entries(SLICES)) P3[name] = { key: `ui_kit3:${name}`, l, r, t, b }
+// Art #5 Design-gap chrome (art_code_wiring.json → design_gap_art).
+// Art tip `8d5970a` ships true frame sizes (no padded 64×48 cells).
+P3.frame_riveted = { key: 'frame_riveted:frame_riveted', l: 12, r: 12, t: 12, b: 12 }
+P3.modal_riveted = { key: 'chrome_still:modal_riveted', l: 7, r: 7, t: 7, b: 7 }
+P3.wood_bar_rivets = { key: 'chrome_still:wood_bar_rivets', l: 8, r: 8, t: 2, b: 2 }
+P3.stat_tile_riveted = { key: 'chrome_still:stat_tile_riveted', l: 4, r: 4, t: 4, b: 4 }
+
+/** Prefer Art riveted chrome when atlases are loaded; else kit3 `modal` / `wood_bar`. */
+export function chromeNine(scene: Phaser.Scene, kind: 'modal' | 'wood_bar' | 'tile', w: number, h: number): string {
+  // Prefer standalone 48×48 hatched frame (still 02) over chrome_still's smaller modal_riveted.
+  if (kind === 'modal' && scene.textures.exists('frame_riveted')) {
+    return nine(scene, 'frame_riveted', w, h)
+  }
+  if (kind === 'modal' && scene.textures.exists('chrome_still') && scene.textures.get('chrome_still').has('modal_riveted')) {
+    return nine(scene, 'modal_riveted', w, h)
+  }
+  if (kind === 'wood_bar' && scene.textures.exists('chrome_still') && scene.textures.get('chrome_still').has('wood_bar_rivets')) {
+    return nine(scene, 'wood_bar_rivets', w, h)
+  }
+  if (kind === 'tile' && scene.textures.exists('chrome_still') && scene.textures.get('chrome_still').has('stat_tile_riveted')) {
+    return nine(scene, 'stat_tile_riveted', w, h)
+  }
+  return nine(scene, kind === 'wood_bar' ? 'wood_bar' : kind === 'tile' ? 'tile_norm' : 'modal', w, h)
+}
 
 /** ui_kit2 wide buttons (meta.codeKeyMapping): brown / gold / grey / red. */
 const BTN: Record<BtnVariant, { normal: string; hover: string; pressed: string }> = {
@@ -166,6 +191,11 @@ export class Btn {
 
   private setHover(over: boolean): void {
     if (!this.image.scene || this.down) return
+    // Cohesion §4: skip hover flourish when Reduced motion is on.
+    if (prefersReducedMotion()) {
+      this.image.setTexture(btnTex(this.scene, BTN[this.variant].normal, this.w, this.h))
+      return
+    }
     this.image.setTexture(btnTex(this.scene, over ? BTN[this.variant].hover : BTN[this.variant].normal, this.w, this.h))
   }
 }
@@ -196,7 +226,8 @@ export function sqButton(
       ic.y = Math.round(y + size / 2 - 8) + (d ? 1 : 0)
     },
     setHover: (o) => {
-      if (img.scene) img.setTexture(nine(scene, o ? 'sq_hover' : 'sq_normal', size, size))
+      if (!img.scene || prefersReducedMotion()) return
+      img.setTexture(nine(scene, o ? 'sq_hover' : 'sq_normal', size, size))
     },
   }
   ui?.add(control)
@@ -213,7 +244,10 @@ export function closeButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Cont
     h: 18,
     onPress,
     setDown: (d) => img.scene && img.setFrame(d ? 'close_pressed' : 'close_normal'),
-    setHover: (o) => img.scene && img.setFrame(o ? 'close_hover' : 'close_normal'),
+    setHover: (o) => {
+      if (!img.scene || prefersReducedMotion()) return
+      img.setFrame(o ? 'close_hover' : 'close_normal')
+    },
   })
 }
 
@@ -239,6 +273,7 @@ export type ModalFrame = { x: number; y: number; w: number; h: number; top: numb
 export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui: PointerUi, o: ModalOptions): ModalFrame {
   const x = Math.round(o.x ?? (640 - o.w) / 2)
   const y = Math.round(o.y ?? (360 - o.h) / 2)
+  const start = root.length
   if (o.dim !== 0) root.add(scene.add.rectangle(0, 0, 640, 360, C.night, o.dim ?? 0.45).setOrigin(0, 0))
   ui.add({ x: 0, y: 0, w: 640, h: 360, silent: true })
   const tabW = 34
@@ -255,7 +290,8 @@ export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, u
     if (tab.id !== o.activeTab) drawTab(tab, i, false)
   })
   root.add(scene.add.rectangle(x + 3, y + 3, o.w, o.h, C.outline, 0.35).setOrigin(0, 0))
-  root.add(scene.add.image(x, y, nine(scene, 'modal', o.w, o.h)).setOrigin(0, 0))
+  // Design LAYOUT.modal.border ~8 / Art frame_riveted 12-slice when available
+  root.add(scene.add.image(x, y, chromeNine(scene, 'modal', o.w, o.h)).setOrigin(0, 0))
   ui.add({ x, y, w: o.w, h: o.h, silent: true })
   o.tabs?.forEach((tab, i) => {
     if (tab.id === o.activeTab) drawTab(tab, i, true)
@@ -264,7 +300,27 @@ export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, u
   root.add(title)
   divider(scene, root, x + 10, y + 32, o.w - 20)
   if (o.onClose) closeButton(scene, root, ui, x + o.w - 22, y + 8, o.onClose)
+  root.setData('modalEnterFrom', start)
   return { x, y, w: o.w, h: o.h, top: y + 38, left: x + 12, right: x + o.w - 12, bottom: y + o.h - 8 }
+}
+
+/** Play open animation for the modal last started via `modal()`. Call after body content is added. */
+export function playModalEnter(scene: Phaser.Scene, root: Phaser.GameObjects.Container): void {
+  const from = root.getData('modalEnterFrom') as number | undefined
+  root.setData('modalEnterFrom', undefined)
+  if (from === undefined) {
+    enterOverlay(scene, root)
+    return
+  }
+  const kids = root.list.slice(from) as Phaser.GameObjects.GameObject[]
+  if (kids.length === 0) return
+  const wrap = scene.add.container(0, 0)
+  for (const kid of kids) {
+    root.remove(kid, false)
+    wrap.add(kid)
+  }
+  root.add(wrap)
+  enterOverlay(scene, wrap)
 }
 
 export function divider(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number, w: number, color: number = C.woodLight): void {
@@ -490,6 +546,32 @@ export function slider(
   value: number,
   onChange: (v: number) => void,
 ): void {
+  const stillChrome = scene.textures.exists('chrome_still') && scene.textures.get('chrome_still').has('slider_knob_notched')
+  if (stillChrome) {
+    // Art notched knob + gold track (Design gap still 04)
+    const track = kitSlice(scene, { key: 'chrome_still:slider_track_gold', l: 8, r: 8, t: 0, b: 0 }, `chrome-slider-${w}`, w, 6)
+    root.add(scene.add.image(x, y + 4, track).setOrigin(0, 0))
+    const fillW = Math.round((w - 4) * value)
+    if (fillW > 0) root.add(scene.add.rectangle(x + 2, y + 5, fillW, 4, C.gold).setOrigin(0, 0))
+    // Trimmed chrome_still knob is already 14×14 (notched).
+    const knob = scene.add.image(x + Math.round((w - 14) * value), y, 'chrome_still', 'slider_knob_notched').setOrigin(0, 0)
+    root.add(knob)
+    ui.add({
+      x: x - 4,
+      y: y - 4,
+      w: w + 8,
+      h: 22,
+      onDrag: (px) => {
+        const v = Math.round(Math.max(0, Math.min(1, (px - x) / w)) * 20) / 20
+        if (Math.abs(v - value) > 0.001) onChange(v)
+      },
+      setHover: (o) => {
+        if (!knob.scene || prefersReducedMotion()) return
+        knob.setFrame(o ? 'slider_knob_notched_press' : 'slider_knob_notched')
+      },
+    })
+    return
+  }
   const track = kitSlice(scene, { key: 'ui_kit2:slider_track', l: 4, r: 4, t: 0, b: 0 }, `k2-slider-${w}`, w, 8)
   root.add(scene.add.image(x, y + 3, track).setOrigin(0, 0))
   const fillW = Math.round((w - 4) * value)
@@ -505,11 +587,15 @@ export function slider(
       const v = Math.round(Math.max(0, Math.min(1, (px - x) / w)) * 20) / 20
       if (Math.abs(v - value) > 0.001) onChange(v)
     },
-    setHover: (o) => knob.scene && knob.setFrame(o ? 'slider_knob_hover' : 'slider_knob_normal'),
+    setHover: (o) => {
+      if (!knob.scene || prefersReducedMotion()) return
+      knob.setFrame(o ? 'slider_knob_hover' : 'slider_knob_normal')
+    },
   })
 }
 
 export function toggle(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui: PointerUi, x: number, y: number, on: boolean, onChange: (v: boolean) => void): void {
+  // ui_kit2 toggle_on is the Design `C.toggleOn` green track (still 04).
   root.add(scene.add.image(x, y, 'ui_kit2', on ? 'toggle_on' : 'toggle_off').setOrigin(0, 0))
   ui.add({ x: x - 2, y: y - 3, w: 28, h: 18, onPress: () => onChange(!on) })
 }
@@ -557,4 +643,22 @@ export const I = {
   play: icon('ui_kit3', 'icon_play'),
   tree: icon('ui_kit3', 'icon_tree'),
   back: icon('ui_kit3', 'icon_back'),
+  /** Gemini stills pack — Art lane extras (stills 03–06). */
+  dice: icon('ui_kit3', 'icon_dice'),
+  dicePair: icon('ui_kit3', 'icon_dice_pair'),
+  target: icon('ui_kit3', 'icon_target'),
+  gateDamage: icon('ui_kit3', 'icon_heart_broken'),
+  gateDamageStat: icon('statIcons', 'icon_stat_gate_damage'),
+  goldEarned: icon('statIcons', 'icon_stat_gold_earned'),
+  /** Art fidelity settings icons (still 04). Fall back via drawSettings if atlas missing. */
+  setSpeaker: icon('icons_settings', 'icon_speaker'),
+  setSfx: icon('icons_settings', 'icon_sfx'),
+  setNote: icon('icons_settings', 'icon_note'),
+  setShake: icon('icons_settings', 'icon_shake'),
+  setMotion: icon('icons_settings', 'icon_motion'),
+  setBurst: icon('icons_settings', 'icon_burst'),
+  setHourglass: icon('icons_settings', 'icon_hourglass'),
+  setWindow: icon('icons_settings', 'icon_window'),
+  setFullscreen: icon('icons_settings', 'icon_fullscreen'),
+  setSkull: icon('icons_settings', 'icon_skull_reset'),
 }
