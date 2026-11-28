@@ -2,182 +2,182 @@
  "frames": {
   "modal_riveted": {
    "frame": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 48
+    "x": 16,
+    "y": 8,
+    "w": 32,
+    "h": 32
    },
    "rotated": false,
-   "trimmed": false,
+   "trimmed": true,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 32,
+    "h": 32
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 32,
+    "h": 32
    }
   },
   "frame_riveted": {
    "frame": {
-    "x": 65,
+    "x": 73,
     "y": 0,
-    "w": 64,
+    "w": 48,
     "h": 48
    },
    "rotated": false,
-   "trimmed": false,
+   "trimmed": true,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
+    "w": 48,
     "h": 48
    },
    "sourceSize": {
-    "w": 64,
+    "w": 48,
     "h": 48
    }
   },
   "wood_bar_rivets": {
    "frame": {
     "x": 130,
-    "y": 0,
+    "y": 16,
     "w": 64,
-    "h": 48
+    "h": 16
    },
    "rotated": false,
-   "trimmed": false,
+   "trimmed": true,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 16
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 16
    }
   },
   "slider_knob_notched": {
    "frame": {
-    "x": 195,
-    "y": 0,
-    "w": 64,
-    "h": 48
+    "x": 220,
+    "y": 17,
+    "w": 14,
+    "h": 14
    },
    "rotated": false,
-   "trimmed": false,
+   "trimmed": true,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 14,
+    "h": 14
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 14,
+    "h": 14
    }
   },
   "slider_knob_notched_press": {
    "frame": {
-    "x": 0,
-    "y": 49,
-    "w": 64,
-    "h": 48
+    "x": 25,
+    "y": 66,
+    "w": 14,
+    "h": 14
    },
    "rotated": false,
-   "trimmed": false,
+   "trimmed": true,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 14,
+    "h": 14
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 14,
+    "h": 14
    }
   },
   "slider_track_gold": {
    "frame": {
-    "x": 65,
-    "y": 49,
-    "w": 64,
-    "h": 48
+    "x": 81,
+    "y": 70,
+    "w": 32,
+    "h": 6
    },
    "rotated": false,
-   "trimmed": false,
+   "trimmed": true,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 32,
+    "h": 6
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 32,
+    "h": 6
    }
   },
   "stat_tile_riveted": {
    "frame": {
-    "x": 130,
-    "y": 49,
-    "w": 64,
-    "h": 48
+    "x": 150,
+    "y": 61,
+    "w": 24,
+    "h": 24
    },
    "rotated": false,
-   "trimmed": false,
+   "trimmed": true,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 24,
+    "h": 24
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 24,
+    "h": 24
    }
   },
   "flourish_gold_left": {
    "frame": {
-    "x": 195,
-    "y": 49,
-    "w": 64,
-    "h": 48
+    "x": 205,
+    "y": 63,
+    "w": 21,
+    "h": 21
    },
    "rotated": false,
-   "trimmed": false,
+   "trimmed": true,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 21,
+    "h": 21
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 21,
+    "h": 21
    }
   },
   "flourish_gold_right": {
    "frame": {
-    "x": 0,
-    "y": 98,
-    "w": 64,
-    "h": 48
+    "x": 33,
+    "y": 112,
+    "w": 21,
+    "h": 21
    },
    "rotated": false,
-   "trimmed": false,
+   "trimmed": true,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 48
+    "w": 21,
+    "h": 21
    },
    "sourceSize": {
-    "w": 64,
-    "h": 48
+    "w": 21,
+    "h": 21
    }
   }
  },
@@ -192,6 +192,32 @@
   "scale": "1",
   "atlas": "chrome_still",
   "note": "Thick riveted frames, notched slider knobs, footer rivets, gold flourishes",
-  "palette": "TapKeep C tokens (ui-cohesion.md)"
+  "palette": "TapKeep C tokens (ui-cohesion.md)",
+  "slices": {
+   "modal_riveted": {
+    "l": 8,
+    "r": 8,
+    "t": 8,
+    "b": 8
+   },
+   "frame_riveted": {
+    "l": 12,
+    "r": 12,
+    "t": 12,
+    "b": 12
+   },
+   "wood_bar_rivets": {
+    "l": 10,
+    "r": 10,
+    "t": 4,
+    "b": 4
+   },
+   "stat_tile_riveted": {
+    "l": 6,
+    "r": 6,
+    "t": 6,
+    "b": 6
+   }
+  }
  }
 }

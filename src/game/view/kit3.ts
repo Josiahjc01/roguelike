@@ -37,19 +37,21 @@ const SLICES: Record<string, [number, number, number, number]> = {
   bar_fill_green: [1, 1, 2, 2],
 }
 for (const [name, [l, r, t, b]] of Object.entries(SLICES)) P3[name] = { key: `ui_kit3:${name}`, l, r, t, b }
-// Art #5 Design-gap chrome (art_code_wiring.json → design_gap_art)
+// Art #5 Design-gap chrome (art_code_wiring.json → design_gap_art).
+// chrome_still cells are trimmed in JSON to content bounds (were padded 64×48).
 P3.frame_riveted = { key: 'frame_riveted:frame_riveted', l: 12, r: 12, t: 12, b: 12 }
-P3.modal_riveted = { key: 'chrome_still:modal_riveted', l: 12, r: 12, t: 12, b: 12 }
-P3.wood_bar_rivets = { key: 'chrome_still:wood_bar_rivets', l: 10, r: 10, t: 8, b: 8 }
-P3.stat_tile_riveted = { key: 'chrome_still:stat_tile_riveted', l: 8, r: 8, t: 8, b: 8 }
+P3.modal_riveted = { key: 'chrome_still:modal_riveted', l: 7, r: 7, t: 7, b: 7 }
+P3.wood_bar_rivets = { key: 'chrome_still:wood_bar_rivets', l: 8, r: 8, t: 2, b: 2 }
+P3.stat_tile_riveted = { key: 'chrome_still:stat_tile_riveted', l: 4, r: 4, t: 4, b: 4 }
 
 /** Prefer Art riveted chrome when atlases are loaded; else kit3 `modal` / `wood_bar`. */
 export function chromeNine(scene: Phaser.Scene, kind: 'modal' | 'wood_bar' | 'tile', w: number, h: number): string {
-  if (kind === 'modal' && scene.textures.exists('chrome_still') && scene.textures.get('chrome_still').has('modal_riveted')) {
-    return nine(scene, 'modal_riveted', w, h)
-  }
+  // Prefer standalone 48×48 hatched frame (still 02) over chrome_still's smaller modal_riveted.
   if (kind === 'modal' && scene.textures.exists('frame_riveted')) {
     return nine(scene, 'frame_riveted', w, h)
+  }
+  if (kind === 'modal' && scene.textures.exists('chrome_still') && scene.textures.get('chrome_still').has('modal_riveted')) {
+    return nine(scene, 'modal_riveted', w, h)
   }
   if (kind === 'wood_bar' && scene.textures.exists('chrome_still') && scene.textures.get('chrome_still').has('wood_bar_rivets')) {
     return nine(scene, 'wood_bar_rivets', w, h)
@@ -547,11 +549,12 @@ export function slider(
   const stillChrome = scene.textures.exists('chrome_still') && scene.textures.get('chrome_still').has('slider_knob_notched')
   if (stillChrome) {
     // Art notched knob + gold track (Design gap still 04)
-    const track = kitSlice(scene, { key: 'chrome_still:slider_track_gold', l: 8, r: 8, t: 0, b: 0 }, `chrome-slider-${w}`, w, 10)
-    root.add(scene.add.image(x, y + 2, track).setOrigin(0, 0))
+    const track = kitSlice(scene, { key: 'chrome_still:slider_track_gold', l: 8, r: 8, t: 0, b: 0 }, `chrome-slider-${w}`, w, 6)
+    root.add(scene.add.image(x, y + 4, track).setOrigin(0, 0))
     const fillW = Math.round((w - 4) * value)
-    if (fillW > 0) root.add(scene.add.rectangle(x + 2, y + 4, fillW, 6, C.gold).setOrigin(0, 0))
-    const knob = scene.add.image(x + Math.round((w - 12) * value), y - 1, 'chrome_still', 'slider_knob_notched').setOrigin(0, 0).setDisplaySize(14, 14)
+    if (fillW > 0) root.add(scene.add.rectangle(x + 2, y + 5, fillW, 4, C.gold).setOrigin(0, 0))
+    // Trimmed chrome_still knob is already 14×14 (notched).
+    const knob = scene.add.image(x + Math.round((w - 14) * value), y, 'chrome_still', 'slider_knob_notched').setOrigin(0, 0)
     root.add(knob)
     ui.add({
       x: x - 4,

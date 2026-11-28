@@ -7,7 +7,7 @@ import { CASTLE_X, GROUND_Y } from '../data/layout'
 import { ENEMIES } from '../data/enemies'
 import { session } from '../session'
 import { atlases } from './assets'
-import { Btn, C, chromeNine, I, resetScroll, txt, type IconRef } from './kit3'
+import { Btn, C, chromeNine, I, nine, resetScroll, txt, type IconRef } from './kit3'
 import { attachLogoCritter } from './motion'
 import { LAYOUT } from './theme'
 import { drawRelicChamber } from './relicChamber'
@@ -214,7 +214,8 @@ export class MetaScene extends Phaser.Scene {
     const x = Math.round(LAYOUT.bufferW / 2 - w / 2)
     const y = 82
     root.add(this.add.rectangle(x + LAYOUT.modal.shadow, y + LAYOUT.modal.shadow, w, h, C.outline, 0.35).setOrigin(0, 0))
-    root.add(this.add.image(x, y, chromeNine(this, 'modal', w, h)).setOrigin(0, 0))
+    // Still 01 menu panel stays kit3 parchment modal (riveted frame is Crown Tree / settings).
+    root.add(this.add.image(x, y, nine(this, 'modal', w, h)).setOrigin(0, 0))
     this.ui.add({ x, y, w, h, silent: true })
     let cy = y + pad
     new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, playH, {
