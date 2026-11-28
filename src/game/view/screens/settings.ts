@@ -12,21 +12,10 @@ import { Btn, C, I, iconTile, modal, slider, toggle, txt, type IconRef } from '.
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
-/** kit3 fallbacks when Art `icons_settings` atlas is missing. */
-const KIT_ICON: Record<SettingsControl['id'], IconRef> = {
-  masterVolume: I.speaker,
-  sfxVolume: I.speaker,
-  musicVolume: I.note,
-  screenshakeIntensity: I.shake,
-  reducedMotion: I.motion,
-  damageNumbers: I.crit,
-  showFps: I.time,
-  displayScale: I.window,
-  fullscreen: I.window,
-  resetSave: I.skull,
-}
-
-/** Art #5 still-04 glyphs (trimmed to 16×16 in atlas JSON). */
+/**
+ * Prefer Art `icons_settings` when frames are real 16×16 glyphs.
+ * Art #5 tip still ships padded 32×16 cells with wrong sheet content — use kit3 until Art updates.
+ */
 const ART_ICON: Partial<Record<SettingsControl['id'], IconRef>> = {
   masterVolume: I.setSpeaker,
   sfxVolume: I.setSfx,
@@ -40,9 +29,29 @@ const ART_ICON: Partial<Record<SettingsControl['id'], IconRef>> = {
   resetSave: I.setSkull,
 }
 
+const KIT_ICON: Record<SettingsControl['id'], IconRef> = {
+  masterVolume: I.speaker,
+  sfxVolume: I.speaker,
+  musicVolume: I.note,
+  screenshakeIntensity: I.shake,
+  reducedMotion: I.motion,
+  damageNumbers: I.crit,
+  showFps: I.time,
+  displayScale: I.window,
+  fullscreen: I.window,
+  resetSave: I.skull,
+}
+
+function artSettingsReady(scene: Phaser.Scene, ref: IconRef): boolean {
+  if (!scene.textures.exists(ref.key) || !scene.textures.get(ref.key).has(ref.frame)) return false
+  const frame = scene.textures.get(ref.key).get(ref.frame)
+  // Accept only tight 16×16 (or ≤18) glyphs — reject padded 32×16 Art placeholders.
+  return frame.cutWidth <= 18 && frame.cutHeight <= 18 && frame.cutWidth >= 12 && frame.cutHeight >= 12
+}
+
 function controlIcon(scene: Phaser.Scene, id: SettingsControl['id']): IconRef {
   const art = ART_ICON[id]
-  if (art && scene.textures.exists(art.key) && scene.textures.get(art.key).has(art.frame)) return art
+  if (art && artSettingsReady(scene, art)) return art
   return KIT_ICON[id]
 }
 

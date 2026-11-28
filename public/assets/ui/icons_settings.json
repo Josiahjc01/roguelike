@@ -2,21 +2,21 @@
  "frames": {
   "icon_speaker": {
    "frame": {
-    "x": 8,
+    "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -26,21 +26,21 @@
   },
   "icon_sfx": {
    "frame": {
-    "x": 41,
+    "x": 33,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -50,21 +50,21 @@
   },
   "icon_note": {
    "frame": {
-    "x": 74,
+    "x": 66,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -74,21 +74,21 @@
   },
   "icon_shake": {
    "frame": {
-    "x": 107,
+    "x": 99,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -98,21 +98,21 @@
   },
   "icon_motion": {
    "frame": {
-    "x": 140,
+    "x": 132,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -122,21 +122,21 @@
   },
   "icon_burst": {
    "frame": {
-    "x": 8,
+    "x": 0,
     "y": 17,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -146,21 +146,21 @@
   },
   "icon_hourglass": {
    "frame": {
-    "x": 41,
+    "x": 33,
     "y": 17,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -170,21 +170,21 @@
   },
   "icon_window": {
    "frame": {
-    "x": 74,
+    "x": 66,
     "y": 17,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -194,21 +194,21 @@
   },
   "icon_fullscreen": {
    "frame": {
-    "x": 107,
+    "x": 99,
     "y": 17,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -218,21 +218,21 @@
   },
   "icon_skull_reset": {
    "frame": {
-    "x": 140,
+    "x": 132,
     "y": 17,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "sourceSize": {
-    "w": 16,
+    "w": 32,
     "h": 16
    },
    "pivot": {
@@ -242,22 +242,22 @@
   },
   "slider_knob_still": {
    "frame": {
-    "x": 10,
-    "y": 38,
-    "w": 12,
-    "h": 12
+    "x": 0,
+    "y": 34,
+    "w": 32,
+    "h": 16
    },
    "rotated": false,
-   "trimmed": true,
+   "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 12
+    "w": 32,
+    "h": 16
    },
    "sourceSize": {
-    "w": 12,
-    "h": 12
+    "w": 32,
+    "h": 16
    },
    "pivot": {
     "x": 0.5,
