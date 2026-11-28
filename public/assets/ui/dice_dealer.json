@@ -4,20 +4,20 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 72
+    "w": 72,
+    "h": 80
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 72
+    "w": 72,
+    "h": 80
    },
    "sourceSize": {
-    "w": 64,
-    "h": 72
+    "w": 72,
+    "h": 80
    },
    "pivot": {
     "x": 0.5,
@@ -26,22 +26,22 @@
   },
   "dice_dealer_idle_1": {
    "frame": {
-    "x": 65,
+    "x": 73,
     "y": 0,
-    "w": 64,
-    "h": 72
+    "w": 72,
+    "h": 80
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 72
+    "w": 72,
+    "h": 80
    },
    "sourceSize": {
-    "w": 64,
-    "h": 72
+    "w": 72,
+    "h": 80
    },
    "pivot": {
     "x": 0.5,
@@ -50,22 +50,22 @@
   },
   "dice_dealer_lean_0": {
    "frame": {
-    "x": 130,
+    "x": 146,
     "y": 0,
-    "w": 64,
-    "h": 72
+    "w": 72,
+    "h": 80
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 72
+    "w": 72,
+    "h": 80
    },
    "sourceSize": {
-    "w": 64,
-    "h": 72
+    "w": 72,
+    "h": 80
    },
    "pivot": {
     "x": 0.5,
@@ -74,16 +74,16 @@
   }
  },
  "meta": {
-  "app": "still-fidelity-pass",
+  "app": "art-fidelity-fix",
   "image": "dice_dealer.png",
   "format": "RGBA8888",
   "size": {
-   "w": 194,
-   "h": 72
+   "w": 218,
+   "h": 80
   },
   "scale": "1",
   "atlas": "dice_dealer",
-  "note": "Dealer from still 06"
+  "note": "still 06 dealer"
  },
  "animations": {
   "dice_dealer_idle": {
@@ -94,14 +94,6 @@
    ],
    "frameRate": 4,
    "repeat": -1
-  },
-  "dice_dealer_lean": {
-   "key": "dice_dealer_lean",
-   "frames": [
-    "dice_dealer_lean_0"
-   ],
-   "frameRate": 1,
-   "repeat": 0
   }
  }
 }

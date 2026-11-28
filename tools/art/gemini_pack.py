@@ -217,18 +217,39 @@ def draw_tree(im, x, y, r, pine=False):
 
 
 def draw_ruin(im, x, y, w=18, h=28):
+    """Castle ruin with clear stone contrast vs mountain fill (still 01)."""
+    stone = C['steelDark']
+    stoneLight = C['steel']
+    mortar = C['iron']
     for yy in range(y - h, y):
         for xx in range(x, x + w):
-            c = C['mountain'] if (xx + yy) % 5 else C['mountainDark']
+            # brick blocks
+            if (xx // 3 + yy // 3) % 2:
+                c = stoneLight if (xx + yy) % 7 else stone
+            else:
+                c = mortar
             px(im, xx, yy, c)
+    # dark outline
+    for yy in range(y - h, y):
+        px(im, x, yy, C['outline'])
+        px(im, x + w - 1, yy, C['outline'])
+    for xx in range(x, x + w):
+        px(im, xx, y - 1, C['outline'])
     # crenellations
     for i in range(0, w, 4):
-        for yy in range(y - h - 3, y - h):
-            for xx in range(x + i, x + i + 2):
-                px(im, xx, yy, C['mountainDark'])
+        for yy in range(y - h - 4, y - h):
+            for xx in range(x + i, min(x + i + 2, x + w)):
+                px(im, xx, yy, stone)
+                px(im, xx, y - h - 4, C['outline'])
+    # broken top gap
+    gap = x + w // 2
+    for yy in range(y - h - 2, y - h + 6):
+        for xx in range(gap - 1, gap + 2):
+            px(im, xx, yy, (0, 0, 0, 0))
     # vine
-    for i in range(6):
-        px(im, x + 2 + (i % 2), y - 10 - i * 2, C['grassDark'])
+    for i in range(8):
+        px(im, x + 2 + (i % 2), y - 8 - i * 2, C['grassDark'])
+        px(im, x + w - 3, y - 6 - i * 2, C['grass'])
 
 
 def flower(im, x, y, c):
@@ -239,8 +260,38 @@ def flower(im, x, y, c):
     px(im, x, y + 1, C['grassDark'])
 
 
+def draw_menu_goblin() -> Image.Image:
+    """Small path goblin matching still-01 critter (for field composite)."""
+    im = Image.new('RGBA', (40, 48), (0, 0, 0, 0))
+    # body
+    fill_ellipse(im, 18, 28, 10, 12, C['goblin'])
+    fill_ellipse(im, 18, 28, 7, 9, C['goblinDark'])
+    # head
+    fill_ellipse(im, 18, 14, 9, 8, C['goblin'])
+    px(im, 14, 13, C['outline'])
+    px(im, 22, 13, C['outline'])
+    # ears
+    for y in range(6, 14):
+        px(im, 8, y, C['goblinDark'])
+        px(im, 28, y, C['goblinDark'])
+    px(im, 7, 8, C['goblin'])
+    px(im, 29, 8, C['goblin'])
+    # shield + axe
+    for y in range(20, 36):
+        for x in range(26, 34):
+            if abs(x - 30) + (y - 20) // 2 < 8:
+                px(im, x, y, C['woodLight'] if y < 26 else C['woodMid'])
+    for y in range(16, 38):
+        px(im, 10, y, C['woodDark'])
+    px(im, 9, 16, C['steel'])
+    px(im, 11, 16, C['steel'])
+    px(im, 8, 17, C['steel'])
+    px(im, 12, 17, C['steel'])
+    return outline_auto(im)
+
+
 def draw_menu_layers() -> dict[str, Image.Image]:
-    """Parallax-ready meadow layers matching still 01 / cohesion env tokens."""
+    """Continuous meadow (no strip tiling) — denser flowers + castle ruins for still 01."""
     W, H = 640, 360
     sky = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     for y in range(0, 200):
@@ -248,12 +299,15 @@ def draw_menu_layers() -> dict[str, Image.Image]:
         c = tuple(int(C['skyDeep'][i] + (C['sky'][i] - C['skyDeep'][i]) * t) for i in range(3)) + (255,)
         for x in range(W):
             sky.putpixel((x, y), c)
-    fill_ellipse(sky, 540, 58, 26, 26, C['sun'])
-    fill_ellipse(sky, 540, 58, 14, 14, C['sunCore'])
+    # sun + soft halo
+    fill_ellipse(sky, 560, 48, 34, 34, (*C['sun'][:3], 90))
+    fill_ellipse(sky, 560, 48, 26, 26, C['sun'])
+    fill_ellipse(sky, 560, 48, 14, 14, C['sunCore'])
     draw_cloud(sky, 90, 48, 22)
     draw_cloud(sky, 210, 36, 16)
     draw_cloud(sky, 360, 55, 20)
     draw_cloud(sky, 480, 42, 14)
+    draw_cloud(sky, 300, 28, 12)
 
     mountains = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     peaks = [(40, 170, 90), (140, 155, 110), (280, 165, 100), (420, 150, 120), (560, 160, 95)]
@@ -263,54 +317,92 @@ def draw_menu_layers() -> dict[str, Image.Image]:
             for y in range(base - h, base):
                 shade = C['mountainDark'] if (x + y) % 7 == 0 else C['mountain']
                 px(mountains, x, y, shade)
-    draw_ruin(mountains, 120, 168, 16, 34)
-    draw_ruin(mountains, 470, 160, 20, 40)
+    # Fill under peaks so no sky strip leaks between mountains and hills
+    mp = mountains.load()
+    for x in range(W):
+        top = None
+        for y in range(80, 178):
+            if mp[x, y][3]:
+                top = y
+                break
+        if top is not None:
+            fill_c = mp[x, top]
+            for y in range(top, 178):
+                if not mp[x, y][3]:
+                    mp[x, y] = fill_c
+
+    # Design: multiple castle ruins across the ridge
+    draw_ruin(mountains, 100, 168, 16, 34)
+    draw_ruin(mountains, 250, 162, 14, 28)
+    draw_ruin(mountains, 360, 158, 18, 32)
+    draw_ruin(mountains, 470, 160, 22, 42)
+    draw_ruin(mountains, 545, 155, 14, 26)
 
     hills = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    # Continuous hill band so no sky strip shows between mountains and meadow
+    for y in range(155, 210):
+        for x in range(W):
+            wave = int(10 * math.sin(x * 0.02) + 6 * math.sin(x * 0.05 + 1))
+            if y >= 175 + wave:
+                c = C['grass'] if y > 185 + wave // 2 else C['grassLight']
+                j = ((x * 5 + y) % 7) - 3
+                px(hills, x, y, tuple(max(0, min(255, c[i] + j)) for i in range(3)) + (255,))
     for cx, cy, rx, ry in ((110, 195, 100, 28), (320, 200, 130, 32), (520, 192, 110, 26)):
         fill_ellipse(hills, cx, cy, rx, ry, C['grass'])
         fill_ellipse(hills, cx - 10, cy - 4, rx * 0.7, ry * 0.7, C['grassLight'])
-    for tx, ty, r, pine in ((60, 178, 16, True), (150, 170, 20, False), (240, 182, 14, True),
-                            (400, 174, 18, False), (520, 168, 22, True), (580, 176, 15, False)):
+    for tx, ty, r, pine in ((60, 178, 16, True), (95, 172, 12, True), (150, 170, 20, False),
+                            (240, 182, 14, True), (400, 174, 18, False), (450, 170, 12, True),
+                            (520, 168, 22, True), (580, 176, 15, False)):
         draw_tree(hills, tx, ty, r, pine=pine)
 
     meadow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     for y in range(200, 280):
         band = C['grassLight'] if y < 230 else C['grass']
         for x in range(W):
-            meadow.putpixel((x, y), band)
-    for i in range(120):
+            # micro texture — continuous, not tiled strips
+            j = ((x * 7 + y * 3) % 9) - 4
+            c = tuple(max(0, min(255, band[i] + (j if i < 2 else j // 2))) for i in range(3)) + (255,)
+            meadow.putpixel((x, y), c)
+    for i in range(180):
         x = (i * 53) % W
         y = 210 + (i * 17) % 60
         px(meadow, x, y, C['grassDark'] if i % 3 else C['grassLight'])
-    for fx, fy, col in ((90, 240, C['flowerR']), (140, 250, C['flowerY']), (200, 235, C['flowerB']),
-                        (260, 255, C['flowerR']), (330, 245, C['flowerY']), (410, 238, C['flowerB']),
-                        (480, 252, C['flowerR']), (560, 242, C['flowerY']), (180, 268, C['flowerB']),
-                        (380, 265, C['flowerR'])):
-        flower(meadow, fx, fy, col)
+    # Design: dense flower field (still 01 midground) — irregular scatter, not rows
+    flower_cols = (C['flowerR'], C['flowerY'], C['flowerB'], C['cream'], C['flowerR'], C['flowerY'])
+    for i in range(320):
+        # LCG scatter so blooms don't form modular horizontal stripes
+        x = (i * 1103515245 + 12345) % (W - 24) + 12
+        y = 212 + ((i * 214013 + 2531011) % 58)
+        # thin out near outpost / goblin zones slightly
+        if x < 110 and y > 245:
+            continue
+        if x > 520 and y > 250:
+            continue
+        flower(meadow, x, y, flower_cols[i % len(flower_cols)])
+        # occasional denser cluster
+        if i % 11 == 0:
+            flower(meadow, min(W - 4, x + 3), min(275, y + 2), flower_cols[(i + 1) % len(flower_cols)])
+            flower(meadow, max(4, x - 2), max(210, y - 3), flower_cols[(i + 2) % len(flower_cols)])
 
     path = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    for y in range(270, 340):
+    for y in range(270, H):
         for x in range(W):
             path.putpixel((x, y), C['path'] if (x + y * 3) % 11 else C['pathDark'])
-    # pebbles / mounds
-    for mx, my in ((120, 300), (280, 310), (450, 295), (520, 315)):
+    for mx, my in ((120, 300), (280, 310), (450, 295), (520, 315), (360, 305)):
         fill_ellipse(path, mx, my, 10, 5, C['pathDark'])
         fill_ellipse(path, mx - 2, my - 1, 4, 2, C['leather'])
-    for y in range(340, H):
-        for x in range(W):
-            path.putpixel((x, y), C['grassDark'] if y > 350 else C['grass'])
 
-    # composite field (no UI)
+    # composite field (no UI) — continuous painter, never strip-tiled
     field = Image.new('RGBA', (W, H), C['skyDeep'])
     for layer in (sky, mountains, hills, meadow, path):
         field.alpha_composite(layer)
 
-    # props sitting on path
     outpost = draw_outpost()
     field.paste(outpost, (36, 210), outpost)
     sign = draw_signpost()
-    field.paste(sign, (300, 235), sign)
+    field.paste(sign, (200, 235), sign)
+    goblin = draw_menu_goblin()
+    field.paste(goblin, (530, 268), goblin)
 
     sun = Image.new('RGBA', (48, 48), (0, 0, 0, 0))
     fill_ellipse(sun, 24, 24, 18, 18, (*C['sun'][:3], 180))
@@ -332,6 +424,7 @@ def draw_menu_layers() -> dict[str, Image.Image]:
         'cloud': cloud,
         'prop_outpost': outpost,
         'prop_signpost': sign,
+        'prop_menu_goblin': goblin,
     }
 
 
@@ -639,11 +732,20 @@ def extra_ui_icons() -> dict[str, Image.Image]:
 
 
 def dice_props() -> dict[str, Image.Image]:
-    def die(face_color, pip_color, value=5) -> Image.Image:
-        im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-        for y in range(2, 14):
-            for x in range(2, 14):
-                px(im, x, y, face_color)
+    """Still-06 scale: red/cream dice, wood cups, felt with gold stitching, bar flourishes."""
+
+    def die(face_color, pip_color, value=5, size=16) -> Image.Image:
+        im = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+        m = max(2, size // 8)
+        for y in range(m, size - m):
+            for x in range(m, size - m):
+                c = face_color
+                if y == m or x == m:
+                    c = tuple(min(255, v + 25) for v in face_color[:3]) + (255,)
+                if y == size - m - 1 or x == size - m - 1:
+                    c = tuple(max(0, v - 35) for v in face_color[:3]) + (255,)
+                px(im, x, y, c)
+        s = size / 16
         pips = {
             1: [(8, 8)],
             2: [(5, 5), (10, 10)],
@@ -653,28 +755,69 @@ def dice_props() -> dict[str, Image.Image]:
             6: [(5, 4), (10, 4), (5, 8), (10, 8), (5, 12), (10, 12)],
         }[value]
         for x, y in pips:
-            px(im, x, y, pip_color)
+            xx, yy = int(x * s), int(y * s)
+            for dy in range(-1 if size >= 24 else 0, 2 if size >= 24 else 1):
+                for dx in range(-1 if size >= 24 else 0, 2 if size >= 24 else 1):
+                    px(im, xx + dx, yy + dy, pip_color)
         return outline_auto(im)
 
-    cup = Image.new('RGBA', (20, 16), (0, 0, 0, 0))
-    for y in range(4, 14):
-        for x in range(2, 18):
-            cup.putpixel((x, y), C['woodMid'] if y < 8 else C['woodDark'])
-    for x in range(1, 19):
-        cup.putpixel((x, 4), C['leather'])
-    cup = outline_auto(cup)
+    def make_cup() -> Image.Image:
+        im = Image.new('RGBA', (36, 28), (0, 0, 0, 0))
+        for y in range(8, 26):
+            for x in range(4, 32):
+                px(im, x, y, C['woodMid'] if y < 14 else C['woodDark'])
+        for x in range(2, 34):
+            px(im, x, 8, C['leather'])
+            px(im, x, 9, C['woodLight'])
+        fill_ellipse(im, 30, 14, 4, 4, C['outline'])
+        return outline_auto(im)
 
-    felt = Image.new('RGBA', (96, 48), (0, 0, 0, 0))
-    for y in range(2, 46):
-        for x in range(2, 94):
-            felt.putpixel((x, y), (0x3A, 0x6E, 0x3A, 255) if (x + y) % 9 else (0x2F, 0x5A, 0x2A, 255))
-    for x in range(2, 94):
-        felt.putpixel((x, 2), C['grassLight'])
-        felt.putpixel((x, 45), C['grassDark'])
-    for y in range(2, 46):
-        felt.putpixel((2, y), C['grassLight'])
-        felt.putpixel((93, y), C['grassDark'])
-    felt = outline_auto(felt)
+    cup = make_cup()
+    cup_b = cup.transpose(Image.FLIP_LEFT_RIGHT)
+
+    def make_felt(w=240, h=100) -> Image.Image:
+        felt = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        for y in range(h):
+            for x in range(w):
+                if x < 3 or y < 3 or x >= w - 3 or y >= h - 3:
+                    felt.putpixel((x, y), (0x2F, 0x5A, 0x2A, 255))
+                else:
+                    felt.putpixel((x, y), (0x4A, 0x8A, 0x4A, 255) if (x + y) % 11 else (0x3A, 0x6E, 0x3A, 255))
+        # gold stitch border + corner circles (still 06)
+        for x in range(4, w - 4):
+            felt.putpixel((x, 4), C['gold'])
+            felt.putpixel((x, h - 5), C['gold'])
+            if x % 8 == 0:
+                felt.putpixel((x, 5), C['goldDark'])
+                felt.putpixel((x, h - 6), C['goldDark'])
+        for y in range(4, h - 4):
+            felt.putpixel((4, y), C['gold'])
+            felt.putpixel((w - 5, y), C['gold'])
+            if y % 8 == 0:
+                felt.putpixel((5, y), C['goldDark'])
+                felt.putpixel((w - 6, y), C['goldDark'])
+        for cx, cy in ((10, 10), (w - 11, 10), (10, h - 11), (w - 11, h - 11)):
+            fill_ellipse(felt, cx, cy, 2, 2, C['gold'])
+            px(felt, cx, cy, C['cream'])
+        return outline_auto(felt)
+
+    felt_lg = make_felt(240, 100)
+    felt = make_felt(96, 48)
+
+    def flourish(flip=False) -> Image.Image:
+        im = Image.new('RGBA', (48, 24), (0, 0, 0, 0))
+        for t in range(20):
+            px(im, 2 + t, 2, C['gold'])
+            px(im, 2, 2 + t if 2 + t < 24 else 23, C['gold'])
+            px(im, 3 + t, 3, C['goldDark'])
+            if 3 + t < 24:
+                px(im, 3, 3 + t, C['goldDark'])
+        for t in range(8):
+            px(im, 8 + t, 6, C['gold'])
+            px(im, 6, 8 + t, C['gold'])
+            px(im, 14, 4 + t, C['cream'])
+            px(im, 4 + t, 14, C['cream'])
+        return im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im
 
     coins = Image.new('RGBA', (24, 16), (0, 0, 0, 0))
     for i, (cx, cy) in enumerate(((6, 10), (12, 8), (18, 10), (10, 12))):
@@ -702,24 +845,145 @@ def dice_props() -> dict[str, Image.Image]:
     fill_ellipse(lantern, 8, 10, 3, 4, C['sunCore'])
     lantern = outline_auto(lantern)
 
-    return {
-        'dice_red_1': die(C['red'], C['cream'], 1),
-        'dice_red_2': die(C['red'], C['cream'], 2),
-        'dice_red_3': die(C['red'], C['cream'], 3),
-        'dice_red_4': die(C['red'], C['cream'], 4),
-        'dice_red_5': die(C['red'], C['cream'], 5),
-        'dice_red_6': die(C['red'], C['cream'], 6),
-        'dice_cream_1': die(C['parchLight'], C['woodDark'], 1),
-        'dice_cream_2': die(C['parchLight'], C['woodDark'], 2),
-        'dice_cream_3': die(C['parchLight'], C['woodDark'], 3),
-        'dice_cream_4': die(C['parchLight'], C['woodDark'], 4),
-        'dice_cream_5': die(C['parchLight'], C['woodDark'], 5),
-        'dice_cream_6': die(C['parchLight'], C['woodDark'], 6),
+    frames = {}
+    for v in range(1, 7):
+        frames[f'dice_red_{v}'] = die(C['red'], C['cream'], v, 16)
+        frames[f'dice_cream_{v}'] = die(C['parchLight'], C['woodDark'], v, 16)
+        frames[f'dice_red_lg_{v}'] = die(C['red'], C['cream'], v, 32)
+        frames[f'dice_cream_lg_{v}'] = die(C['parchLight'], C['woodDark'], v, 32)
+    frames.update({
         'dice_cup': cup,
+        'dice_cup_b': cup_b,
         'felt_mat': felt,
+        'felt_mat_lg': felt_lg,
         'coin_stack': coins,
         'prop_candle': candle,
         'prop_lantern': lantern,
+        'flourish_gold_left': flourish(False),
+        'flourish_gold_right': flourish(True),
+    })
+    return frames
+
+
+def chrome_still_frames() -> dict[str, Image.Image]:
+    """Wave/settings/crown riveted chrome + notched slider knobs (stills 02–04)."""
+
+    def modal_riveted() -> Image.Image:
+        im = Image.new('RGBA', (32, 32), (0, 0, 0, 0))
+        for y in range(32):
+            for x in range(32):
+                if x < 4 or x >= 28 or y < 4 or y >= 28:
+                    px(im, x, y, C['woodDark'])
+                elif x < 6 or x >= 26 or y < 6 or y >= 26:
+                    px(im, x, y, C['woodMid'])
+                else:
+                    px(im, x, y, C['parchLight'])
+        for y in range(6, 26):
+            px(im, 6, y, C['cream'])
+            px(im, 25, y, C['leather'])
+        for x in range(6, 26):
+            px(im, x, 6, C['cream'])
+            px(im, x, 25, C['leather'])
+        for cx, cy in ((3, 3), (28, 3), (3, 28), (28, 28)):
+            px(im, cx, cy, C['cream'])
+            px(im, cx - 1, cy, C['steelDark'])
+            px(im, cx + 1, cy, C['steelDark'])
+            px(im, cx, cy - 1, C['steelDark'])
+            px(im, cx, cy + 1, C['steelDark'])
+        for x, y in ((0, 0), (31, 0), (0, 31), (31, 31)):
+            px(im, x, y, (0, 0, 0, 0))
+        return im
+
+    def frame_thick() -> Image.Image:
+        """48×48 thick riveted metal/wood frame for Crown Tree (slice 12)."""
+        im = Image.new('RGBA', (48, 48), (0, 0, 0, 0))
+        for y in range(48):
+            for x in range(48):
+                if x < 10 or x >= 38 or y < 10 or y >= 38:
+                    px(im, x, y, C['iron'] if (x + y) % 5 else C['steelDark'])
+                elif x < 12 or x >= 36 or y < 12 or y >= 36:
+                    px(im, x, y, C['woodDark'])
+                else:
+                    px(im, x, y, C['parchLight'] if y == 12 or x == 12 else C['parch'])
+        for cx, cy in ((3, 3), (44, 3), (3, 44), (44, 44), (24, 3), (24, 44), (3, 24), (44, 24)):
+            px(im, cx, cy, C['cream'])
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                px(im, cx + dx, cy + dy, C['steelDark'])
+        for x, y in ((0, 0), (47, 0), (0, 47), (47, 47), (1, 0), (0, 1), (46, 0), (47, 1),
+                     (0, 46), (1, 47), (46, 47), (47, 46)):
+            px(im, x, y, (0, 0, 0, 0))
+        return im
+
+    def knob(notched=True, press=False) -> Image.Image:
+        # Still-04: square metallic thumb with clear vertical center notch
+        im = Image.new('RGBA', (14, 14), (0, 0, 0, 0))
+        for y in range(1, 13):
+            for x in range(1, 13):
+                c = C['steel'] if y < 5 else (C['steelDark'] if y > 9 else C['leather'])
+                if press:
+                    c = tuple(max(0, v - 30) for v in c[:3]) + (255,)
+                px(im, x, y, c)
+        for x in range(14):
+            px(im, x, 0, C['outline'])
+            px(im, x, 13, C['outline'])
+        for y in range(14):
+            px(im, 0, y, C['outline'])
+            px(im, 13, y, C['outline'])
+        if notched:
+            # deep vertical notch down the middle (still 04 thumb)
+            for y in range(2, 12):
+                px(im, 6, y, C['outline'])
+                px(im, 7, y, C['iron'])
+                px(im, 8, y, C['outline'])
+            px(im, 5, 3, C['cream'])
+            px(im, 9, 3, C['cream'])
+        return im
+
+    bar = Image.new('RGBA', (64, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(64):
+            px(bar, x, y, C['woodDark'] if y in (0, 15) or x in (0, 63) else C['woodMid'])
+    for x in range(4, 64, 8):
+        px(bar, x, 2, C['cream'])
+        px(bar, x, 13, C['leather'])
+
+    # riveted stat tile for wave-cleared (still 03)
+    tile = Image.new('RGBA', (24, 24), (0, 0, 0, 0))
+    for y in range(24):
+        for x in range(24):
+            if x < 2 or y < 2 or x >= 22 or y >= 22:
+                px(tile, x, y, C['woodDark'])
+            else:
+                px(tile, x, y, C['parch'])
+    for cx, cy in ((2, 2), (21, 2), (2, 21), (21, 21)):
+        px(tile, cx, cy, C['cream'])
+
+    track = Image.new('RGBA', (32, 6), C['gold'])
+
+    def flourish(flip=False) -> Image.Image:
+        im = Image.new('RGBA', (48, 24), (0, 0, 0, 0))
+        for t in range(20):
+            px(im, 2 + t, 2, C['gold'])
+            px(im, 2, min(23, 2 + t), C['gold'])
+            px(im, 3 + t, 3, C['goldDark'])
+            px(im, 3, min(23, 3 + t), C['goldDark'])
+        for t in range(8):
+            px(im, 8 + t, 6, C['gold'])
+            px(im, 6, 8 + t, C['gold'])
+            px(im, 14, 4 + t, C['cream'])
+            px(im, 4 + t, 14, C['cream'])
+        return im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im
+
+    return {
+        'modal_riveted': modal_riveted(),
+        'frame_riveted': frame_thick(),
+        'wood_bar_rivets': bar,
+        'slider_knob_notched': knob(True, False),
+        'slider_knob_notched_press': knob(True, True),
+        'slider_track_gold': track,
+        'stat_tile_riveted': tile,
+        'flourish_gold_left': flourish(False),
+        'flourish_gold_right': flourish(True),
     }
 
 
@@ -897,17 +1161,25 @@ def main() -> None:
         im.save(plates / f'{name}.png')
     print('wrote bg/plates/*')
 
-    # Still-01 wordmark crop (optional; kit logo.png stays the in-game brand asset)
+    # Still-01 wordmark with crown on T + critter on P (Design gap #1)
     logo_still = improve_logo(menu)
     ensure(OUT / 'ui' / 'logo_still.png')
     logo_still.save(OUT / 'ui' / 'logo_still.png')
-    # Ensure existing ui/logo.png keeps transparent black (do not overwrite hand kit)
     logo_path = OUT / 'ui' / 'logo.png'
+    # Prefer kit logo when it already has crown+critter; else use still crop
     if logo_path.exists():
-        logo = Image.open(logo_path).convert('RGBA')
-        logo = make_transparent_bg(logo, thresh=20)
-        logo.save(logo_path)
-        print('wrote ui/logo.png (transparent), ui/logo_still.png')
+        logo = make_transparent_bg(Image.open(logo_path).convert('RGBA'), thresh=20)
+        # keep kit if it has green critter pixels; otherwise replace with still crop
+        has_critter = any(
+            p[1] > p[0] + 20 and p[1] > p[2] + 10 and p[3] > 200
+            for p in logo.getdata()
+        )
+        if has_critter:
+            logo.save(logo_path)
+            print('wrote ui/logo.png (kit crown+critter), ui/logo_still.png')
+        else:
+            logo_still.save(logo_path)
+            print('wrote ui/logo.png from still crop (crown+critter), ui/logo_still.png')
     else:
         logo_still.save(logo_path)
         print('wrote ui/logo.png from still crop')
@@ -916,6 +1188,7 @@ def main() -> None:
     prop_frames = {
         'prop_outpost': layers['prop_outpost'],
         'prop_signpost': layers['prop_signpost'],
+        'prop_menu_goblin': layers['prop_menu_goblin'],
         **dice_props(),
     }
     write_atlas(
@@ -923,8 +1196,51 @@ def main() -> None:
         OUT / 'ui' / 'gemini_props.json',
         prop_frames,
         key='gemini_props',
-        note='Menu props + dice table props (stills 01, 06)',
+        note='Menu props + still-scale dice/cups/felt stitch + flourishes (stills 01, 06)',
         cols=8,
+    )
+    # Dedicated dice atlas (Code PR #3 wiring)
+    write_atlas(
+        OUT / 'ui' / 'dice_props.png',
+        OUT / 'ui' / 'dice_props.json',
+        dice_props(),
+        key='dice_props',
+        note='Still-06 red/cream dice (16+32), cups, felt stitch, gold flourishes',
+        cols=6,
+    )
+    # Riveted chrome + notched knobs (stills 02–04)
+    chrome = chrome_still_frames()
+    write_atlas(
+        OUT / 'ui' / 'chrome_still.png',
+        OUT / 'ui' / 'chrome_still.json',
+        chrome,
+        key='chrome_still',
+        note='Thick riveted frames, notched slider knobs, footer rivets, gold flourishes',
+        cols=4,
+    )
+    ensure(OUT / 'ui' / 'frame_riveted.png')
+    chrome['frame_riveted'].save(OUT / 'ui' / 'frame_riveted.png')
+    (OUT / 'ui' / 'frame_riveted.json').write_text(
+        json.dumps(
+            {
+                'frames': {
+                    'frame_riveted': {
+                        'frame': {'x': 0, 'y': 0, 'w': 48, 'h': 48},
+                        'rotated': False,
+                        'trimmed': False,
+                        'spriteSourceSize': {'x': 0, 'y': 0, 'w': 48, 'h': 48},
+                        'sourceSize': {'w': 48, 'h': 48},
+                    }
+                },
+                'meta': {
+                    'image': 'frame_riveted.png',
+                    'slices': {'frame_riveted': {'l': 12, 'r': 12, 't': 12, 'b': 12}},
+                    'note': 'Thick riveted Crown Tree / modal frame (still 02)',
+                },
+            },
+            indent=1,
+        )
+        + '\n'
     )
 
     npc_frames = slice_npcs(menu, tavern, dice)

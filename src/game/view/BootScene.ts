@@ -54,6 +54,7 @@ export class BootScene extends Phaser.Scene {
       loader.atlas('dice_props', 'assets/ui/dice_props.png', 'assets/ui/dice_props.json')
       loader.atlas('icons_settings', 'assets/ui/icons_settings.png', 'assets/ui/icons_settings.json')
       loader.atlas('chrome_still', 'assets/ui/chrome_still.png', 'assets/ui/chrome_still.json')
+      loader.image('frame_riveted', 'assets/ui/frame_riveted.png')
 
       // Backgrounds: meadow layers + tavern/dice hubs from Gemini stills
       loader.image('field', 'assets/bg/field.png')
