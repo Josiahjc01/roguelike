@@ -1,5 +1,4 @@
-import { changeSettings, desktopShell, readSettings, type DisplayScaleChoice } from '../../../modules/settings'
-import { session } from '../../session'
+import { changeSettings, desktopShell, readSettings, resetSave, type DisplayScaleChoice } from '../../../modules/settings'
 import { Btn, C, I, iconTile, modal, slider, toggle, txt, type IconRef } from '../kit3'
 import type { ScreenCtx } from './common'
 
@@ -76,7 +75,7 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
       no: 'Keep it',
       onYes: () => {
         opts.setConfirming(false)
-        void session.save?.wipe().then(() => opts.onReset())
+        void resetSave().then(() => opts.onReset())
       },
       onNo: () => opts.setConfirming(false),
     })

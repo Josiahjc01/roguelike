@@ -1,4 +1,5 @@
-import { scaledLoanPrincipal, TAVERN_DATA, tavernSpyCostForWave } from '../../../modules/tavern'
+import { DICE_BET_OPTIONS } from '../../../modules/dice'
+import { requestEnterGamble, scaledLoanPrincipal, TAVERN_DATA, tavernSpyCostForWave } from '../../../modules/tavern'
 import { session } from '../../session'
 import { Btn, C, I, modal, nine, row, txt } from '../kit3'
 import type { ScreenCtx } from './common'
@@ -15,7 +16,7 @@ const QUIPS = {
 export function drawTavern(ctx: ScreenCtx): void {
   const { scene, root, ui, sim } = ctx
   if (!sim) return
-  const f = modal(scene, root, ui, { y: 44, w: 480, h: 268, title: 'Tavern', onClose: ctx.close, dim: 0.35 })
+  const f = modal(scene, root, ui, { y: 36, w: 480, h: 288, title: 'Tavern', onClose: ctx.close, dim: 0.35 })
   const goldLabel = txt(scene, f.right - 20, f.y + 14, sim.gold.format(), 'bold').setOrigin(1, 0)
   root.add(goldLabel)
   root.add(scene.add.image(goldLabel.x - goldLabel.width - 18, f.y + 11, 'icons', 'icon_gold').setOrigin(0, 0))
@@ -88,8 +89,16 @@ export function drawTavern(ctx: ScreenCtx): void {
       ctx.redraw()
     },
   })
+  row(scene, root, ui, rx, f.top + 102, rw, {
+    icon: I.crit,
+    name: 'Gamble',
+    sub: `Dice table. Bets ${DICE_BET_OPTIONS.join(' / ')} gold`,
+    effect: '2d6',
+    price: { text: 'Play', icon: null, variant: 'brown' },
+    onBuy: () => requestEnterGamble(),
+  })
   root.add(
-    txt(scene, rx, f.top + 108, 'Loans repay themselves from wave gold. Unpaid debt at the end of a run trims your crowns.', 'body', C.woodMid).setMaxWidth(rw),
+    txt(scene, rx, f.top + 140, 'Loans repay themselves from wave gold. Unpaid debt at the end of a run trims your crowns.', 'body', C.woodMid).setMaxWidth(rw),
   )
   new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 30, 180, 22, { label: 'Back to shop', icon: I.back, onPress: ctx.close })
 }

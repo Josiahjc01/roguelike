@@ -2,6 +2,7 @@ import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { bindAchievements } from './achievements'
 import { bindCastleUpgrades } from './castleUpgrades'
+import { bindDice } from './dice'
 import { bindResearch } from './researchLab'
 import { bindSettings } from './settings'
 import { bindStats } from './stats'
@@ -18,5 +19,6 @@ export function bindModules(bus: EventBus<GameEventMap>): void {
   bindAchievements(bus)
   bindCastleUpgrades(bus)
   bindTavern(bus)
+  bindDice(bus)
   bindResearch(bus)
 }

@@ -1,10 +1,14 @@
 {
   "gamble": {
     "minWager": 10,
+    "betOptions": [10, 50],
     "winChance": 0.48,
     "winMultiplier": 2.0,
     "maxWagerFractionOfGold": 0.25,
-    "maxGamblesPerShopVisit": 1
+    "maxGamblesPerShopVisit": 3,
+    "dice": 2,
+    "sides": 6,
+    "rules": "Player and house each roll 2d6. Higher sum wins stake x winMultiplier; ties push."
   },
   "loan": {
     "tiers": [

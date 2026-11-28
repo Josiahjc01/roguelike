@@ -1,6 +1,7 @@
 import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { session } from '../game/session'
+export { resetSave } from './resetSave'
 
 /** Display scale only. The game buffer stays 640×360. */
 export type DisplayScaleChoice = 'auto' | 1 | 2 | 3 | 4

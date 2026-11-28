@@ -49,6 +49,19 @@ export function applyUnpaidLoanCrownCut(crowns: Big, owed: Big, goldEarnedThisRu
   return crowns.times(1 - ratio).floor().max(0)
 }
 
+/** Still 05: open the dice table from the tavern. Code listens for onEnterGamble. */
+export function requestEnterGamble(): void {
+  session.bus.emit('onRequestEnterGamble', {})
+}
+
+export function requestLeaveGamble(): void {
+  session.bus.emit('onRequestLeaveGamble', {})
+}
+
+export function requestDiceBet(amount: number): void {
+  session.bus.emit('onRequestDiceBet', { amount })
+}
+
 export function bindTavern(bus: EventBus<GameEventMap>): void {
   bus.on('onRequestTavernLoan', () => {
     const sim = session.sim
