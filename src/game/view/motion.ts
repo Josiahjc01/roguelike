@@ -1,4 +1,4 @@
-import Phaser from 'phaser'
+import type Phaser from 'phaser'
 import juice from '../data/juice.json'
 import { readSettings } from '../../modules/settings'
 
@@ -156,7 +156,7 @@ export function playDealerReact(scene: Phaser.Scene, dealer: Phaser.GameObjects.
   if (scene.anims.exists('dice_dealer:lean')) {
     dealer.setVisible(true)
     dealer.play('dice_dealer:lean')
-    dealer.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+    dealer.once('animationcomplete', () => {
       if (!dealer.scene) return
       if (scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
     })
