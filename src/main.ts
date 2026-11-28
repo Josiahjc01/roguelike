@@ -8,6 +8,7 @@ import { DevScene } from './game/view/DevScene'
 import { GameScene } from './game/view/GameScene'
 import { MetaScene } from './game/view/MetaScene'
 import { layoutCanvas } from './game/view/scale'
+import { C, hex } from './game/view/theme'
 import './style.css'
 
 document.title = GAME_TITLE
@@ -18,7 +19,7 @@ const game = new Phaser.Game({
   parent: 'game-root',
   width: INTERNAL_WIDTH,
   height: INTERNAL_HEIGHT,
-  backgroundColor: '#140e14',
+  backgroundColor: hex(C.night),
   banner: false,
   pixelArt: true,
   scale: {

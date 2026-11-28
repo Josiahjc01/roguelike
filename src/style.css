@@ -1,8 +1,37 @@
+/* TapKeep DOM chrome — mirror src/game/view/theme.ts (docs/ui-cohesion.md). */
+:root {
+  --tk-night: #140e14;
+  --tk-outline: #2a1a14;
+  --tk-hud: #342019;
+  --tk-wood-dark: #4a2e22;
+  --tk-wood-mid: #6e4630;
+  --tk-wood-light: #9a6a44;
+  --tk-leather: #c8925c;
+  --tk-parch-shadow: #b5a07a;
+  --tk-parch: #d8cca2;
+  --tk-parch-light: #ece2c2;
+  --tk-cream: #f8f0da;
+  --tk-gold: #eab544;
+  --tk-gold-dark: #b07a24;
+  --tk-red: #cc3a2e;
+  --tk-rust: #844030;
+  --tk-warn: #844030;
+  --tk-toggle-on: #8ec32e;
+  --tk-steel: #bab4aa;
+  --tk-steel-dark: #6f6a6a;
+  --tk-iron: #48403e;
+  --tk-ink-body: #5a3a28;
+  --tk-ink-bold: #4a2e22;
+  --tk-ink-title: #a8743e;
+  --tk-ink-light: #f8f0da;
+  --tk-ink-muted: #7a5a40;
+}
+
 html,
 body {
   margin: 0;
   height: 100%;
-  background: #140e14;
+  background: var(--tk-night);
   overflow: hidden;
   touch-action: none;
   overscroll-behavior: none;
@@ -31,7 +60,7 @@ body {
 #csv-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(20, 14, 20, 0.72);
+  background: color-mix(in srgb, var(--tk-night) 72%, transparent);
   display: grid;
   place-items: center;
   z-index: 20;
@@ -43,9 +72,9 @@ body {
 .csv-card {
   width: min(560px, calc(100vw - 24px));
   max-height: calc(100vh - 24px);
-  background: #f3e2c0;
-  color: #3a2418;
-  border: 4px solid #5c3a28;
+  background: var(--tk-parch-light);
+  color: var(--tk-ink-body);
+  border: 4px solid var(--tk-wood-dark);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -62,7 +91,7 @@ body {
   margin: 0;
   overflow: auto;
   max-height: 50vh;
-  background: #fff6e4;
+  background: var(--tk-cream);
   padding: 8px;
   white-space: pre;
 }
@@ -76,8 +105,9 @@ body {
   flex: 1;
   min-height: 44px;
   font: inherit;
-  background: #e6d0a2;
-  border: 3px solid #3a2418;
+  background: var(--tk-parch);
+  color: var(--tk-ink-bold);
+  border: 3px solid var(--tk-outline);
 }
 
 @media (max-width: 639px) {
