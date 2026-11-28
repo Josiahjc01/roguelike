@@ -50,6 +50,74 @@ export function hex(n: number): string {
   return `#${(n >>> 0).toString(16).padStart(6, '0')}`
 }
 
+/**
+ * Buffer-space layout targets from Gemini stills (640×360).
+ * Code should migrate magic numbers toward these; Art kits should fit these boxes.
+ */
+export const LAYOUT = {
+  bufferW: 640,
+  bufferH: 360,
+  /** Top in-run HUD strip height (stills 03/05/06). */
+  hudTopH: 28,
+  /** Bottom wood bar height (menu footer / tavern tabs / dice controls). */
+  hudBottomH: 30,
+  /** Menu parchment panel (still 01). */
+  menu: {
+    panelW: 280,
+    panelPad: 12,
+    playH: 32,
+    secondaryH: 26,
+    gutter: 4,
+    rowStep: 30,
+  },
+  /** Glyph inside framed tiles / buttons. */
+  iconGlyph: 16,
+  /** Framed icon tile (settings rows, crown nodes, recap stats). */
+  iconTile: 24,
+  /** Crown Tree node chip (still 02 — prefer 24 over 22). */
+  crownChip: 24,
+  modal: {
+    /** Outer riveted frame thickness target (kit slices are often 6; stills read ~8). */
+    border: 8,
+    titleY: 8,
+    dividerY: 32,
+    inset: 12,
+    shadow: 3,
+  },
+  btn: {
+    /** Gold CTAs: Play, To the shop, ROLL DICE when armed. */
+    primaryH: 28,
+    /** Tavern bottom tabs / secondary wide. */
+    secondaryH: 24,
+    /** Window-scale chips. */
+    chipH: 18,
+    /** Main-menu 2×3 cells. */
+    metaH: 26,
+  },
+  rowH: 34,
+  tavernTabGap: 4,
+  relicSlots: 5,
+  /** Dice control panel: Bet chips + ROLL + Back. */
+  dice: {
+    betW: 88,
+    betH: 24,
+    rollW: 160,
+    rollH: 28,
+    backW: 140,
+  },
+} as const
+
+/** Chrome rules that Art kits and Code nine-slices must honor. */
+export const CHROME = {
+  /** 1×1 or 2×2 darker pixels at panel corners / bar junctions. */
+  rivet: true,
+  rivetColor: C.outline,
+  /** Selected tavern tab / scale chip uses gold, not a floating outline chip. */
+  selectedUsesGoldVariant: true,
+  /** Icons always left of labels with this gap. */
+  iconLabelGap: 2,
+} as const
+
 /** CSS custom-property map mirroring `C` + `INK` (see `src/style.css`). */
 export const CSS_VARS: Record<string, string> = {
   '--tk-night': hex(C.night),
@@ -77,4 +145,9 @@ export const CSS_VARS: Record<string, string> = {
   '--tk-ink-title': hex(INK.title),
   '--tk-ink-light': hex(INK.light),
   '--tk-ink-muted': hex(INK.muted),
+  '--tk-hud-top-h': `${LAYOUT.hudTopH}px`,
+  '--tk-hud-bottom-h': `${LAYOUT.hudBottomH}px`,
+  '--tk-icon-tile': `${LAYOUT.iconTile}px`,
+  '--tk-btn-primary-h': `${LAYOUT.btn.primaryH}px`,
+  '--tk-modal-border': `${LAYOUT.modal.border}px`,
 }

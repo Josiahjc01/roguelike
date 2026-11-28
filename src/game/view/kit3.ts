@@ -3,7 +3,7 @@ import { session } from '../session'
 import { C, INK } from './theme'
 import { kitSlice, type Control, type PointerUi } from './ui'
 
-export { C, INK, hex, CSS_VARS } from './theme'
+export { C, INK, LAYOUT, CHROME, hex, CSS_VARS } from './theme'
 
 type Part = { key: string; l: number; r: number; t: number; b: number }
 
