@@ -1,0 +1,136 @@
+{
+ "frames": {
+  "rivet_corner": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 33
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   }
+  },
+  "parch_swatch": {
+   "frame": {
+    "x": 181,
+    "y": 0,
+    "w": 180,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 33
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   }
+  },
+  "wood_bar_still": {
+   "frame": {
+    "x": 362,
+    "y": 0,
+    "w": 180,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 33
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   }
+  },
+  "btn_gold_still": {
+   "frame": {
+    "x": 0,
+    "y": 34,
+    "w": 180,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 33
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   }
+  },
+  "btn_wood_still": {
+   "frame": {
+    "x": 181,
+    "y": 34,
+    "w": 180,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 33
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   }
+  }
+ },
+ "meta": {
+  "app": "still-fidelity-pass",
+  "image": "chrome_still.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 542,
+   "h": 67
+  },
+  "scale": "1",
+  "atlas": "chrome_still",
+  "note": "Riveted parchment/wood chrome slices from stills 01\u201302"
+ }
+}
