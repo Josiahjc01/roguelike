@@ -12,8 +12,8 @@ import { Btn, C, I, iconTile, modal, slider, toggle, txt, type IconRef } from '.
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
-/** Prefer kit3 icons — Art `icons_settings` still slices are 32×16 and read as wrong frames in tiles. */
-const CONTROL_ICON: Record<SettingsControl['id'], IconRef> = {
+/** kit3 fallbacks when Art `icons_settings` atlas is missing. */
+const KIT_ICON: Record<SettingsControl['id'], IconRef> = {
   masterVolume: I.speaker,
   sfxVolume: I.speaker,
   musicVolume: I.note,
@@ -24,6 +24,26 @@ const CONTROL_ICON: Record<SettingsControl['id'], IconRef> = {
   displayScale: I.window,
   fullscreen: I.window,
   resetSave: I.skull,
+}
+
+/** Art #5 still-04 glyphs (trimmed to 16×16 in atlas JSON). */
+const ART_ICON: Partial<Record<SettingsControl['id'], IconRef>> = {
+  masterVolume: I.setSpeaker,
+  sfxVolume: I.setSfx,
+  musicVolume: I.setNote,
+  screenshakeIntensity: I.setShake,
+  reducedMotion: I.setMotion,
+  damageNumbers: I.setBurst,
+  showFps: I.setHourglass,
+  displayScale: I.setWindow,
+  fullscreen: I.setFullscreen,
+  resetSave: I.setSkull,
+}
+
+function controlIcon(scene: Phaser.Scene, id: SettingsControl['id']): IconRef {
+  const art = ART_ICON[id]
+  if (art && scene.textures.exists(art.key) && scene.textures.get(art.key).has(art.frame)) return art
+  return KIT_ICON[id]
 }
 
 /** Settings modal (still 04): bind from Logic `settingsControls()`. */
@@ -48,7 +68,7 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
     const x = control.column === 'left' ? leftX : rightX
     const cursor = control.column === 'left' ? leftY : rightY
     const y = cursor.y
-    const icon = CONTROL_ICON[control.id]
+    const icon = controlIcon(scene, control.id)
 
     if (control.kind === 'slider') {
       label(x, y, icon, control.label, control.display)

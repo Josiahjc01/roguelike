@@ -218,22 +218,28 @@ export class MetaScene extends Phaser.Scene {
     root.add(this.add.image(x, y, nine(this, 'modal', w, h)).setOrigin(0, 0))
     this.ui.add({ x, y, w, h, silent: true })
     let cy = y + pad
+    // Still 01 primary is always gold "Play". Mid-run keeps Resume as a secondary path.
     new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, playH, {
-      label: resumable ? `Resume wave ${session.sim?.wave ?? save.data.activeRun?.wave ?? 1}` : 'Play',
+      label: 'Play',
       icon: I.play,
       variant: 'gold',
       onPress: () => {
-        if (!resumeRun(this)) startNewRun(this)
+        if (resumable) {
+          this.confirm = 'newRun'
+          this.redraw()
+          return
+        }
+        startNewRun(this)
       },
     })
     cy += playH + 4
     if (resumable) {
+      const wave = session.sim?.wave ?? save.data.activeRun?.wave ?? 1
       new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
-        label: 'New run',
+        label: `Resume wave ${wave}`,
         icon: I.flag,
         onPress: () => {
-          this.confirm = 'newRun'
-          this.redraw()
+          resumeRun(this)
         },
       })
       cy += metaH + 4
