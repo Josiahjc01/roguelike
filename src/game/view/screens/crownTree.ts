@@ -94,18 +94,7 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   const ranks = save.data.ranks
   const crowns = save.data.crowns
   const f = modal(scene, root, ui, { y: 18, w: 600, h: 330, title: COPY.crownTree, onClose: ctx.close })
-  // Optional Art rivet corners on the modal frame
-  if (scene.textures.exists('chrome_rivet_corner')) {
-    const rivet = (rx: number, ry: number, flipX = false, flipY = false) => {
-      const img = scene.add.image(rx, ry, 'chrome_rivet_corner').setOrigin(0, 0)
-      img.setFlip(flipX, flipY)
-      root.add(img)
-    }
-    rivet(f.x + 2, f.y + 2)
-    rivet(f.x + f.w - 18, f.y + 2, true, false)
-    rivet(f.x + 2, f.y + f.h - 18, false, true)
-    rivet(f.x + f.w - 18, f.y + f.h - 18, true, true)
-  }
+  // Art notes: parchment/HUD chrome stays Code-owned (kit modal rivets). Skip oversized still chrome slices.
   root.add(scene.add.image(f.right - 96, f.y + 10, 'icons', 'icon_crown').setOrigin(0, 0))
   root.add(txt(scene, f.right - 76, f.y + 13, crowns.format(), 'bold'))
   const pos = layout(f)

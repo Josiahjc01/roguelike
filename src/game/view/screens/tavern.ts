@@ -100,8 +100,10 @@ function drawInterior(ctx: ScreenCtx, top: number, midH: number): void {
   if (!sim) return
   // Opaque mid-band (Art notes: parchment/HUD stay Code-owned).
   if (scene.textures.exists('tavern_interior')) {
+    // Crop any baked bottom chrome so Code tabs own the action row.
+    const cropH = Math.max(1, midH - 4)
     root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.hud, 1).setOrigin(0, 0))
-    root.add(scene.add.image(0, top, 'tavern_interior').setOrigin(0, 0))
+    root.add(scene.add.image(0, top, 'tavern_interior').setOrigin(0, 0).setCrop(0, 0, LAYOUT.bufferW, cropH))
   } else if (scene.textures.exists('tavern_hub')) {
     root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.hud, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, 0, 'tavern_hub').setOrigin(0, 0))

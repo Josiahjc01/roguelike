@@ -12,20 +12,8 @@ import { Btn, C, I, iconTile, modal, slider, toggle, txt, type IconRef } from '.
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
+/** Prefer kit3 icons — Art `icons_settings` still slices are 32×16 and read as wrong frames in tiles. */
 const CONTROL_ICON: Record<SettingsControl['id'], IconRef> = {
-  masterVolume: I.setSpeaker,
-  sfxVolume: I.setSfx,
-  musicVolume: I.setNote,
-  screenshakeIntensity: I.setShake,
-  reducedMotion: I.setMotion,
-  damageNumbers: I.setBurst,
-  showFps: I.setHourglass,
-  displayScale: I.setWindow,
-  fullscreen: I.setFullscreen,
-  resetSave: I.setSkull,
-}
-
-const CONTROL_ICON_FALLBACK: Record<SettingsControl['id'], IconRef> = {
   masterVolume: I.speaker,
   sfxVolume: I.speaker,
   musicVolume: I.note,
@@ -48,10 +36,8 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
   const leftX = f.left
   const rightX = f.left + colW + 20
   const rowH = 38
-  const hasSettingsIcons = scene.textures.exists('icons_settings')
-
   const label = (x: number, y: number, icon: IconRef, name: string, value?: string) => {
-    iconTile(scene, root, x, y + 2, icon, 'norm', 24)
+    iconTile(scene, root, x, y + 2, icon, 'norm', LAYOUT.iconTile)
     root.add(txt(scene, x + 28, y + 1, name, 'bold'))
     if (value) root.add(txt(scene, x + colW - 4, y + 2, value, 'body', C.woodMid).setOrigin(1, 0))
   }
@@ -62,7 +48,7 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
     const x = control.column === 'left' ? leftX : rightX
     const cursor = control.column === 'left' ? leftY : rightY
     const y = cursor.y
-    const icon = hasSettingsIcons ? CONTROL_ICON[control.id] : CONTROL_ICON_FALLBACK[control.id]
+    const icon = CONTROL_ICON[control.id]
 
     if (control.kind === 'slider') {
       label(x, y, icon, control.label, control.display)

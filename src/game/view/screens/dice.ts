@@ -41,8 +41,10 @@ export function drawDice(
   ui.add({ x: 0, y: top, w: LAYOUT.bufferW, h: midH, silent: true })
 
   if (hasInterior) {
+    // Art dice_interior bakes a still control strip at the bottom — crop it so Code owns Bet/ROLL/Back.
+    const cropH = Math.max(1, midH - LAYOUT.hudBottomH - 6)
     root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.night, 1).setOrigin(0, 0))
-    root.add(scene.add.image(0, top, 'dice_interior').setOrigin(0, 0))
+    root.add(scene.add.image(0, top, 'dice_interior').setOrigin(0, 0).setCrop(0, 0, LAYOUT.bufferW, cropH))
   } else if (hasTable) {
     root.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.night, 1).setOrigin(0, 0))
     root.add(scene.add.image(0, 0, 'dice_table').setOrigin(0, 0))

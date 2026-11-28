@@ -544,12 +544,8 @@ export function slider(
 }
 
 export function toggle(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui: PointerUi, x: number, y: number, on: boolean, onChange: (v: boolean) => void): void {
-  // Prefer Art still toggles (On = toggleOn green) when the fidelity atlas is loaded.
-  if (scene.textures.exists('icons_settings') && scene.textures.get('icons_settings').has('toggle_on_still')) {
-    root.add(scene.add.image(x, y, 'icons_settings', on ? 'toggle_on_still' : 'toggle_off_still').setOrigin(0, 0))
-  } else {
-    root.add(scene.add.image(x, y, 'ui_kit2', on ? 'toggle_on' : 'toggle_off').setOrigin(0, 0))
-  }
+  // ui_kit2 toggle_on is the Design `C.toggleOn` green track (still 04).
+  root.add(scene.add.image(x, y, 'ui_kit2', on ? 'toggle_on' : 'toggle_off').setOrigin(0, 0))
   ui.add({ x: x - 2, y: y - 3, w: 28, h: 18, onPress: () => onChange(!on) })
 }
 

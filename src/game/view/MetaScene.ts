@@ -82,27 +82,25 @@ export class MetaScene extends Phaser.Scene {
     }
   }
 
-  /** Still 01 meadow: Art parallax layers + props, else field + castle fallback. */
+  /**
+   * Still 01 meadow. Prefer Art's composed `field` (avoids menu_sky slice artifacts /
+   * icon-grid bleed called out in Art fidelity notes). Layer live clouds + props on top.
+   */
   private drawMeadowBackdrop(): void {
-    const layered = this.textures.exists('menu_sky')
-    if (layered) {
-      this.add.image(0, 0, 'menu_sky').setOrigin(0, 0)
-      if (this.textures.exists('menu_mountains')) this.add.image(0, 0, 'menu_mountains').setOrigin(0, 0)
-      if (this.textures.exists('menu_hills')) this.add.image(0, 0, 'menu_hills').setOrigin(0, 0)
-      if (this.textures.exists('menu_meadow')) this.add.image(0, 0, 'menu_meadow').setOrigin(0, 0)
-      if (this.textures.exists('menu_path')) this.add.image(0, 0, 'menu_path').setOrigin(0, 0)
-      if (this.textures.exists('sun')) this.add.image(568, 28, 'sun').setOrigin(0.5, 0.5)
-      this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0))
+    if (this.textures.exists('field')) {
+      this.add.image(0, 0, 'field').setOrigin(0, 0)
+      this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0).setAlpha(0.85))
+      // Art prop frames are padded still-crops (~96×72 / 200×180) — scale to meadow size.
       if (this.textures.exists('gemini_props')) {
         if (this.textures.get('gemini_props').has('prop_outpost')) {
-          this.add.image(72, GROUND_Y + 4, 'gemini_props', 'prop_outpost').setOrigin(0.5, 1)
+          this.add.image(72, GROUND_Y + 4, 'gemini_props', 'prop_outpost').setOrigin(0.5, 1).setScale(0.55)
         }
         if (this.textures.get('gemini_props').has('prop_signpost')) {
-          this.add.image(420, GROUND_Y + 2, 'gemini_props', 'prop_signpost').setOrigin(0.5, 1)
+          this.add.image(420, GROUND_Y + 2, 'gemini_props', 'prop_signpost').setOrigin(0.5, 1).setScale(0.45)
         }
       }
       if (this.textures.exists('gemini_npcs') && this.textures.get('gemini_npcs').has('npc_menu_goblin')) {
-        this.add.image(540, GROUND_Y + 2, 'gemini_npcs', 'npc_menu_goblin').setOrigin(0.5, 1).setScale(0.42)
+        this.add.image(540, GROUND_Y + 2, 'gemini_npcs', 'npc_menu_goblin').setOrigin(0.5, 1).setScale(0.35)
       }
       return
     }
