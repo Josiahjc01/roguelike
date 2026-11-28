@@ -12,10 +12,10 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
   const f = modal(scene, root, ui, { y: 44, w: 420, h: 272, title: summary.title || `Wave ${sim.wave} cleared`, dim: 0.3 })
   const L = summary.labels
   const rows: Array<[typeof I.sword, string, number, (n: number) => string]> = [
-    [I.accuracy, L.tapAccuracy, summary.accuracyPct, (n) => `${Math.round(n)}%`],
+    [I.target, L.tapAccuracy, summary.accuracyPct, (n) => `${Math.round(n)}%`],
     [I.wasted, L.wastedTaps, summary.wastedTaps, (n) => `${Math.round(n)}`],
-    [I.heart, L.gateDamage, summary.gateDamage.toNumber(), (n) => fmtShort(n)],
-    [I.gold, L.goldEarned, summary.goldEarned.toNumber(), (n) => fmtShort(n)],
+    [I.gateDamage, L.gateDamage, summary.gateDamage.toNumber(), (n) => fmtShort(n)],
+    [I.goldEarned, L.goldEarned, summary.goldEarned.toNumber(), (n) => fmtShort(n)],
   ]
   rows.forEach(([icon, label, value, fmt], i) => {
     const x = f.left + (i % 2) * 200

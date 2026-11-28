@@ -15,7 +15,7 @@ export type DiceUiResult = {
   house: number[]
 }
 
-/** Dice gamble shell: Bet 10/50, ROLL DICE → onRequestDiceBet, Back to Tavern → onRequestLeaveGamble. */
+/** Dice gamble shell using Art dice_interior / dice_dealer / dice_props (art_code_wiring.json). */
 export function drawDice(
   ctx: ScreenCtx,
   o: {
@@ -30,36 +30,56 @@ export function drawDice(
   const top = 24
   const bottom = 330
   const midH = bottom - top
+  const hasInterior = scene.textures.exists('dice_interior')
+  const hasDealer = scene.textures.exists('dice_dealer')
+  const hasProps = scene.textures.exists('dice_props')
 
   root.add(scene.add.rectangle(0, top, 640, midH, C.night, 0.88).setOrigin(0, 0))
   ui.add({ x: 0, y: top, w: 640, h: midH, silent: true })
 
-  root.add(scene.add.rectangle(48, top + 16, 544, midH - 56, C.woodDark).setOrigin(0, 0))
-  root.add(scene.add.image(48, top + 16, nine(scene, 'wood_frame', 544, midH - 56)).setOrigin(0, 0))
+  if (hasInterior) {
+    root.add(scene.add.image(0, top, 'dice_interior').setOrigin(0, 0))
+  } else {
+    root.add(scene.add.rectangle(48, top + 16, 544, midH - 56, C.woodDark).setOrigin(0, 0))
+    root.add(scene.add.image(48, top + 16, nine(scene, 'wood_frame', 544, midH - 56)).setOrigin(0, 0))
+  }
 
-  ensureBarkeepAnim(scene)
-  root.add(scene.add.sprite(320, top + 118, 'tavern_barkeep', 'tavern_barkeep_idle_0').setOrigin(0.5, 1).setScale(2.5))
-  root.add(scene.add.image(200, top + 112, nine(scene, 'wood_bar', 240, 18)).setOrigin(0, 0))
-  root.add(scene.add.image(220, top + 96, 'ui_kit3', 'prop_candle').setOrigin(0, 0))
-  root.add(scene.add.image(400, top + 96, 'ui_kit3', 'prop_candle').setOrigin(0, 0))
+  if (hasDealer) {
+    ensureDealerAnim(scene)
+    const dealer = scene.add.sprite(320, top + 118, 'dice_dealer', 'dice_dealer_idle_0').setOrigin(0.5, 1)
+    if (scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
+    root.add(dealer)
+  } else if (scene.textures.exists('tavern_barkeep')) {
+    root.add(scene.add.sprite(320, top + 118, 'tavern_barkeep', 'tavern_barkeep_idle_0').setOrigin(0.5, 1).setScale(2.5))
+  }
+
+  if (hasProps) {
+    root.add(scene.add.image(220, top + 96, 'dice_props', 'prop_candle').setOrigin(0, 0))
+    root.add(scene.add.image(400, top + 96, 'dice_props', 'prop_lantern').setOrigin(0, 0))
+  }
 
   const feltX = 200
   const feltY = top + 130
   const feltW = 240
   const feltH = 100
-  root.add(scene.add.rectangle(feltX, feltY, feltW, feltH, 0x3a6b3a).setOrigin(0, 0))
-  root.add(scene.add.rectangle(feltX + 2, feltY + 2, feltW - 4, feltH - 4, 0x4a8a4a).setOrigin(0, 0))
+  if (hasProps && scene.textures.get('dice_props').has('felt_mat_lg')) {
+    root.add(scene.add.image(feltX, feltY, 'dice_props', 'felt_mat_lg').setOrigin(0, 0))
+  } else {
+    root.add(scene.add.rectangle(feltX, feltY, feltW, feltH, 0x3a6b3a).setOrigin(0, 0))
+    root.add(scene.add.rectangle(feltX + 2, feltY + 2, feltW - 4, feltH - 4, 0x4a8a4a).setOrigin(0, 0))
+  }
 
   const player = o.last?.player ?? [5, 2]
-  drawDie(scene, root, feltX + 54, feltY + 28, player[0] ?? 5, C.red, C.cream)
-  drawDie(scene, root, feltX + 100, feltY + 36, player[1] ?? 2, C.cream, C.outline)
   const house = o.last?.house ?? [3, 4]
-  drawDie(scene, root, feltX + 150, feltY + 28, house[0] ?? 3, C.steel, C.outline)
-  drawDie(scene, root, feltX + 196, feltY + 36, house[1] ?? 4, C.steelDark, C.cream)
+  placeDie(scene, root, hasProps, feltX + 54, feltY + 28, player[0] ?? 5, 'red')
+  placeDie(scene, root, hasProps, feltX + 100, feltY + 36, player[1] ?? 2, 'cream')
+  placeDie(scene, root, hasProps, feltX + 150, feltY + 28, house[0] ?? 3, 'cream')
+  placeDie(scene, root, hasProps, feltX + 196, feltY + 36, house[1] ?? 4, 'red')
 
-  for (let i = 0; i < 3; i++) {
-    root.add(scene.add.image(feltX - 36, feltY + 20 + i * 18, 'icons', 'icon_gold').setOrigin(0, 0).setAlpha(0.9))
-    root.add(scene.add.image(feltX + feltW + 12, feltY + 24 + i * 18, 'icons', 'icon_gold').setOrigin(0, 0).setAlpha(0.9))
+  if (hasProps) {
+    root.add(scene.add.image(feltX - 40, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
+    root.add(scene.add.image(feltX + feltW + 8, feltY + 24, 'dice_props', 'coin_stack').setOrigin(0, 0))
+    root.add(scene.add.image(feltX - 28, feltY + 70, 'dice_props', 'dice_cup').setOrigin(0, 0))
   }
 
   const statusY = feltY + feltH + 8
@@ -91,7 +111,7 @@ export function drawDice(
   const deny = canPlaceDiceBet(sim.gold, o.bet, sim.tavernGamblesThisVisit)
   new Btn(scene, root, ui, 240, bottom + 3, 160, 24, {
     label: DICE_COPY.rollDice,
-    icon: I.crit,
+    icon: I.dicePair,
     variant: deny ? 'grey' : 'gold',
     onPress: () => {
       if (deny) return
@@ -103,6 +123,36 @@ export function drawDice(
     icon: I.back,
     onPress: () => requestLeaveGamble(),
   })
+}
+
+function placeDie(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  hasProps: boolean,
+  x: number,
+  y: number,
+  value: number,
+  color: 'red' | 'cream',
+): void {
+  const n = Math.max(1, Math.min(6, Math.round(value)))
+  const frame = color === 'red' ? `dice_red_lg_${n}` : `dice_cream_lg_${n}`
+  if (hasProps && scene.textures.get('dice_props').has(frame)) {
+    root.add(scene.add.image(x, y, 'dice_props', frame).setOrigin(0, 0))
+    return
+  }
+  // Fallback rectangles if Art assets are not loaded yet
+  const face = color === 'red' ? C.red : C.cream
+  const pip = color === 'red' ? C.cream : C.outline
+  const size = 28
+  root.add(scene.add.rectangle(x + 2, y + 2, size, size, C.outline, 0.45).setOrigin(0, 0))
+  root.add(scene.add.rectangle(x, y, size, size, face).setOrigin(0, 0))
+  for (const [px, py] of [
+    [12, 12],
+    [6, 6],
+    [18, 18],
+  ].slice(0, n > 3 ? 3 : n)) {
+    root.add(scene.add.rectangle(x + px, y + py, 3, 3, pip).setOrigin(0, 0))
+  }
 }
 
 function denyCopy(reason: DiceDenyReason): string {
@@ -120,73 +170,13 @@ function denyCopy(reason: DiceDenyReason): string {
   }
 }
 
-function drawDie(
-  scene: Phaser.Scene,
-  root: Phaser.GameObjects.Container,
-  x: number,
-  y: number,
-  value: number,
-  face: number,
-  pip: number,
-): void {
-  const size = 28
-  root.add(scene.add.rectangle(x + 2, y + 2, size, size, C.outline, 0.45).setOrigin(0, 0))
-  root.add(scene.add.rectangle(x, y, size, size, face).setOrigin(0, 0))
-  for (const [px, py] of pipLayout(value)) {
-    root.add(scene.add.rectangle(x + px, y + py, 3, 3, pip).setOrigin(0, 0))
-  }
-}
-
-function pipLayout(value: number): Array<[number, number]> {
-  const c = 12
-  const L = 6
-  const R = 18
-  const T = 6
-  const B = 18
-  const M = 12
-  const map: Record<number, Array<[number, number]>> = {
-    1: [[c, c]],
-    2: [
-      [L, T],
-      [R, B],
-    ],
-    3: [
-      [L, T],
-      [c, c],
-      [R, B],
-    ],
-    4: [
-      [L, T],
-      [R, T],
-      [L, B],
-      [R, B],
-    ],
-    5: [
-      [L, T],
-      [R, T],
-      [c, c],
-      [L, B],
-      [R, B],
-    ],
-    6: [
-      [L, T],
-      [R, T],
-      [L, M],
-      [R, M],
-      [L, B],
-      [R, B],
-    ],
-  }
-  return map[Math.max(1, Math.min(6, value))] ?? map[1]
-}
-
-function ensureBarkeepAnim(scene: Phaser.Scene): void {
-  if (scene.anims.exists('tavern_barkeep:shrug')) return
+function ensureDealerAnim(scene: Phaser.Scene): void {
+  if (scene.anims.exists('dice_dealer:idle')) return
   scene.anims.create({
-    key: 'tavern_barkeep:shrug',
+    key: 'dice_dealer:idle',
     frames: [
-      { key: 'tavern_barkeep', frame: 'tavern_barkeep_shrug_0' },
-      { key: 'tavern_barkeep', frame: 'tavern_barkeep_shrug_1' },
+      { key: 'dice_dealer', frame: 'dice_dealer_idle_0' },
+      { key: 'dice_dealer', frame: 'dice_dealer_idle_1' },
     ],
     frameRate: 3,
     repeat: -1,

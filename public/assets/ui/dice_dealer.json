@@ -1,0 +1,107 @@
+{
+ "frames": {
+  "dice_dealer_idle_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "dice_dealer_idle_1": {
+   "frame": {
+    "x": 49,
+    "y": 0,
+    "w": 48,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "dice_dealer_lean_0": {
+   "frame": {
+    "x": 98,
+    "y": 0,
+    "w": 48,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  }
+ },
+ "meta": {
+  "app": "tools/art/gemini_pack.py / tavern_dice_full",
+  "image": "dice_dealer.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 146,
+   "h": 56
+  },
+  "scale": "1",
+  "atlas": "dice_dealer",
+  "note": "Dice dealer goblin (still 06). Anim: idle_0/1, lean_0"
+ },
+ "animations": {
+  "dice_dealer_idle": {
+   "key": "dice_dealer_idle",
+   "frames": [
+    "dice_dealer_idle_0",
+    "dice_dealer_idle_1"
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  "dice_dealer_lean": {
+   "key": "dice_dealer_lean",
+   "frames": [
+    "dice_dealer_lean_0"
+   ],
+   "frameRate": 1,
+   "repeat": 0
+  }
+ }
+}

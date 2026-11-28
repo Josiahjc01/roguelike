@@ -41,6 +41,10 @@ export class BootScene extends Phaser.Scene {
       loader.atlas('icons', 'assets/ui/icons.png', 'assets/ui/icons.json')
       loader.atlas('statIcons', 'assets/ui/icons_stats.png', 'assets/ui/icons_stats.json')
       loader.atlas('tavern_barkeep', 'assets/ui/tavern_barkeep.png', 'assets/ui/tavern_barkeep.json')
+      // Art PR #5 / art_code_wiring.json — tavern + dice sprites for Gemini stills 05–06
+      loader.atlas('tavern_npcs', 'assets/ui/tavern_npcs.png', 'assets/ui/tavern_npcs.json')
+      loader.atlas('dice_dealer', 'assets/ui/dice_dealer.png', 'assets/ui/dice_dealer.json')
+      loader.atlas('dice_props', 'assets/ui/dice_props.png', 'assets/ui/dice_props.json')
       loader.atlas('relics', 'assets/relics/relics.png', 'assets/relics/relics.json')
       loader.atlas('relic_frames', 'assets/relics/relic_frames.png', 'assets/relics/relic_frames.json')
       loader.atlas('chest_chamber', 'assets/relics/chest_chamber.png', 'assets/relics/chest_chamber.json')
@@ -51,6 +55,10 @@ export class BootScene extends Phaser.Scene {
       loader.image('book', 'assets/bg/book.png')
       loader.image('briar', 'assets/ui/briar.png')
       loader.image('logo', 'assets/ui/logo.png')
+      loader.image('tavern_hub', 'assets/bg/tavern_hub.png')
+      loader.image('tavern_interior', 'assets/bg/tavern_interior.png')
+      loader.image('dice_table', 'assets/bg/dice_table.png')
+      loader.image('dice_interior', 'assets/bg/dice_interior.png')
 
       // Finished bitmap fonts
       loader.bitmapFont('font_normal', 'assets/ui/font.png', 'assets/ui/font_normal.xml')

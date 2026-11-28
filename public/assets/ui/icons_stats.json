@@ -1,50 +1,66 @@
 {
-  "meta": {
-    "image": "icons_stats.png",
-    "size": {
-      "w": 64,
-      "h": 16
-    },
-    "frameSize": {
-      "w": 16,
-      "h": 16
-    },
-    "use": "wave results stat rows (tap accuracy, wasted taps, wave time, best/record)",
-    "phaser": "this.load.atlas('statIcons', 'icons_stats.png', 'icons_stats.json')",
-    "app": "hand-authored pixel grids (src/ui/icons_stats.py)"
+ "meta": {
+  "image": "icons_stats.png",
+  "size": {
+   "w": 96,
+   "h": 16
   },
-  "frames": {
-    "icon_stat_accuracy": {
-      "frame": {
-        "x": 0,
-        "y": 0,
-        "w": 16,
-        "h": 16
-      }
-    },
-    "icon_stat_wasted_tap": {
-      "frame": {
-        "x": 16,
-        "y": 0,
-        "w": 16,
-        "h": 16
-      }
-    },
-    "icon_stat_time": {
-      "frame": {
-        "x": 32,
-        "y": 0,
-        "w": 16,
-        "h": 16
-      }
-    },
-    "icon_stat_trophy": {
-      "frame": {
-        "x": 48,
-        "y": 0,
-        "w": 16,
-        "h": 16
-      }
-    }
+  "frameSize": {
+   "w": 16,
+   "h": 16
+  },
+  "use": "wave results stat rows (tap accuracy, wasted taps, wave time, best/record)",
+  "phaser": "this.load.atlas('statIcons', 'icons_stats.png', 'icons_stats.json')",
+  "app": "hand-authored pixel grids (src/ui/icons_stats.py)"
+ },
+ "frames": {
+  "icon_stat_accuracy": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icon_stat_wasted_tap": {
+   "frame": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icon_stat_time": {
+   "frame": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icon_stat_trophy": {
+   "frame": {
+    "x": 48,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icon_stat_gate_damage": {
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icon_stat_gold_earned": {
+   "frame": {
+    "x": 80,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
   }
+ }
 }

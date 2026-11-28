@@ -1,0 +1,29 @@
+{
+  "code_pr3_blockers": {
+    "tavern": {
+      "backdrop": "assets/bg/tavern_hub.png",
+      "interior_band": "assets/bg/tavern_interior.png  # 640\u00d7306, y=24..330",
+      "npcs_atlas": "assets/ui/tavern_npcs.png",
+      "npc_frames": [
+        "tavern_bartender",
+        "tavern_patron_rich",
+        "tavern_spy",
+        "menu_goblin"
+      ],
+      "existing_barkeep": "assets/ui/tavern_barkeep.png  # keep for shrug anim"
+    },
+    "dice": {
+      "backdrop": "assets/bg/dice_table.png",
+      "interior_band": "assets/bg/dice_interior.png",
+      "dealer_atlas": "assets/ui/dice_dealer.png",
+      "dealer_frames": [
+        "dice_dealer_idle_0",
+        "dice_dealer_idle_1",
+        "dice_dealer_lean_0"
+      ],
+      "props_atlas": "assets/ui/dice_props.png",
+      "die_frames": "dice_red_lg_{1-6} / dice_cream_lg_{1-6} (28px) or dice_red_{n}",
+      "felt": "felt_mat_lg (240\u00d7100) matches dice.ts felt size"
+    }
+  }
+}

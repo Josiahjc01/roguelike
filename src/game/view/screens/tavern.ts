@@ -17,11 +17,11 @@ const TABS: Array<{ id: TavernTab | 'gamble' | 'back'; label: string; icon: Icon
   { id: 'bar', label: 'Bar', icon: I.tower },
   { id: 'borrow', label: TAVERN_COPY.borrowGold, icon: I.gold },
   { id: 'spy', label: TAVERN_COPY.sendASpy, icon: I.scroll },
-  { id: 'gamble', label: TAVERN_COPY.gamble, icon: I.crit },
+  { id: 'gamble', label: TAVERN_COPY.gamble, icon: I.dice },
   { id: 'back', label: TAVERN_COPY.backToShop, icon: I.back },
 ]
 
-/** Tavern / Bar hub shell (Gemini still 05): interior + bottom tabs. Gamble → onEnterGamble. */
+/** Tavern / Bar hub shell (Gemini still 05): Art tavern_interior + NPCs; Gamble → onEnterGamble. */
 export function drawTavern(
   ctx: ScreenCtx,
   o: { tab: TavernTab; setTab: (t: TavernTab) => void },
@@ -60,39 +60,37 @@ export function drawTavern(
 function drawInterior(ctx: ScreenCtx, top: number, midH: number): void {
   const { scene, root, sim } = ctx
   if (!sim) return
-  root.add(scene.add.rectangle(24, top + 12, 592, midH - 48, C.woodDark).setOrigin(0, 0))
-  root.add(scene.add.image(24, top + 12, nine(scene, 'wood_frame', 592, midH - 48)).setOrigin(0, 0))
-  root.add(scene.add.rectangle(40, top + midH - 70, 560, 28, C.woodMid).setOrigin(0, 0))
+  const hasInterior = scene.textures.exists('tavern_interior')
+  const hasNpcs = scene.textures.exists('tavern_npcs')
 
-  root.add(scene.add.rectangle(200, top + 36, 240, 90, C.outline).setOrigin(0, 0))
-  for (let i = 0; i < 5; i++) {
-    root.add(scene.add.image(214 + i * 42, top + 48, 'ui_kit3', i % 2 === 0 ? 'prop_potion' : 'prop_potion_green').setOrigin(0, 0))
+  if (hasInterior) {
+    // Art: 640×306 mid band (y=24..330) — see art_code_wiring.json
+    root.add(scene.add.image(0, top, 'tavern_interior').setOrigin(0, 0))
+  } else {
+    root.add(scene.add.rectangle(24, top + 12, 592, midH - 48, C.woodDark).setOrigin(0, 0))
+    root.add(scene.add.image(24, top + 12, nine(scene, 'wood_frame', 592, midH - 48)).setOrigin(0, 0))
   }
-  root.add(scene.add.image(230, top + 78, 'ui_kit3', 'prop_candle').setOrigin(0, 0))
-  root.add(scene.add.image(360, top + 78, 'ui_kit3', 'prop_books').setOrigin(0, 0))
-  root.add(scene.add.image(300, top + 78, 'ui_kit3', 'icon_mug').setOrigin(0, 0))
 
-  root.add(scene.add.rectangle(520, top + 50, 64, 80, C.rust, 0.55).setOrigin(0, 0))
-  root.add(scene.add.rectangle(532, top + 70, 40, 48, C.gold, 0.45).setOrigin(0, 0))
-
-  ensureBarkeepAnim(scene)
   const spy = sim.tavernSpyState
   const grim = Boolean(sim.tavernLoanDefaulted || (spy && !spy.succeeded))
-  const keep = scene.add.sprite(320, top + midH - 78, 'tavern_barkeep', 'tavern_barkeep_idle_0').setOrigin(0.5, 1).setScale(3)
-  if (grim) keep.play('tavern_barkeep:shrug')
-  root.add(keep)
 
-  root.add(scene.add.image(180, top + midH - 78, nine(scene, 'wood_bar', 280, 22)).setOrigin(0, 0))
-  for (let i = 0; i < 3; i++) {
-    root.add(scene.add.rectangle(220 + i * 70, top + midH - 56, 18, 14, C.woodDark).setOrigin(0, 0))
+  if (hasNpcs) {
+    root.add(scene.add.image(88, top + midH - 52, 'tavern_npcs', 'tavern_patron_rich').setOrigin(0.5, 1))
+    root.add(scene.add.image(552, top + midH - 52, 'tavern_npcs', 'tavern_spy').setOrigin(0.5, 1))
+    if (grim && scene.textures.exists('tavern_barkeep')) {
+      ensureBarkeepAnim(scene)
+      const keep = scene.add.sprite(320, top + midH - 56, 'tavern_barkeep', 'tavern_barkeep_idle_0').setOrigin(0.5, 1).setScale(2)
+      keep.play('tavern_barkeep:shrug')
+      root.add(keep)
+    } else {
+      root.add(scene.add.image(320, top + midH - 56, 'tavern_npcs', 'tavern_bartender').setOrigin(0.5, 1))
+    }
+  } else {
+    ensureBarkeepAnim(scene)
+    const keep = scene.add.sprite(320, top + midH - 78, 'tavern_barkeep', 'tavern_barkeep_idle_0').setOrigin(0.5, 1).setScale(3)
+    if (grim) keep.play('tavern_barkeep:shrug')
+    root.add(keep)
   }
-
-  root.add(scene.add.rectangle(70, top + midH - 100, 70, 50, C.outline, 0.65).setOrigin(0, 0))
-  root.add(scene.add.image(88, top + midH - 92, 'ui_kit3', 'icon_chest').setOrigin(0, 0))
-  root.add(txt(scene, 78, top + midH - 48, 'Lender', 'body', C.leather))
-  root.add(scene.add.rectangle(500, top + midH - 100, 70, 50, C.outline, 0.65).setOrigin(0, 0))
-  root.add(scene.add.image(520, top + midH - 92, 'ui_kit3', 'icon_scroll').setOrigin(0, 0))
-  root.add(txt(scene, 512, top + midH - 48, 'Spy', 'body', C.leather))
 
   const quip = sim.tavernLoanDefaulted
     ? QUIPS.defaulted
