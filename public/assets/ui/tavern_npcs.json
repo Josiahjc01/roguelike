@@ -95,18 +95,42 @@
     "x": 0.5,
     "y": 1.0
    }
+  },
+  "tavern_patron_bg": {
+   "frame": {
+    "x": 388,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
   }
  },
  "meta": {
-  "app": "tools/art/gemini_pack.py / tavern_dice_full",
+  "app": "still-fidelity-pass",
   "image": "tavern_npcs.png",
   "format": "RGBA8888",
   "size": {
-   "w": 387,
+   "w": 484,
    "h": 128
   },
   "scale": "1",
   "atlas": "tavern_npcs",
-  "note": "Full tavern NPC sprites for still 05 (Code: atlas tavern_npcs)"
+  "note": "Sliced NPCs from still 05"
  }
 }

@@ -12,7 +12,7 @@ export const DICE_BET_OPTIONS: readonly number[] = Object.freeze(
   (GAMBLE.betOptions ?? [GAMBLE.minWager, 50]).map((n) => Math.max(1, Math.floor(n))),
 )
 
-/** Player-facing dice chrome (ui-cohesion). */
+/** Player-facing dice chrome (ui-cohesion / still 06). */
 export const DICE_COPY = {
   rollDice: COPY.dice.rollDice,
   backToTavern: COPY.dice.backToTavern,
@@ -63,6 +63,51 @@ export function canPlaceDiceBet(gold: Big, bet: Big | number, gamblesUsed: numbe
   if (gold.lt(amount)) return 'broke'
   if (amount.gt(maxAllowedBet(gold))) return 'cap'
   return null
+}
+
+/** Still 06 bottom bar: Bet 10 / Bet 50 chips for Code to bind. */
+export type DiceBetChip = {
+  amount: number
+  label: string
+  affordable: boolean
+}
+
+export function diceBetChips(gold: Big, gamblesUsed = 0): DiceBetChip[] {
+  return DICE_BET_OPTIONS.map((amount) => ({
+    amount,
+    label: COPY.dice.bet(amount),
+    affordable: canPlaceDiceBet(gold, amount, gamblesUsed) === null,
+  }))
+}
+
+/** Payout line after ROLL DICE settles. */
+export function dicePayoutText(result: DiceResult): string {
+  if (result.outcome === 'win') return COPY.dice.win(result.payout.format())
+  if (result.outcome === 'lose') return COPY.dice.lose(result.bet.format())
+  return COPY.dice.push
+}
+
+/** Full still-06 bind model (no chrome). */
+export type DiceScreenModel = {
+  betChips: DiceBetChip[]
+  rollLabel: string
+  backLabel: string
+  lastResult: DiceResult | null
+  payoutText: string | null
+}
+
+export function diceScreenModel(
+  gold: Big,
+  gamblesUsed = 0,
+  lastResult: DiceResult | null = null,
+): DiceScreenModel {
+  return {
+    betChips: diceBetChips(gold, gamblesUsed),
+    rollLabel: DICE_COPY.rollDice,
+    backLabel: DICE_COPY.backToTavern,
+    lastResult,
+    payoutText: lastResult ? dicePayoutText(lastResult) : null,
+  }
 }
 
 export function rollDie(rng: () => number, sides = DICE_SIDES): number {

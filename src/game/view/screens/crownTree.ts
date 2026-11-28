@@ -128,9 +128,9 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   const name = txt(scene, f.left + 30, dy + 7, node.name, 'bold')
   root.add(name)
   root.add(scene.add.rectangle(f.left + 30, dy + 19, name.width, 1, C.woodLight).setOrigin(0, 0))
-  const pw = pips(scene, root, f.left + 30, dy + 23, status.rank, status.maxRank)
-  root.add(txt(scene, f.left + 32 + pw, dy + 21, `${status.rank}/${status.maxRank}`, 'body', C.woodMid))
-  root.add(txt(scene, f.left + 200, dy + 7, node.blurb, 'body').setMaxWidth(f.w - 24 - 200 - 110))
+  const pw = pips(scene, root, f.left + 30, dy + 23, status.pipsFilled, status.pipsTotal)
+  root.add(txt(scene, f.left + 32 + pw, dy + 21, status.levelLabel, 'body', C.woodMid))
+  root.add(txt(scene, f.left + 200, dy + 7, status.effectText, 'body').setMaxWidth(f.w - 24 - 200 - 110))
   if (status.requirementLine) {
     root.add(txt(scene, f.left + 200, dy + 33, status.requirementLine, 'body', C.warn).setMaxWidth(f.w - 24 - 200 - 110))
   }

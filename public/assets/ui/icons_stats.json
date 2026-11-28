@@ -1,18 +1,4 @@
 {
- "meta": {
-  "image": "icons_stats.png",
-  "size": {
-   "w": 96,
-   "h": 16
-  },
-  "frameSize": {
-   "w": 16,
-   "h": 16
-  },
-  "use": "wave results stat rows (tap accuracy, wasted taps, wave time, best/record)",
-  "phaser": "this.load.atlas('statIcons', 'icons_stats.png', 'icons_stats.json')",
-  "app": "hand-authored pixel grids (src/ui/icons_stats.py)"
- },
  "frames": {
   "icon_stat_accuracy": {
    "frame": {
@@ -20,47 +6,155 @@
     "y": 0,
     "w": 16,
     "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "icon_stat_wasted_tap": {
    "frame": {
-    "x": 16,
+    "x": 17,
     "y": 0,
     "w": 16,
     "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "icon_stat_time": {
    "frame": {
-    "x": 32,
+    "x": 34,
     "y": 0,
     "w": 16,
     "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "icon_stat_trophy": {
    "frame": {
-    "x": 48,
+    "x": 51,
     "y": 0,
     "w": 16,
     "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "icon_stat_gate_damage": {
    "frame": {
-    "x": 64,
+    "x": 68,
     "y": 0,
     "w": 16,
     "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   },
   "icon_stat_gold_earned": {
    "frame": {
-    "x": 80,
+    "x": 85,
     "y": 0,
     "w": 16,
     "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
    }
   }
+ },
+ "meta": {
+  "app": "still-fidelity-pass",
+  "image": "icons_stats.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 101,
+   "h": 16
+  },
+  "scale": "1",
+  "atlas": "statIcons",
+  "note": "Still 03 recap stats + trophy/time"
  }
 }

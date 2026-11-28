@@ -4,114 +4,133 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
    },
    "sourceSize": {
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
    }
   },
   "npc_dealer": {
    "frame": {
-    "x": 201,
+    "x": 97,
     "y": 0,
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
    },
    "sourceSize": {
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
    }
   },
   "npc_spy": {
    "frame": {
-    "x": 402,
+    "x": 194,
     "y": 0,
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
    },
    "sourceSize": {
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
    }
   },
   "npc_patron_rich": {
    "frame": {
     "x": 0,
-    "y": 181,
-    "w": 200,
-    "h": 180
+    "y": 129,
+    "w": 96,
+    "h": 128
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
    },
    "sourceSize": {
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
    }
   },
   "npc_bartender_still": {
    "frame": {
-    "x": 201,
-    "y": 181,
-    "w": 200,
-    "h": 180
+    "x": 97,
+    "y": 129,
+    "w": 96,
+    "h": 128
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
    },
    "sourceSize": {
-    "w": 200,
-    "h": 180
+    "w": 96,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
    }
   }
  },
  "meta": {
-  "app": "tools/art/gemini_pack.py",
+  "app": "still-fidelity-pass",
   "image": "gemini_npcs.png",
   "format": "RGBA8888",
   "size": {
-   "w": 602,
-   "h": 361
+   "w": 290,
+   "h": 257
   },
   "scale": "1",
   "atlas": "gemini_npcs",
-  "note": "Menu goblin, tavern NPCs, dice dealer (stills 01, 05, 06)",
-  "palette": "TapKeep C tokens (ui-cohesion.md)"
+  "note": "compat NPC slices"
  }
 }

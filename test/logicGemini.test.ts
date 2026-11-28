@@ -20,9 +20,11 @@ import {
   resolveRoll,
   payoutFor,
   maxAllowedBet,
+  dicePayoutText,
+  diceScreenModel,
 } from '../src/modules/dice'
-import { resetSave, readSettings, changeSettings } from '../src/modules/settings'
-import { TAVERN_COPY } from '../src/modules/tavern'
+import { resetSave, readSettings, changeSettings, settingsControls } from '../src/modules/settings'
+import { TAVERN_COPY, tavernActions, requestNextWave } from '../src/modules/tavern'
 import { summarizeWaveClear, tapAccuracyPct, wastedTaps } from '../src/modules/waveClear'
 
 describe('crown tree (Scepter / Bulwark / Treasury)', () => {
@@ -43,6 +45,11 @@ describe('crown tree (Scepter / Bulwark / Treasury)', () => {
   it('locks Old Watchtower until Veteran Archers 1 and reports still copy', () => {
     const ranks: Record<string, number> = { cr_royal_seal: 1, cr_kp_stone: 1 }
     const status = inspectCrownNode('cr_kp_old_tower', ranks, Big.from(100))
+    expect(status.name).toBe('Old Watchtower')
+    expect(status.levelLabel).toBe('0/5')
+    expect(status.pipsFilled).toBe(0)
+    expect(status.pipsTotal).toBe(5)
+    expect(status.effectText).toContain('tower DPS')
     expect(status.locked).toBe(true)
     expect(status.requirementLine).toBe(COPY.crown.needs('Veteran Archers 1'))
     expect(status.hint).toBe(COPY.crown.buyParentFirst)
@@ -53,6 +60,7 @@ describe('crown tree (Scepter / Bulwark / Treasury)', () => {
     expect(open.requirementLine).toBeNull()
     expect(open.cost?.gt(0)).toBe(true)
     expect(open.maxRank).toBe(5)
+    expect(open.levelLabel).toBe('0/5')
   })
 
   it('enforces prereqs, levels, and crown costs on buy', async () => {
@@ -93,10 +101,15 @@ describe('wave-clear stats', () => {
     expect(summary.wastedTaps).toBe(2)
     expect(summary.gateDamage.eq(0)).toBe(true)
     expect(summary.goldEarned.eq(12)).toBe(true)
-    expect(summary.defeated).toEqual([{ id: 'goblin', count: 6 }])
-    expect(summary.labels.gateDamage).toBe('Gate damage')
-    expect(summary.labels.defeated).toBe('DEFEATED')
-    expect(summary.labels.toTheShop).toBe('To the shop')
+    expect(summary.tiles).toHaveLength(4)
+    expect(summary.tiles.map((t) => t.id)).toEqual(['tapAccuracy', 'wastedTaps', 'gateDamage', 'goldEarned'])
+    expect(summary.tiles[0]).toMatchObject({ label: 'Tap accuracy', display: '75%' })
+    expect(summary.tiles[1]).toMatchObject({ label: 'Wasted taps', display: '2' })
+    expect(summary.tiles[2]).toMatchObject({ label: 'Gate damage', display: '0' })
+    expect(summary.tiles[3]).toMatchObject({ label: 'Gold earned', display: '12' })
+    expect(summary.defeated).toEqual([{ id: 'goblin', count: 6, countLabel: 'x6' }])
+    expect(summary.defeatedHeading).toBe('DEFEATED')
+    expect(summary.toTheShop).toBe('To the shop')
   })
 
   it('treats zero taps as perfect accuracy', () => {
@@ -140,6 +153,25 @@ describe('settings persistence', () => {
     expect(s.showFps).toBe(false)
     expect(s.displayScale).toBe('auto')
     expect(s.fullscreen).toBe(false)
+
+    const controls = settingsControls(s)
+    expect(controls.map((c) => c.id)).toEqual([
+      'masterVolume',
+      'sfxVolume',
+      'musicVolume',
+      'screenshakeIntensity',
+      'reducedMotion',
+      'damageNumbers',
+      'showFps',
+      'displayScale',
+      'fullscreen',
+      'resetSave',
+    ])
+    expect(controls.find((c) => c.id === 'resetSave')).toMatchObject({
+      kind: 'action',
+      label: 'Reset save',
+      buttonLabel: 'Reset...',
+    })
 
     changeSettings({ reducedMotion: true, showFps: true, displayScale: 2, screenshakeIntensity: 0.1 })
     await new Promise((r) => setTimeout(r, 200))
@@ -217,6 +249,12 @@ describe('dice bets + RNG + payouts', () => {
     expect(win.roll.house).toEqual([1, 1])
     expect(win.payout.eq(20)).toBe(true)
     expect(win.net.eq(10)).toBe(true)
+    expect(dicePayoutText(win)).toBe('You win 20 gold')
+    const model = diceScreenModel(Big.from(100), 0, win)
+    expect(model.betChips.map((c) => c.label)).toEqual(['Bet 10', 'Bet 50'])
+    expect(model.rollLabel).toBe('ROLL DICE')
+    expect(model.backLabel).toBe('Back to Tavern')
+    expect(model.payoutText).toBe('You win 20 gold')
   })
 
   it('binds enter-gamble and applies bets through the bus', async () => {
@@ -272,5 +310,14 @@ describe('tavern borrow / spy / gamble entry helpers', () => {
     })
     requestEnterGamble()
     expect(gamble).toBe(true)
+
+    const actions = tavernActions(session.sim)
+    expect(actions.map((a) => a.id)).toEqual(['bar', 'borrow', 'spy', 'gamble', 'nextWave', 'backToShop'])
+    expect(actions.find((a) => a.id === 'nextWave')?.label).toBe('Next Wave')
+    expect(TAVERN_COPY.nextWave).toBe('Next Wave')
+    const waveBefore = session.sim.wave
+    expect(requestNextWave()).toBe(true)
+    expect(session.sim.wave).toBe(waveBefore + 1)
+    expect(session.sim.phase).toBe('combat')
   })
 })

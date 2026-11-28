@@ -8,21 +8,36 @@ export type CrownBranchId = CopyBranchId
 /** Canonical branch labels: Scepter / Bulwark / Treasury (ui-cohesion). */
 export const CROWN_BRANCH_LABEL: Record<CrownBranchId, string> = { ...COPY.branch }
 
+/**
+ * Still 02 footer bind model: name, 0/5 pips, effect, Needs…, Locked/Buy, hint.
+ * Code draws chrome; this is the data + copy.
+ */
 export type CrownNodeStatus = {
-  node: MetaNode
+  id: string
+  name: string
+  /** Node blurb / effect description from data. */
+  effectText: string
+  branch: string
+  tier: number
   rank: number
   maxRank: number
+  /** Still pip string, e.g. "0/5". */
+  levelLabel: string
+  /** Filled pips for the level strip (length === maxRank conceptually). */
+  pipsFilled: number
+  pipsTotal: number
   cost: Big | null
   open: boolean
   maxed: boolean
   affordable: boolean
-  /** Footer: "Needs Veteran Archers 1" */
+  /** Footer: "Needs Veteran Archers 1" (null when open). */
   requirementLine: string | null
-  /** Footer: "Buy the parent node first" / shortfall / maxed */
+  /** Footer: "Buy the parent node first" / shortfall / maxed. */
   hint: string
-  /** Button: Locked / Max / crown cost */
+  /** Button: Locked / Max / crown cost. */
   buttonLabel: string
   locked: boolean
+  node: MetaNode
 }
 
 export function crownNodes(): MetaNode[] {
@@ -67,9 +82,16 @@ export function inspectCrownNode(
   else if (cost && crowns.lt(cost)) hint = COPY.crown.moreCrowns(cost.minus(crowns).format())
   const buttonLabel: string = maxed ? COPY.max : !open ? COPY.locked : cost ? cost.format() : COPY.locked
   return {
-    node,
+    id: node.id,
+    name: node.name,
+    effectText: node.blurb,
+    branch: node.branch,
+    tier: node.tier,
     rank,
     maxRank: node.maxRank,
+    levelLabel: `${rank}/${node.maxRank}`,
+    pipsFilled: rank,
+    pipsTotal: node.maxRank,
     cost,
     open,
     maxed,
@@ -78,6 +100,7 @@ export function inspectCrownNode(
     hint,
     buttonLabel,
     locked: !open && !maxed,
+    node,
   }
 }
 

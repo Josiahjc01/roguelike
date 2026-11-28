@@ -4,20 +4,20 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 56
+    "w": 64,
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 56
+    "w": 64,
+    "h": 72
    },
    "sourceSize": {
-    "w": 48,
-    "h": 56
+    "w": 64,
+    "h": 72
    },
    "pivot": {
     "x": 0.5,
@@ -26,22 +26,22 @@
   },
   "dice_dealer_idle_1": {
    "frame": {
-    "x": 49,
+    "x": 65,
     "y": 0,
-    "w": 48,
-    "h": 56
+    "w": 64,
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 56
+    "w": 64,
+    "h": 72
    },
    "sourceSize": {
-    "w": 48,
-    "h": 56
+    "w": 64,
+    "h": 72
    },
    "pivot": {
     "x": 0.5,
@@ -50,22 +50,22 @@
   },
   "dice_dealer_lean_0": {
    "frame": {
-    "x": 98,
+    "x": 130,
     "y": 0,
-    "w": 48,
-    "h": 56
+    "w": 64,
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 56
+    "w": 64,
+    "h": 72
    },
    "sourceSize": {
-    "w": 48,
-    "h": 56
+    "w": 64,
+    "h": 72
    },
    "pivot": {
     "x": 0.5,
@@ -74,16 +74,16 @@
   }
  },
  "meta": {
-  "app": "tools/art/gemini_pack.py / tavern_dice_full",
+  "app": "still-fidelity-pass",
   "image": "dice_dealer.png",
   "format": "RGBA8888",
   "size": {
-   "w": 146,
-   "h": 56
+   "w": 194,
+   "h": 72
   },
   "scale": "1",
   "atlas": "dice_dealer",
-  "note": "Dice dealer goblin (still 06). Anim: idle_0/1, lean_0"
+  "note": "Dealer from still 06"
  },
  "animations": {
   "dice_dealer_idle": {
