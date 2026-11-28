@@ -98,27 +98,35 @@ export function drawDice(
     attachFlicker(scene, cR, { minAlpha: 0.68, maxAlpha: 1, periodMs: 200 })
   }
 
-  // Live dice on felt — tumbleable overlays matching still 06 mid-air path.
-  const feltY = top + 150
+  // Cover baked mid-air dice on Art plates so live tumble owns the still-06 silhouette.
+  if (hasInterior || hasTable) {
+    shell.add(scene.add.ellipse(318, top + 168, 110, 48, 0x3f7a3f, 1).setOrigin(0.5, 0.5))
+    shell.add(scene.add.ellipse(318, top + 168, 96, 40, 0x4a8a4a, 1).setOrigin(0.5, 0.5))
+  }
+
+  // Live large dice — atlas frames are padded 240×100 with pivot (0.5,1); scale to still size.
+  const feltY = top + 178
   const playerFaces = o.last?.player ?? [5, 2]
   const houseFaces = o.last?.house ?? [3, 4]
   const playerDice = [
-    placeDie(scene, shell, hasProps, 250, feltY, playerFaces[0] ?? 5, 'red'),
-    placeDie(scene, shell, hasProps, 290, feltY + 8, playerFaces[1] ?? 2, 'cream'),
+    placeDie(scene, shell, hasProps, 292, feltY, playerFaces[0] ?? 5, 'red'),
+    placeDie(scene, shell, hasProps, 348, feltY + 6, playerFaces[1] ?? 2, 'cream'),
   ]
   const houseDice = [
-    placeDie(scene, shell, hasProps, 340, feltY, houseFaces[0] ?? 3, 'cream'),
-    placeDie(scene, shell, hasProps, 380, feltY + 8, houseFaces[1] ?? 4, 'red'),
+    placeDie(scene, shell, hasProps, 292, feltY + 36, houseFaces[0] ?? 3, 'cream'),
+    placeDie(scene, shell, hasProps, 348, feltY + 42, houseFaces[1] ?? 4, 'red'),
   ]
 
-  // Optional composed dealer when Art plate has none to lean-react.
-  if (!dealer && hasDealer && (hasInterior || hasTable)) {
+  // Dealer lean overlay (Art plate dealer is painted; lean sprite flashes on tumble).
+  if (!dealer && hasDealer) {
     ensureDealerAnim(scene)
-    // Hidden off-plate lean driver: react via frame swap on a tiny sprite near top of felt.
-    dealer = scene.add.sprite(320, top + 118, 'dice_dealer', 'dice_dealer_idle_0').setOrigin(0.5, 1).setVisible(false)
+    dealer = scene.add
+      .sprite(320, top + 132, 'dice_dealer', 'dice_dealer_idle_0')
+      .setOrigin(0.5, 1)
+      .setScale(hasInterior || hasTable ? 1.15 : 1)
+      .setAlpha(hasInterior || hasTable ? 0 : 1)
+    if (!(hasInterior || hasTable) && scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
     shell.add(dealer)
-  } else if (!dealer && hasDealer) {
-    ensureDealerAnim(scene)
   }
 
   const statusY = bottom - 28
@@ -198,15 +206,16 @@ function placeDie(
 ): DieTarget {
   const n = Math.max(1, Math.min(6, Math.round(value)))
   const frame = color === 'red' ? `dice_red_lg_${n}` : `dice_cream_lg_${n}`
-  // Soft shadow under the die (still 06 mid-air cast).
-  const shadow = scene.add.ellipse(x + 14, y + 30, 22, 8, 0x000000, 0.35).setOrigin(0.5, 0.5)
+  // Soft shadow under the die (still 06 mid-air cast). Pivot is bottom-center.
+  const shadow = scene.add.ellipse(x, y + 2, 28, 10, 0x000000, 0.35).setOrigin(0.5, 0.5)
   root.add(shadow)
   if (hasProps && scene.textures.get('dice_props').has(frame)) {
-    const img = scene.add.image(x, y, 'dice_props', frame).setOrigin(0, 0)
+    const img = scene.add.image(x, y, 'dice_props', frame).setOrigin(0.5, 1).setScale(2)
     img.setData('dieColor', color)
     img.setData('face', n)
     img.setData('shadow', shadow)
     img.setData('settleY', y)
+    img.setData('dieScale', 2)
     root.add(img)
     return img
   }
@@ -215,11 +224,12 @@ function placeDie(
   const die = scene.add.container(x, y)
   die.setData('faceColor', face)
   die.setData('pipColor', pip)
-  die.setData('size', 28)
+  die.setData('size', 36)
   die.setData('face', n)
   die.setData('dieColor', color)
   die.setData('shadow', shadow)
   die.setData('settleY', y)
+  die.setData('dieScale', 1)
   paintDieFace(die, n)
   root.add(die)
   return die

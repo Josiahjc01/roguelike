@@ -50,8 +50,11 @@ export function playDiceResultMotion(
 export function resetDiceFaces(dice: DieTarget[], face = 1): void {
   for (const die of dice) {
     if (!die.scene) continue
+    const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
     die.setAngle(0)
-    die.setScale(1)
+    die.setScale(baseScale)
+    const settleY = die.getData('settleY') as number | undefined
+    if (settleY !== undefined) die.y = settleY
     paintDieFace(die, face)
   }
 }

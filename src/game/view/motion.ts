@@ -153,6 +153,23 @@ export function attachFlicker(
 export function playDealerReact(scene: Phaser.Scene, dealer: Phaser.GameObjects.Sprite): void {
   if (prefersReducedMotion() || !dealer.scene) return
   ensureDealerKeys(scene)
+  const painted = dealer.alpha < 0.2
+  if (painted) {
+    // Flash lean overlay over Art plate dealer, then fade out.
+    dealer.setAlpha(1)
+    if (scene.anims.exists('dice_dealer:lean')) dealer.play('dice_dealer:lean')
+    scene.tweens.add({
+      targets: dealer,
+      alpha: 0,
+      delay: 420,
+      duration: 220,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        if (dealer.scene && scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
+      },
+    })
+    return
+  }
   if (scene.anims.exists('dice_dealer:lean')) {
     dealer.setVisible(true)
     dealer.play('dice_dealer:lean')
@@ -219,8 +236,9 @@ export function tumbleDice(
   const finish = () => {
     dice.forEach((die, i) => {
       if (!die.scene) return
+      const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
       die.setAngle(0)
-      die.setScale(1)
+      die.setScale(baseScale)
       const settleY = (die.getData('settleY') as number | undefined) ?? die.y
       die.y = settleY
       syncDieShadow(die, 1)
@@ -242,16 +260,17 @@ export function tumbleDice(
   dice.forEach((die, i) => {
     const delay = i * staggerMs
     const settleY = (die.getData('settleY') as number | undefined) ?? die.y
+    const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
     die.setData('settleY', settleY)
-    // Launch mid-air like still 06 (red slightly higher).
-    die.y = settleY - liftPx - (i % 2 === 0 ? 4 : 0)
-    die.setScale(1.12)
-    die.setAngle(-18 + i * 12)
+    // Launch mid-air like still 06 (leading die slightly higher).
+    die.y = settleY - liftPx - (i % 2 === 0 ? 6 : 0)
+    die.setScale(baseScale * 1.08)
+    die.setAngle(-22 + i * 14)
     syncDieShadow(die, 0.45)
     scene.tweens.add({
       targets: die,
       angle: 360 * (2 + (i % 2)) + (settled[i] ?? 1) * 20,
-      y: settleY - liftPx - 6,
+      y: settleY - liftPx - 8,
       duration: Math.floor(tumbleMs * 0.55),
       delay,
       ease: 'Sine.easeInOut',
@@ -268,8 +287,8 @@ export function tumbleDice(
         scene.tweens.add({
           targets: die,
           y: settleY,
-          scaleX: 1.05,
-          scaleY: 0.92,
+          scaleX: baseScale * 1.04,
+          scaleY: baseScale * 0.9,
           angle: 8,
           duration: Math.floor(tumbleMs * 0.35),
           ease: 'Quad.easeIn',
@@ -282,8 +301,8 @@ export function tumbleDice(
             if (!die.scene) return
             scene.tweens.add({
               targets: die,
-              scaleX: 1,
-              scaleY: 1,
+              scaleX: baseScale,
+              scaleY: baseScale,
               angle: 0,
               duration: settleMs,
               ease: 'Back.easeOut',
@@ -306,9 +325,10 @@ function syncDieShadow(die: DieTarget, grounded: number): void {
   if (!shadow || !shadow.scene) return
   const settleY = (die.getData('settleY') as number | undefined) ?? die.y
   const lift = Math.max(0, settleY - die.y)
-  shadow.y = settleY + 30
-  shadow.setScale(Math.max(0.55, 1.15 - lift * 0.02), Math.max(0.45, 1 - lift * 0.015))
-  shadow.setAlpha(0.18 + grounded * 0.22)
+  shadow.x = die.x
+  shadow.y = settleY + 2
+  shadow.setScale(Math.max(0.55, 1.2 - lift * 0.018), Math.max(0.45, 1 - lift * 0.012))
+  shadow.setAlpha(0.16 + grounded * 0.24)
 }
 
 /** Update Art die frame (Image) or rebuild pips (Container fallback). */
