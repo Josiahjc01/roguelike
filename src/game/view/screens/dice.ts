@@ -100,21 +100,23 @@ export function drawDice(
 
   // Cover baked mid-air dice on Art plates so live tumble owns the still-06 silhouette.
   if (hasInterior || hasTable) {
-    shell.add(scene.add.ellipse(318, top + 168, 110, 48, 0x3f7a3f, 1).setOrigin(0.5, 0.5))
-    shell.add(scene.add.ellipse(318, top + 168, 96, 40, 0x4a8a4a, 1).setOrigin(0.5, 0.5))
+    shell.add(scene.add.ellipse(320, top + 158, 150, 70, 0x3f7a3f, 1).setOrigin(0.5, 0.5))
+    shell.add(scene.add.ellipse(320, top + 162, 130, 56, 0x4a8a4a, 1).setOrigin(0.5, 0.5))
+    shell.add(scene.add.ellipse(300, top + 148, 40, 28, 0x4a8a4a, 1).setOrigin(0.5, 0.5))
+    shell.add(scene.add.ellipse(350, top + 152, 40, 28, 0x4a8a4a, 1).setOrigin(0.5, 0.5))
   }
 
-  // Live large dice — atlas frames are padded 240×100 with pivot (0.5,1); scale to still size.
-  const feltY = top + 178
+  // Still 06: two large mid-air dice (player). House settles beside them, not stacked.
+  const feltY = top + 176
   const playerFaces = o.last?.player ?? [5, 2]
   const houseFaces = o.last?.house ?? [3, 4]
   const playerDice = [
-    placeDie(scene, shell, hasProps, 292, feltY, playerFaces[0] ?? 5, 'red'),
-    placeDie(scene, shell, hasProps, 348, feltY + 6, playerFaces[1] ?? 2, 'cream'),
+    placeDie(scene, shell, hasProps, 300, feltY, playerFaces[0] ?? 5, 'red'),
+    placeDie(scene, shell, hasProps, 348, feltY + 8, playerFaces[1] ?? 2, 'cream'),
   ]
   const houseDice = [
-    placeDie(scene, shell, hasProps, 292, feltY + 36, houseFaces[0] ?? 3, 'cream'),
-    placeDie(scene, shell, hasProps, 348, feltY + 42, houseFaces[1] ?? 4, 'red'),
+    placeDie(scene, shell, hasProps, 268, feltY + 28, houseFaces[0] ?? 3, 'cream'),
+    placeDie(scene, shell, hasProps, 380, feltY + 28, houseFaces[1] ?? 4, 'red'),
   ]
 
   // Dealer lean overlay (Art plate dealer is painted; lean sprite flashes on tumble).
