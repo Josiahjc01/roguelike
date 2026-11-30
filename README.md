@@ -23,6 +23,15 @@ npm run desktop
 
 Builds the web bundle and opens it in Electron. `npm run build:desktop` produces an unpacked Electron directory under `release/`.
 
+### Windows `.exe`
+
+```bash
+npm install
+npm run build:win
+```
+
+Writes a single portable executable at `release/Tapkeep-0.4.0-portable.exe`. Double-click it on Windows — no installer. It self-extracts to a temp folder and launches Tapkeep. Cross-builds from Linux/macOS work; code signing is skipped so Wine is not required.
+
 Steam achievements and cloud saves go through `src/steam/Steamworks.ts`. Phase 1 always uses the stub. Saves currently use `localStorage` behind `SaveBackend` in `src/game/save/storage.ts`.
 
 ## Checks
