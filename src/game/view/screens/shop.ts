@@ -4,11 +4,41 @@ import { CASTLE_UPGRADES, TAP_UPGRADES, upgradeRequirementsMet, type UpgradeDef 
 import { RELICS } from '../../data/relics'
 import { session } from '../../session'
 import type { RunSim } from '../../sim/sim'
+import { upgradeCost } from '../../balance'
+import { Big } from '../../num/Big'
 import { Btn, C, I, modal, row, ROW_H, scrollList, statCell, txt, type BtnVariant } from '../kit3'
-import { iconForEffects, nextGain, shortEffect } from '../labels'
+import { iconForEffects, iconForUpgrade, nextGain, shortEffect } from '../labels'
 import type { ScreenCtx } from './common'
 
 export type ShopTab = 'tap' | 'castle' | 'env' | 'stats'
+type BuyMode = 1 | 5 | 'max'
+let buyMode: BuyMode = 1
+
+function bulkQuote(sim: RunSim, u: UpgradeDef, mode: BuyMode): { count: number; totalCost: Big | null } {
+  const maxRem = u.maxLevel - sim.level(u.id)
+  if (maxRem <= 0) return { count: 0, totalCost: null }
+  if (mode === 1) {
+    const c = sim.cost(u.id)
+    return { count: c ? 1 : 0, totalCost: c }
+  }
+  const limit = mode === 5 ? Math.min(5, maxRem) : maxRem
+  let level = sim.level(u.id)
+  let total = Big.zero
+  let count = 0
+  while (count < limit) {
+    const next = upgradeCost(u.baseCost, u.growth, level)
+    if (count > 0 && total.plus(next).gt(sim.gold)) break
+    if (mode === 'max' && total.plus(next).gt(sim.gold)) break
+    total = total.plus(next)
+    level += 1
+    count += 1
+  }
+  if (count === 0) {
+    const c = sim.cost(u.id)
+    return { count: 1, totalCost: c }
+  }
+  return { count, totalCost: total }
+}
 
 export const SHOP_TABS: Array<{ id: ShopTab; icon: typeof I.sword; title: string }> = [
   { id: 'tap', icon: I.sword, title: 'Tap' },
@@ -79,6 +109,18 @@ export function drawShop(
   const goldLabel = txt(scene, f.right, iy + 3, sim.gold.format(), 'bold').setOrigin(1, 0)
   root.add(goldLabel)
   root.add(scene.add.image(goldLabel.x - goldLabel.width - 18, iy, 'icons', 'icon_gold').setOrigin(0, 0))
+  if (o.tab === 'tap' || o.tab === 'castle') {
+    const modes: BuyMode[] = [1, 5, 'max']
+    const nextMode = modes[(modes.indexOf(buyMode) + 1) % modes.length]
+    new Btn(scene, root, ui, f.left + 218, iy - 1, 52, 16, {
+      label: buyMode === 'max' ? 'Buy Max' : `Buy x${buyMode}`,
+      variant: buyMode === 1 ? 'brown' : 'gold',
+      onPress: () => {
+        buyMode = nextMode
+        ctx.redraw()
+      },
+    })
+  }
 
   const listY = f.top + 18
   const listW = f.w - 34
@@ -96,17 +138,28 @@ export function drawShop(
       count: rows.length,
       render: (i, y, c) => {
         const r = rows[i]
+        const quote = r.maxed ? { count: 0, totalCost: null } : bulkQuote(sim, r.u, buyMode)
+        const priceText = r.maxed
+          ? 'Max'
+          : quote.count > 1
+            ? `x${quote.count} ${quote.totalCost!.format()}`
+            : quote.totalCost!.format()
+        const canPayBulk = Boolean(quote.totalCost && sim.gold.gte(quote.totalCost))
+        const btnVariant: BtnVariant = r.maxed ? 'brown' : r.req || !canPayBulk ? 'grey' : r.variant
         row(scene, c, ui, f.left, y, listW, {
-          icon: iconForEffects(r.u.effects),
+          icon: iconForUpgrade(r.u.id, r.u.effects),
           name: r.u.name,
           level: r.level,
           max: r.u.maxLevel,
           effect: nextGain(r.u.effects[0], r.level, r.maxed),
           badge: r.req ? `Need ${r.req}` : undefined,
           tile: r.maxed ? 'gold' : r.req ? 'lock' : 'norm',
-          price: { text: r.maxed ? 'Max' : r.cost!.format(), icon: r.maxed ? null : r.req ? I.lock : I.gold, variant: r.variant },
+          price: { text: priceText, icon: r.maxed ? null : r.req ? I.lock : I.gold, variant: btnVariant },
           onBuy: () => {
-            sim.buy(r.u.id, f.right - 37, y + 15)
+            const n = Math.max(1, quote.count)
+            for (let k = 0; k < n; k++) {
+              if (!sim.buy(r.u.id, f.right - 37, y + 15)) break
+            }
             ctx.redraw()
           },
         })

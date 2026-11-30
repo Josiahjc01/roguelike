@@ -24,7 +24,8 @@ import {
 } from '../../modules/waveScaling'
 import { sanitizeResearchRanks } from '../../modules/researchLab'
 import {
-  TAVERN_AUTO_REPAY_FRACTION,
+  TAVERN_GARNISH_FRACTION,
+  TAVERN_LOAN_CAP_MULT,
   TAVERN_DEFAULT_WAVES,
   TAVERN_LOAN_INTEREST,
   applyUnpaidLoanCrownCut,
@@ -84,6 +85,8 @@ export type ActiveRunSnapshot = {
   researchRanks: Record<string, number>
   envRanks: Record<string, number>
   tavernDebt: string | number
+  tavernLoanPrincipal?: string | number
+  tavernLoanCap?: string | number
   tavernLoanInterest: number
   tavernLoanGraceWaves: number
   tavernLoanWavesOverdue: number
@@ -163,6 +166,8 @@ export class RunSim {
   researchRanks: Record<string, number> = {}
   envRanks: Record<string, number> = {}
   tavernDebt = Big.zero
+  tavernLoanPrincipal = Big.zero
+  tavernLoanCap = Big.zero
   tavernLoanInterest = TAVERN_LOAN_INTEREST
   tavernLoanGraceWaves = TAVERN_DEFAULT_WAVES
   tavernLoanWavesOverdue = 0
@@ -366,6 +371,8 @@ export class RunSim {
       researchRanks: { ...this.researchRanks },
       envRanks: { ...this.envRanks },
       tavernDebt: this.tavernDebt.toJSON(),
+      tavernLoanPrincipal: this.tavernLoanPrincipal.toJSON(),
+      tavernLoanCap: this.tavernLoanCap.toJSON(),
       tavernLoanInterest: this.tavernLoanInterest,
       tavernLoanGraceWaves: this.tavernLoanGraceWaves,
       tavernLoanWavesOverdue: this.tavernLoanWavesOverdue,
@@ -394,6 +401,8 @@ export class RunSim {
     sim.researchRanks = sanitizeResearchRanks(snapshot.researchRanks)
     sim.envRanks = { ...(snapshot.envRanks ?? {}) }
     sim.tavernDebt = Big.fromJSON(snapshot.tavernDebt)
+    sim.tavernLoanPrincipal = snapshot.tavernLoanPrincipal !== undefined ? Big.fromJSON(snapshot.tavernLoanPrincipal) : sim.tavernDebt
+    sim.tavernLoanCap = snapshot.tavernLoanCap !== undefined ? Big.fromJSON(snapshot.tavernLoanCap) : sim.tavernLoanPrincipal.times(TAVERN_LOAN_CAP_MULT).round()
     sim.tavernLoanInterest = snapshot.tavernLoanInterest ?? TAVERN_LOAN_INTEREST
     sim.tavernLoanGraceWaves = snapshot.tavernLoanGraceWaves ?? TAVERN_DEFAULT_WAVES
     sim.tavernLoanWavesOverdue = snapshot.tavernLoanWavesOverdue ?? 0
@@ -532,21 +541,36 @@ export class RunSim {
       this.recompute(this.castleHp)
     }
     if (this.tavernDebt.gt(0)) {
-      // 50% auto-repay from available gold (never negative gold)
-      const autoBudget = this.gold.times(TAVERN_AUTO_REPAY_FRACTION).floor()
-      const autoPay = repayAmount(autoBudget, this.tavernDebt)
-      if (autoPay.gt(0) && this.spendGold(autoPay)) {
-        this.tavernDebt = this.tavernDebt.minus(autoPay)
-      }
-      if (this.tavernDebt.gt(0)) {
-        this.tavernLoanWavesOverdue += 1
-        if (this.tavernLoanWavesOverdue > this.tavernLoanGraceWaves) {
-          this.tavernDebt = this.tavernDebt.times(1 + this.tavernLoanInterest).round()
-          this.tavernLoanDefaulted = true
+      const cap = this.tavernLoanCap.gt(0)
+        ? this.tavernLoanCap
+        : (this.tavernLoanPrincipal.gt(0) ? this.tavernLoanPrincipal : this.tavernDebt).times(TAVERN_LOAN_CAP_MULT).round()
+      this.tavernLoanCap = cap
+
+      // Once debt reaches 250% of principal, garnish wave gold each wave until paid in full.
+      if (this.tavernLoanDefaulted || this.tavernDebt.gte(cap)) {
+        this.tavernLoanDefaulted = true
+        const garnishBudget = this.gold.times(TAVERN_GARNISH_FRACTION).floor()
+        const garnish = repayAmount(garnishBudget, this.tavernDebt)
+        if (garnish.gt(0) && this.spendGold(garnish)) {
+          this.tavernDebt = this.tavernDebt.minus(garnish)
+        }
+        if (this.tavernDebt.lte(0)) {
+          this.tavernDebt = Big.zero
+          this.tavernLoanPrincipal = Big.zero
+          this.tavernLoanCap = Big.zero
+          this.tavernLoanWavesOverdue = 0
+          this.tavernLoanDefaulted = false
         }
       } else {
-        this.tavernLoanWavesOverdue = 0
-        this.tavernLoanDefaulted = false
+        // Otherwise loans are repaid manually by the player; interest accrues after grace up to the 250% cap.
+        this.tavernLoanWavesOverdue += 1
+        if (this.tavernLoanWavesOverdue > this.tavernLoanGraceWaves) {
+          const nextDebt = this.tavernDebt.times(1 + this.tavernLoanInterest).round()
+          this.tavernDebt = nextDebt.gte(cap) ? cap : nextDebt
+          if (this.tavernDebt.gte(cap)) {
+            this.tavernLoanDefaulted = true
+          }
+        }
       }
     }
   }
@@ -993,6 +1017,9 @@ export class RunSim {
     this.pendingRelicSplashes = []
     this.researchRanks = {}
     this.tavernDebt = Big.zero
+    this.tavernLoanPrincipal = Big.zero
+    this.tavernLoanCap = Big.zero
+    this.tavernLoanDefaulted = false
     this.tavernSpyState = null
 
     this.phase = 'ended'

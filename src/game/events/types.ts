@@ -85,7 +85,7 @@ export type GameEventMap = {
   onAchievement: { id: string }
   onRequestCastleUpgrade: Record<string, never>
   onCastleLevel: { level: number; cost: Big }
-  onRequestTavernLoan: Record<string, never>
+  onRequestTavernLoan: { tierIndex?: number }
   onRequestTavernRepay: Record<string, never>
   onTavernLoan: { gold: Big; debt: Big }
   onRequestTavernSpy: Record<string, never>
