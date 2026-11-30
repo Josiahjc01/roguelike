@@ -62,8 +62,26 @@ export function iconForKind(kind: EffectKind | undefined): IconRef {
   }
 }
 
+const UPGRADE_ICON: Record<string, IconRef> = {
+  tap_pointy_finger: I.sword,
+  tap_iron_thimble: I.shield,
+  tap_lucky_clover: I.chest,
+  tap_gnome_hammer: I.crit,
+  tap_double_poke: I.multitap,
+  tap_squire: I.autotap,
+  tap_rhythm_drum: I.note,
+  tap_ricochet: I.accuracy,
+  tap_shield_cracker: I.shield,
+  tap_giants_bane: I.skull,
+  tap_frenzy_bell: I.crit,
+}
+
 export function iconForEffects(effects: Effect[]): IconRef {
   return iconForKind(effects[0]?.kind)
+}
+
+export function iconForUpgrade(id: string, effects: Effect[]): IconRef {
+  return UPGRADE_ICON[id] ?? iconForEffects(effects)
 }
 
 function num(n: number): string {

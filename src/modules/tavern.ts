@@ -13,6 +13,8 @@ export const TAVERN_LOAN = Big.from(DEFAULT_LOAN_TIER.principal)
 export const TAVERN_LOAN_INTEREST = DEFAULT_LOAN_TIER.interestPerWave // 0.07 (7-9% by tier)
 export const TAVERN_DEFAULT_WAVES = DEFAULT_LOAN_TIER.graceWaves
 export const TAVERN_AUTO_REPAY_FRACTION = tavernJson.loan.autoRepayFractionOfGold
+export const TAVERN_LOAN_CAP_MULT = tavernJson.loan.interestCapMultiplier ?? 2.5
+export const TAVERN_GARNISH_FRACTION = tavernJson.loan.garnishFractionOfGold ?? 0.5
 
 export const TAVERN_SPY_COST = Big.from(tavernJson.spy.cost)
 export const TAVERN_SPY_SUCCESS_CHANCE = tavernJson.spy.successChance
@@ -129,13 +131,16 @@ export function requestNextWave(): boolean {
 }
 
 export function bindTavern(bus: EventBus<GameEventMap>): void {
-  bus.on('onRequestTavernLoan', () => {
+  bus.on('onRequestTavernLoan', (payload) => {
     const sim = session.sim
     if (!sim || sim.phase !== 'intermission') return
     if (sim.tavernDebt.gt(0)) return
-    const tier = DEFAULT_LOAN_TIER
-    const principal = scaledLoanPrincipal(sim.wave, 0)
+    const tierIndex = Math.max(0, Math.min(tavernJson.loan.tiers.length - 1, payload?.tierIndex ?? 0))
+    const tier = tavernJson.loan.tiers[tierIndex] ?? DEFAULT_LOAN_TIER
+    const principal = scaledLoanPrincipal(sim.wave, tierIndex)
     sim.addGold(principal)
+    sim.tavernLoanPrincipal = principal
+    sim.tavernLoanCap = principal.times(TAVERN_LOAN_CAP_MULT).round()
     sim.tavernDebt = principal
     sim.tavernLoanInterest = tier.interestPerWave
     sim.tavernLoanGraceWaves = tier.graceWaves
@@ -152,6 +157,8 @@ export function bindTavern(bus: EventBus<GameEventMap>): void {
     sim.tavernDebt = sim.tavernDebt.minus(pay)
     if (sim.tavernDebt.lte(0)) {
       sim.tavernDebt = Big.zero
+      sim.tavernLoanPrincipal = Big.zero
+      sim.tavernLoanCap = Big.zero
       sim.tavernLoanWavesOverdue = 0
       sim.tavernLoanDefaulted = false
     }

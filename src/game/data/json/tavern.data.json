@@ -37,7 +37,9 @@
     "maxActiveLoans": 1,
     "principalScalesWithWaveGold": true,
     "principalDoc": "principal x kill-gold growth to the current wave (waves.goldGrowthSegments)",
-    "autoRepayFractionOfGold": 0.5,
+    "autoRepayFractionOfGold": 0,
+    "interestCapMultiplier": 2.5,
+    "garnishFractionOfGold": 0.5,
     "unpaidAtRunEnd": "crowns x (1 - min(0.5, owed / goldEarnedThisRun))"
   },
   "spy": {

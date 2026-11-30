@@ -72,9 +72,9 @@ function placeCrownChip(
 
 function layout(f: { x: number; w: number; top: number }): Map<string, { x: number; y: number }> {
   const colX: Record<string, number> = {
-    scepter: f.x + f.w * 0.18,
+    scepter: f.x + f.w * 0.17,
     bulwark: f.x + f.w * 0.5,
-    treasury: f.x + f.w * 0.82,
+    treasury: f.x + f.w * 0.83,
     root: f.x + f.w * 0.5,
     capstone: f.x + f.w * 0.5,
   }
@@ -87,10 +87,10 @@ function layout(f: { x: number; w: number; top: number }): Map<string, { x: numb
   for (const [key, nodes] of groups) {
     const [branch, tierStr] = key.split(':')
     const tier = Number(tierStr)
-    const step = CHIP + 8
-    const total = nodes.length * step - 8
+    const step = CHIP + 14
+    const total = nodes.length * step - 14
     const cx = colX[branch] ?? f.x + f.w / 2
-    nodes.forEach((node, i) => out.set(node.id, { x: Math.round(cx - total / 2 + i * step), y: f.top + 6 + tier * 32 }))
+    nodes.forEach((node, i) => out.set(node.id, { x: Math.round(cx - total / 2 + i * step), y: f.top + 8 + tier * 35 }))
   }
   return out
 }
@@ -113,7 +113,7 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   if (!save) return
   const ranks = save.data.ranks
   const crowns = save.data.crowns
-  const f = modal(scene, root, ui, { y: 18, w: 600, h: 330, title: COPY.crownTree, onClose: ctx.close })
+  const f = modal(scene, root, ui, { x: 0, y: 0, w: LAYOUT.bufferW, h: LAYOUT.bufferH, title: COPY.crownTree, onClose: ctx.close, dim: 0 })
   // Art notes: parchment/HUD chrome stays Code-owned (kit modal rivets). Skip oversized still chrome slices.
   root.add(scene.add.image(f.right - 96, f.y + 10, 'icons', 'icon_crown').setOrigin(0, 0))
   root.add(txt(scene, f.right - 76, f.y + 13, crowns.format(), 'bold'))
@@ -131,9 +131,9 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   }
   root.add(g)
   for (const [branch, xFrac] of [
-    ['scepter', 0.18],
+    ['scepter', 0.17],
     ['bulwark', 0.5],
-    ['treasury', 0.82],
+    ['treasury', 0.83],
   ] as const) {
     root.add(txt(scene, f.x + f.w * xFrac, f.top - 2, CROWN_BRANCH_LABEL[branch], 'bold', C.woodMid).setOrigin(0.5, 0))
   }
