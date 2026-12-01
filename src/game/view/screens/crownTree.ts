@@ -4,7 +4,7 @@ import { buyCrownNode, CROWN_BRANCH_LABEL, inspectCrownNode } from '../../../mod
 import { META_NODES, metaRequirementsMet, type MetaNode } from '../../data/meta'
 import { Big } from '../../num/Big'
 import { session } from '../../session'
-import { Btn, C, divider, I, icon, iconTile, modal, pips, txt, type IconRef } from '../kit3'
+import { Btn, C, divider, I, icon, modal, nine, pips, txt, type IconRef } from '../kit3'
 import { iconForEffects } from '../labels'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
@@ -58,16 +58,18 @@ function placeCrownChip(
   y: number,
   ref: IconRef,
   kind: 'norm' | 'gold' | 'lock' | 'dark',
-  silhouette?: number,
+  locked?: boolean,
 ): void {
-  if (ref.key === 'icons_crown_tree') {
-    const img = scene.add.image(x, y, ref.key, ref.frame).setOrigin(0, 0)
-    if (silhouette !== undefined) img.setTintFill(silhouette)
-    else if (kind === 'gold') img.setTint(0xffe08a)
-    root.add(img)
-    return
+  const tileName = kind === 'gold' ? 'tile_gold' : kind === 'lock' ? 'tile_lock' : 'tile_norm'
+  root.add(scene.add.image(x, y, nine(scene, tileName, CHIP, CHIP)).setOrigin(0, 0))
+  const img = scene.add.image(x + CHIP / 2, y + CHIP / 2, ref.key, ref.frame).setOrigin(0.5, 0.5)
+  const fr = scene.textures.get(ref.key).get(ref.frame)
+  if (fr && Math.max(fr.cutWidth, fr.cutHeight) > CHIP - 4) {
+    img.setDisplaySize(CHIP - 4, CHIP - 4)
   }
-  iconTile(scene, root, x, y, ref, kind, CHIP, silhouette)
+  if (locked) img.setAlpha(0.45)
+  else if (kind === 'gold') img.setTint(0xffe08a)
+  root.add(img)
 }
 
 function layout(f: { x: number; w: number; top: number }): Map<string, { x: number; y: number }> {
@@ -156,7 +158,7 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     const open = metaRequirementsMet(node, ranks)
     const maxed = rank >= node.maxRank
     const affordable = !maxed && open && crowns.gte(node.costs[rank] ?? Infinity)
-    placeCrownChip(scene, root, p.x, p.y, crownIcon(node, scene), maxed ? 'gold' : open ? 'norm' : 'lock', open || rank > 0 ? undefined : 0x8a7a66)
+    placeCrownChip(scene, root, p.x, p.y, crownIcon(node, scene), maxed ? 'gold' : open ? 'norm' : 'lock', !(open || rank > 0))
     root.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, CHIP - 2, 2, C.parchShadow).setOrigin(0, 0))
     const fill = Math.round(((CHIP - 2) * rank) / node.maxRank)
     if (fill > 0) root.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, fill, 2, maxed ? C.gold : C.woodMid).setOrigin(0, 0))

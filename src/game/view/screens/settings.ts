@@ -1,3 +1,4 @@
+import type Phaser from 'phaser'
 import { COPY } from '../../../modules/copy'
 import {
   changeSettings,
@@ -5,14 +6,14 @@ import {
   readSettings,
   resetSave,
   settingsControls,
-  type DisplayScaleChoice,
+  type FpsLimitChoice,
+  type ResolutionChoice,
   type SettingsControl,
 } from '../../../modules/settings'
-import { Btn, C, I, iconTile, modal, slider, toggle, txt, type IconRef } from '../kit3'
+import { Btn, C, I, iconTile, modal, nine, playModalEnter, slider, toggle, txt, type IconRef } from '../kit3'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
-/** Art #5 `8d5970a` — tight 24×24 settings glyphs (built-in frame). */
 const ART_ICON: Partial<Record<SettingsControl['id'], IconRef>> = {
   masterVolume: I.setSpeaker,
   sfxVolume: I.setSfx,
@@ -21,6 +22,8 @@ const ART_ICON: Partial<Record<SettingsControl['id'], IconRef>> = {
   reducedMotion: I.setMotion,
   damageNumbers: I.setBurst,
   showFps: I.setHourglass,
+  fpsLimit: I.setHourglass,
+  resolution: I.setWindow,
   displayScale: I.setWindow,
   fullscreen: I.setFullscreen,
   resetSave: I.setSkull,
@@ -34,47 +37,54 @@ const KIT_ICON: Record<SettingsControl['id'], IconRef> = {
   reducedMotion: I.motion,
   damageNumbers: I.crit,
   showFps: I.time,
+  fpsLimit: I.time,
+  resolution: I.window,
   displayScale: I.window,
   fullscreen: I.window,
   resetSave: I.skull,
 }
 
-function artSettingsReady(scene: Phaser.Scene, ref: IconRef): boolean {
-  if (!scene.textures.exists(ref.key) || !scene.textures.get(ref.key).has(ref.frame)) return false
-  const frame = scene.textures.get(ref.key).get(ref.frame)
-  // Art 8d5970a ships tight 24×24; reject older padded 32×16 placeholders.
-  return frame.cutWidth >= 20 && frame.cutWidth <= 26 && frame.cutHeight >= 20 && frame.cutHeight <= 26
+const RES_SHORT: Record<ResolutionChoice, string> = {
+  '1280x720': '720p',
+  '1600x900': '900p',
+  '1920x1080': '1080p',
+  '2560x1440': '1440p',
+  '3840x2160': '4K',
 }
 
 function controlIcon(scene: Phaser.Scene, id: SettingsControl['id']): IconRef {
   const art = ART_ICON[id]
-  if (art && artSettingsReady(scene, art)) return art
+  if (art && scene.textures.exists(art.key) && scene.textures.get(art.key).has(art.frame)) return art
   return KIT_ICON[id]
 }
 
-/** Settings modal (still 04): bind from Logic `settingsControls()`. */
-export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confirming: boolean; setConfirming: (v: boolean) => void }): void {
+export function drawSettings(
+  ctx: ScreenCtx,
+  opts: { onReset: () => void; confirming: boolean; setConfirming: (v: boolean) => void },
+): void {
   const { scene, root, ui } = ctx
   const s = readSettings()
-  const f = modal(scene, root, ui, { w: 540, h: 270, title: COPY.settingsTitle, onClose: ctx.close })
+  const f = modal(scene, root, ui, { w: 564, h: 306, title: COPY.settingsTitle, onClose: ctx.close })
   const S = COPY.settings
-  const colW = 248
+  const colW = 260
   const leftX = f.left
   const rightX = f.left + colW + 20
   const rowH = 38
+
   const label = (x: number, y: number, icon: IconRef, name: string, value?: string) => {
-    // Art 24×24 glyphs already include a frame — skip kit tile to avoid double chrome.
     if (icon.key === 'icons_settings') {
-      root.add(scene.add.image(x, y + 2, icon.key, icon.frame).setOrigin(0, 0))
+      root.add(scene.add.image(x, y + 2, nine(scene, 'tile_norm', 24, 24)).setOrigin(0, 0))
+      root.add(scene.add.image(x + 12, y + 14, icon.key, icon.frame).setOrigin(0.5, 0.5).setDisplaySize(20, 20))
     } else {
       iconTile(scene, root, x, y + 2, icon, 'norm', LAYOUT.iconTile)
     }
     root.add(txt(scene, x + 28, y + 1, name, 'bold'))
-    if (value) root.add(txt(scene, x + colW - 4, y + 2, value, 'body', C.woodMid).setOrigin(1, 0))
+    if (value) root.add(txt(scene, x + colW - 2, y + 2, value, 'body', C.woodMid).setOrigin(1, 0))
   }
 
   const leftY = { y: f.top }
   const rightY = { y: f.top }
+
   for (const control of settingsControls(s)) {
     const x = control.column === 'left' ? leftX : rightX
     const cursor = control.column === 'left' ? leftY : rightY
@@ -83,7 +93,7 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
 
     if (control.kind === 'slider') {
       label(x, y, icon, control.label, control.display)
-      slider(scene, root, ui, x + 28, y + 14, colW - 34, control.value, (v) => {
+      slider(scene, root, ui, x + 28, y + 15, colW - 34, control.value, (v) => {
         if (control.id === 'masterVolume') changeSettings({ masterVolume: v })
         else if (control.id === 'sfxVolume') changeSettings({ sfxVolume: v })
         else if (control.id === 'musicVolume') changeSettings({ musicVolume: v })
@@ -101,60 +111,87 @@ export function drawSettings(ctx: ScreenCtx, opts: { onReset: () => void; confir
         else changeSettings({ fullscreen: v })
         ctx.redraw()
       })
-      cursor.y += rowH
-    } else if (control.kind === 'scale') {
-      label(x, y, icon, control.label)
+      cursor.y += rowH - 2
+    } else if (control.kind === 'fps') {
+      label(x, y, icon, control.label, control.value === 0 ? 'Unlimited' : `${control.value} FPS`)
       control.choices.forEach((choice, i) => {
-        new Btn(scene, root, ui, x + 28 + i * 44, y + 14, 42, 18, {
-          label: choice === 'auto' ? S.auto : `${choice}x`,
+        const bw = choice === 0 ? 44 : 34
+        const bx = x + 28 + i * 37
+        new Btn(scene, root, ui, bx, y + 14, bw, 18, {
+          label: choice === 0 ? 'Unlim' : String(choice),
           variant: control.value === choice ? 'gold' : 'brown',
           onPress: () => {
-            changeSettings({ displayScale: choice as DisplayScaleChoice })
+            changeSettings({ fpsLimit: choice as FpsLimitChoice })
             ctx.redraw()
           },
         })
       })
-      cursor.y += rowH + 4
+      cursor.y += rowH + 2
+    } else if (control.kind === 'resolution') {
+      label(x, y, icon, control.label, control.value)
+      control.choices.forEach((choice, i) => {
+        new Btn(scene, root, ui, x + 28 + i * 46, y + 14, 44, 18, {
+          label: RES_SHORT[choice],
+          variant: control.value === choice ? 'gold' : 'brown',
+          onPress: () => {
+            changeSettings({ resolution: choice })
+            ctx.redraw()
+          },
+        })
+      })
+      cursor.y += rowH + 2
     } else if (control.kind === 'action') {
       label(x, y, icon, control.label)
       new Btn(scene, root, ui, x + 28, y + 13, 110, 18, {
         label: control.buttonLabel,
         variant: 'red',
-        onPress: () => opts.setConfirming(true),
+        onPress: () => {
+          opts.setConfirming(true)
+          ctx.redraw()
+        },
       })
       cursor.y += rowH
     }
   }
 
-  new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 30, 140, LAYOUT.btn.secondaryH, { label: COPY.close, onPress: ctx.close })
+  new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 28, 140, 22, { label: COPY.close, variant: 'brown', onPress: ctx.close })
+  if (desktopShell()) root.add(txt(scene, f.left, f.y + f.h - 14, 'Desktop build', 'body', C.woodMid))
 
   if (opts.confirming) {
-    drawConfirm(ctx, {
-      title: 'Reset save?',
-      body: 'Crowns, the Crown Tree, relics, feats and stats will be wiped. This cannot be undone.',
-      yes: 'Wipe it',
-      no: 'Keep it',
-      onYes: () => {
+    const c = modal(scene, root, ui, { w: 320, h: 120, title: S.resetSave, dim: 0.5 })
+    root.add(txt(scene, c.left, c.top + 4, 'Erase crowns, tree ranks, feats and the saved run?', 'body').setMaxWidth(c.w - 24))
+    new Btn(scene, root, ui, c.left, c.y + c.h - 30, 120, 22, {
+      label: 'Cancel',
+      onPress: () => {
         opts.setConfirming(false)
-        void resetSave().then(() => opts.onReset())
+        ctx.redraw()
       },
-      onNo: () => opts.setConfirming(false),
+    })
+    new Btn(scene, root, ui, c.right - 130, c.y + c.h - 30, 130, 22, {
+      label: 'Erase everything',
+      variant: 'red',
+      onPress: () => {
+        void resetSave().then(() => {
+          opts.setConfirming(false)
+          opts.onReset()
+        })
+      },
     })
   }
+  playModalEnter(scene, root)
 }
 
 export function drawConfirm(
   ctx: ScreenCtx,
-  o: { title: string; body: string; yes: string; no: string; onYes: () => void; onNo: () => void; danger?: boolean },
+  o: { title: string; body: string; yes: string; no?: string; danger?: boolean; onYes: () => void; onNo: () => void },
 ): void {
   const { scene, root, ui } = ctx
-  const f = modal(scene, root, ui, { w: 320, h: 132, title: o.title, onClose: o.onNo, dim: 0.35 })
-  root.add(txt(scene, f.left, f.top, o.body, 'body').setMaxWidth(f.w - 24))
-  new Btn(scene, root, ui, f.left, f.y + f.h - 32, 140, 22, { label: o.no, onPress: o.onNo })
-  new Btn(scene, root, ui, f.right - 140, f.y + f.h - 32, 140, 22, {
+  const f = modal(scene, root, ui, { w: 320, h: 122, title: o.title, onClose: o.onNo, dim: 0.5 })
+  root.add(txt(scene, f.left, f.top + 4, o.body, 'body').setMaxWidth(f.w - 24))
+  new Btn(scene, root, ui, f.left, f.y + f.h - 30, 118, 22, { label: o.no ?? 'Cancel', onPress: o.onNo })
+  new Btn(scene, root, ui, f.right - 132, f.y + f.h - 30, 132, 22, {
     label: o.yes,
     variant: o.danger === false ? 'gold' : 'red',
     onPress: o.onYes,
   })
-  void desktopShell
 }

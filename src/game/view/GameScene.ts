@@ -10,8 +10,8 @@ import { AUTO_TAP_CAP } from '../balance'
 import { desktopShell } from '../../modules/settings'
 import { atlases, type AtlasDef } from './assets'
 import { attachJuice, type Juice } from './juice'
-import { C, I, nine, resetScroll, sqButton, txt } from './kit3'
-import { attachFlagWave, cloudDriftSpeed } from './motion'
+import { C, I, nine, resetScroll, sqButton, txt, type HighResText } from './kit3'
+import { cloudDriftSpeed } from './motion'
 import { drawRelicChamber, drawRelicSplash } from './relicChamber'
 import { startNewRun } from './runLauncher'
 import type { ScreenCtx } from './screens/common'
@@ -73,18 +73,19 @@ export class GameScene extends Phaser.Scene {
   private briar!: Phaser.GameObjects.Image
   private shopRoot!: Phaser.GameObjects.Container
   private hudRoot!: Phaser.GameObjects.Container
-  private goldText!: Phaser.GameObjects.BitmapText
-  private hpText!: Phaser.GameObjects.BitmapText
+  private goldText!: HighResText
+  private hpText!: HighResText
   private hpFill!: Phaser.GameObjects.Image
   private hpFillW = -1
-  private killText!: Phaser.GameObjects.BitmapText
-  private crownText!: Phaser.GameObjects.BitmapText
-  private waveText!: Phaser.GameObjects.BitmapText
-  private gemText!: Phaser.GameObjects.BitmapText
+  private killText!: HighResText
+  private crownText!: HighResText
+  private waveText!: HighResText
+  private gemText!: HighResText
   private gemIcon!: Phaser.GameObjects.Image
-  private hintText!: Phaser.GameObjects.BitmapText
-  private qaText!: Phaser.GameObjects.BitmapText
+  private hintText!: HighResText
+  private qaText!: HighResText
   private shown = ''
+  private animsPaused = false
   private overlay: Overlay = 'none'
   private resetConfirm = false
   private autoAcc = 0
@@ -104,8 +105,10 @@ export class GameScene extends Phaser.Scene {
   private pendingScreen: string | null = null
   /** Finishers for relics mid-flight to the bar (so a wave end collects them synchronously). */
   private worldRelicsInFlight: Array<() => void> = []
-  private featLabel!: Phaser.GameObjects.BitmapText
-  private combatStatTexts: Phaser.GameObjects.BitmapText[] = []
+  private featLabel!: HighResText
+  private featToastRoot?: Phaser.GameObjects.Container
+  private featToastTimer?: Phaser.Time.TimerEvent
+  private combatStatTexts: HighResText[] = []
   private slotRoot!: Phaser.GameObjects.Container
   private ambientStop: Array<() => void> = []
 
@@ -194,6 +197,16 @@ export class GameScene extends Phaser.Scene {
         this.diceDeny = null
         this.setOverlay('dice')
       }),
+      session.bus.on('onAchievement', (event) => {
+        if (!this.featToastRoot || !this.featLabel) return
+        const def = ACHIEVEMENTS.find((f) => f.id === event.id)
+        this.featLabel.setText(COPY.featToast(def?.name ?? event.id))
+        this.featToastRoot.setVisible(true).setAlpha(1)
+        this.featToastTimer?.remove(false)
+        this.featToastTimer = this.time.delayedCall(5000, () => {
+          if (this.featToastRoot?.scene) this.featToastRoot.setVisible(false)
+        })
+      }),
       session.bus.on('onLeaveGamble', () => {
         this.tavernTab = 'bar'
         this.setOverlay('tavern')
@@ -259,6 +272,11 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     const sim = session.sim
     if (!sim) return
+    if (sim.paused !== this.animsPaused) {
+      this.animsPaused = sim.paused
+      if (sim.paused) this.anims.pauseAll()
+      else this.anims.resumeAll()
+    }
     const effectiveAuto = Math.min(AUTO_TAP_CAP, Math.max(session.autoTapRate, sim.stats.autoTapRate))
     if (effectiveAuto > 0 && sim.phase === 'combat' && !sim.paused && !session.devOpen) {
       this.autoAcc += delta
@@ -303,7 +321,6 @@ export class GameScene extends Phaser.Scene {
     this.hpText = txt(this, HP_X + HP_W / 2, 7, '0', 'light').setOrigin(0.5, 0)
     const flag = this.add.image(424, 4, I.flag.key, I.flag.frame).setOrigin(0, 0)
     h.add(flag)
-    this.ambientStop.push(attachFlagWave(this, flag))
     this.waveText = txt(this, 443, 7, 'Wave 1', 'light')
     icon(524, I.skull)
     this.killText = txt(this, 543, 7, '0', 'light')
@@ -327,10 +344,13 @@ export class GameScene extends Phaser.Scene {
       this.slotRoot.add(label)
       this.combatStatTexts.push(label)
     }
-    this.slotRoot.add(this.add.image(196, BOTTOM_Y + 3, nine(this, 'slot_normal', 170, 24)).setOrigin(0, 0))
-    this.slotRoot.add(this.add.image(202, by, 'icons', 'icon_crown').setOrigin(0, 0))
-    this.featLabel = txt(this, 222, by + 3, COPY.featToast('—'), 'light')
-    this.slotRoot.add(this.featLabel)
+    const toastBox = this.add.container(0, 0).setVisible(false)
+    toastBox.add(this.add.image(196, BOTTOM_Y + 3, nine(this, 'slot_normal', 170, 24)).setOrigin(0, 0))
+    toastBox.add(this.add.image(202, by, 'icons', 'icon_crown').setOrigin(0, 0))
+    this.featLabel = txt(this, 222, by + 3, '', 'light')
+    toastBox.add(this.featLabel)
+    this.featToastRoot = toastBox
+    this.slotRoot.add(toastBox)
   }
 
   /** HUD controls (pause + relic strip) go first so modals stack above them. */
@@ -384,11 +404,7 @@ export class GameScene extends Phaser.Scene {
       this.combatStatTexts[1].setText(`${Math.round(sim.stats.critChance * 100)}`)
       this.combatStatTexts[2].setText(sim.stats.maxHp.format())
     }
-    if (this.featLabel) {
-      const owned = session.save?.data.achievements ?? []
-      const last = [...ACHIEVEMENTS].reverse().find((f) => owned.includes(f.id))
-      this.featLabel.setText(COPY.featToast(last?.name ?? '—'))
-    }
+
     if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
   }
 

@@ -152,6 +152,8 @@ describe('settings persistence', () => {
     expect(s.damageNumbers).toBe(true)
     expect(s.showFps).toBe(false)
     expect(s.displayScale).toBe('auto')
+    expect(s.resolution).toBe('1280x720')
+    expect(s.fpsLimit).toBe(60)
     expect(s.fullscreen).toBe(false)
 
     const controls = settingsControls(s)
@@ -163,7 +165,8 @@ describe('settings persistence', () => {
       'reducedMotion',
       'damageNumbers',
       'showFps',
-      'displayScale',
+      'fpsLimit',
+      'resolution',
       'fullscreen',
       'resetSave',
     ])

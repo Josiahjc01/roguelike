@@ -8,10 +8,15 @@ import { DevScene } from './game/view/DevScene'
 import { GameScene } from './game/view/GameScene'
 import { MetaScene } from './game/view/MetaScene'
 import { layoutCanvas } from './game/view/scale'
+import { readSettings } from './modules/settings'
 import { C, hex } from './game/view/theme'
 import './style.css'
 
 document.title = GAME_TITLE
+if (typeof document !== 'undefined' && document.fonts) {
+  void document.fonts.load('700 16px Silkscreen')
+  void document.fonts.load('400 10px Silkscreen')
+}
 registerBuiltInCommands()
 
 const game = new Phaser.Game({
@@ -22,6 +27,10 @@ const game = new Phaser.Game({
   backgroundColor: hex(C.night),
   banner: false,
   pixelArt: true,
+  fps: {
+    target: 60,
+    forceSetTimeOut: false,
+  },
   scale: {
     mode: Phaser.Scale.NONE,
     width: INTERNAL_WIDTH,
@@ -41,7 +50,16 @@ const game = new Phaser.Game({
   scene: [BootScene, MetaScene, GameScene, DevScene],
 })
 
-const relayout = () => layoutCanvas(game)
+const applyFpsLimit = () => {
+  const limit = readSettings().fpsLimit
+  const loop = game.loop as unknown as { fpsLimit: number; _limitRate?: number }
+  loop.fpsLimit = limit > 0 ? limit : 0
+  loop._limitRate = limit > 0 ? 1000 / limit : 0
+}
+const relayout = () => {
+  layoutCanvas(game)
+  applyFpsLimit()
+}
 game.events.once(Phaser.Core.Events.READY, relayout)
 window.addEventListener('pointerdown', () => audio.unlock())
 window.addEventListener('resize', relayout)

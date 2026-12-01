@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('tapkeepShell', {
   clearSave: (key) => ipcRenderer.invoke('tapkeep:save:clear', key),
   setFullscreen: (on) => ipcRenderer.send('tapkeep:window:fullscreen', Boolean(on)),
   setWindowScale: (scale) => ipcRenderer.send('tapkeep:window:scale', Number(scale)),
+  setResolution: (w, h) => ipcRenderer.send('tapkeep:window:resolution', Number(w), Number(h)),
   quit: () => ipcRenderer.send('tapkeep:app:quit'),
   steam: {
     available: Boolean(ipcRenderer.sendSync('tapkeep:steam:available')),

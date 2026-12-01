@@ -11,7 +11,7 @@ export class DevScene extends Phaser.Scene {
   private root!: Phaser.GameObjects.Container
   private page: DevPage = 'economy'
   private note = ''
-  private fps!: Phaser.GameObjects.BitmapText
+  private fps!: Phaser.GameObjects.Text
 
   constructor() {
     super('dev')

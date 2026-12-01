@@ -94,6 +94,11 @@ export const CAP_H: Record<TextStyle, number> = { body: 7, bold: 7, light: 7, ti
  * body: regular strokes in warm ink. bold: baked heavier strokes for names/buttons.
  * title: bold + baked dark outline at 2x (fill tinted light brown). light: bold cream on wood with a soft shadow.
  */
+export type HighResText = Phaser.GameObjects.Text & {
+  setMaxWidth: (w: number) => HighResText
+  setCenterAlign: () => HighResText
+}
+
 export function txt(
   scene: Phaser.Scene,
   x: number,
@@ -101,14 +106,39 @@ export function txt(
   text: string,
   style: TextStyle = 'body',
   tint?: number,
-): Phaser.GameObjects.BitmapText {
-  text = text.replace(/[—–]/g, '-').replace(/…/g, '...')
-  const font = style === 'body' ? 'font_ui' : style === 'title' ? 'font_ui_title' : 'font_ui_bold'
-  const label = scene.add.bitmapText(Math.round(x), Math.round(y), font, text)
-  label.setFontSize(style === 'title' ? 22 : style === 'body' ? 9 : 9)
-  label.setLineSpacing(style === 'title' ? 2 : 2)
-  label.setTint(tint ?? INK[style])
-  if (style === 'light') label.setDropShadow(1, 1, C.outline, 0.85)
+): HighResText {
+  const display = style === 'title' ? text.toUpperCase() : text
+  const colorNum = tint ?? (style === 'title' ? 0xf2bc42 : INK[style])
+  const colorHex = `#${colorNum.toString(16).padStart(6, '0')}`
+  const fontSize = style === 'title' ? '15px' : style === 'body' ? '7px' : '8px'
+  const label = scene.add.text(Math.round(x), Math.round(y), display, {
+    fontFamily: '"Silkscreen", "Courier New", monospace',
+    fontSize,
+    fontStyle: style === 'body' ? 'normal' : 'bold',
+    color: colorHex,
+    stroke: style === 'title' ? '#2a1a14' : style === 'light' ? '#2a1a14' : undefined,
+    strokeThickness: style === 'title' ? 3 : style === 'light' ? 2 : 0,
+    resolution: 3,
+    lineSpacing: 2,
+  }) as HighResText
+  if (style === 'title') {
+    label.setShadow(0, 2, '#2a1a14', 0.9, true, true)
+  } else if (style === 'light') {
+    label.setShadow(1, 1, '#2a1a14', 0.9, false, true)
+  }
+  label.setCenterAlign = () => {
+    label.setAlign('center')
+    return label
+  }
+  label.setMaxWidth = (w: number) => {
+    label.setWordWrapWidth(w, false)
+    return label
+  }
+  const origSetTint = label.setTint.bind(label)
+  label.setTint = ((c: number) => {
+    label.setColor(`#${c.toString(16).padStart(6, '0')}`)
+    return origSetTint(c)
+  }) as typeof label.setTint
   return label
 }
 
@@ -127,7 +157,7 @@ export type BtnOptions = {
 export class Btn {
   readonly image: Phaser.GameObjects.Image
   readonly parts: Phaser.GameObjects.GameObject[] = []
-  private label: Phaser.GameObjects.BitmapText | null = null
+  private label: HighResText | null = null
   private iconImg: Phaser.GameObjects.Image | null = null
   private variant: BtnVariant
   private down = false
@@ -249,18 +279,24 @@ export function sqButton(
 }
 
 export function closeButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, ui: PointerUi, x: number, y: number, onPress: () => void): void {
-  const img = scene.add.image(x, y, 'ui_kit3', 'close_normal').setOrigin(0, 0)
-  parent.add(img)
+  const bg = scene.add.rectangle(x, y, 16, 16, 0xb83228).setOrigin(0, 0).setStrokeStyle(1, C.outline)
+  const hi = scene.add.rectangle(x + 1, y + 1, 14, 2, 0xdc5244).setOrigin(0, 0)
+  const glyph = txt(scene, x + 8, y + 8, 'X', 'light').setOrigin(0.5, 0.5)
+  parent.add([bg, hi, glyph])
   ui.add({
     x: x - 2,
     y: y - 2,
-    w: 18,
-    h: 18,
+    w: 20,
+    h: 20,
     onPress,
-    setDown: (d) => img.scene && img.setFrame(d ? 'close_pressed' : 'close_normal'),
+    setDown: (d) => {
+      if (!bg.scene) return
+      bg.setFillStyle(d ? 0x8a221a : 0xb83228)
+      glyph.y = d ? y + 9 : y + 8
+    },
     setHover: (o) => {
-      if (!img.scene || prefersReducedMotion()) return
-      img.setFrame(o ? 'close_hover' : 'close_normal')
+      if (!bg.scene || prefersReducedMotion()) return
+      bg.setFillStyle(o ? 0xd23e32 : 0xb83228)
     },
   })
 }
@@ -424,7 +460,7 @@ export function statCell(
   icon: IconRef,
   label: string,
   value: string,
-): Phaser.GameObjects.BitmapText {
+): HighResText {
   iconTile(scene, root, x, y, icon, 'norm', 22)
   root.add(txt(scene, x + 27, y + 1, label.toUpperCase(), 'body', C.woodMid))
   const v = txt(scene, x + 27, y + 10, value, 'bold')

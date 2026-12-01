@@ -100,25 +100,8 @@ export function attachLogoCritter(scene: Phaser.Scene, logo: Phaser.GameObjects.
 }
 
 /** Subtle cloth wave on a flag icon (menu footer / HUD wave flag). */
-export function attachFlagWave(scene: Phaser.Scene, flag: Phaser.GameObjects.Image): () => void {
-  if (prefersReducedMotion()) return () => {}
-  const base = flag.angle
-  const wave = scene.tweens.add({
-    targets: flag,
-    angle: base + 10,
-    scaleX: 0.9,
-    duration: 480,
-    ease: 'Sine.easeInOut',
-    yoyo: true,
-    repeat: -1,
-  })
-  return () => {
-    wave.stop()
-    if (flag.scene) {
-      flag.angle = base
-      flag.setScale(1)
-    }
-  }
+export function attachFlagWave(_scene: Phaser.Scene, _flag: Phaser.GameObjects.Image): () => void {
+  return () => {}
 }
 
 /** Candle / hearth flicker via alpha pulse. */
@@ -419,7 +402,15 @@ export function floatCoinText(
   const color = opts?.color ?? 0xeab544
   const duration = opts?.durationMs ?? (prefersReducedMotion() ? 200 : 700)
   const text = amount.startsWith('+') || amount.startsWith('-') ? amount : `+${amount}`
-  const label = scene.add.bitmapText(Math.round(x), Math.round(y), 'font_ui_bold', text).setFontSize(9).setTint(color)
+  const label = scene.add.text(Math.round(x), Math.round(y), text, {
+    fontFamily: '"Silkscreen", "Courier New", monospace',
+    fontSize: '8px',
+    fontStyle: 'bold',
+    color: `#${color.toString(16).padStart(6, '0')}`,
+    stroke: '#2a1a14',
+    strokeThickness: 2,
+    resolution: 3,
+  })
   label.setOrigin(0.5, 1).setDepth(500)
   parent.add(label)
   if (prefersReducedMotion()) {

@@ -76,6 +76,8 @@ export const COPY = {
     damageNumbers: 'Damage numbers',
     showFps: 'Show FPS',
     windowScale: 'Window scale',
+    resolution: 'Resolution',
+    fpsLimit: 'FPS limit',
     fullscreen: 'Fullscreen',
     resetSave: 'Reset save',
     resetEllipsis: 'Reset...',

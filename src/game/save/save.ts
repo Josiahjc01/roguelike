@@ -1,4 +1,4 @@
-import type { DisplayScaleChoice } from '../../modules/settings'
+import type { DisplayScaleChoice, FpsLimitChoice, ResolutionChoice } from '../../modules/settings'
 import { SAVE_KEY } from '../config'
 import { META_NODES, metaById, metaRequirementsMet } from '../data/meta'
 import { Big } from '../num/Big'
@@ -17,6 +17,8 @@ export type SaveData = {
   screenshakeIntensity: number
   sfx: number
   displayScale: DisplayScaleChoice
+  resolution: ResolutionChoice
+  fpsLimit: FpsLimitChoice
   reducedMotion: boolean
   achievements: string[]
   devAutoTapRate: number
@@ -46,6 +48,8 @@ type SaveJson = {
   screenshakeIntensity?: number
   sfx?: number
   displayScale?: DisplayScaleChoice | number
+  resolution?: ResolutionChoice
+  fpsLimit?: FpsLimitChoice
   reducedMotion?: boolean
   achievements?: string[]
   devAutoTapRate?: number
@@ -86,6 +90,8 @@ export function defaultSave(): SaveData {
     screenshakeIntensity: 0.25,
     sfx: 0.8,
     displayScale: 'auto',
+    resolution: '1280x720',
+    fpsLimit: 60,
     reducedMotion: false,
     achievements: [],
     devAutoTapRate: 0,
@@ -115,6 +121,8 @@ export function serializeSave(data: SaveData): string {
     screenshakeIntensity: data.screenshakeIntensity,
     sfx: data.sfx,
     displayScale: data.displayScale,
+    resolution: data.resolution,
+    fpsLimit: data.fpsLimit,
     reducedMotion: data.reducedMotion,
     achievements: data.achievements,
     devAutoTapRate: data.devAutoTapRate,
@@ -166,6 +174,8 @@ export function parseSave(raw: string | null): SaveData {
       ),
       sfx: clamp01(typeof parsed.sfx === 'number' ? parsed.sfx : 0.8),
       displayScale: parseScale(parsed.displayScale),
+      resolution: parseResolution(parsed.resolution),
+      fpsLimit: parseFpsLimit(parsed.fpsLimit),
       reducedMotion: Boolean(parsed.reducedMotion),
       achievements: Array.isArray(parsed.achievements)
         ? parsed.achievements.filter((id) => typeof id === 'string')
@@ -244,6 +254,16 @@ export class SaveGame {
 
   setSfx(value: number, persistNow = true): void {
     this.data.sfx = clamp01(value)
+    if (persistNow) void this.persist()
+  }
+
+  setResolution(value: ResolutionChoice, persistNow = true): void {
+    this.data.resolution = parseResolution(value)
+    if (persistNow) void this.persist()
+  }
+
+  setFpsLimit(value: FpsLimitChoice, persistNow = true): void {
+    this.data.fpsLimit = parseFpsLimit(value)
     if (persistNow) void this.persist()
   }
 
@@ -356,4 +376,14 @@ function clamp01(value: number): number {
 function parseScale(value: unknown): DisplayScaleChoice {
   if (value === 1 || value === 2 || value === 3 || value === 4) return value
   return 'auto'
+}
+
+function parseResolution(raw: unknown): ResolutionChoice {
+  const valid: ResolutionChoice[] = ['1280x720', '1600x900', '1920x1080', '2560x1440', '3840x2160']
+  return valid.includes(raw as ResolutionChoice) ? (raw as ResolutionChoice) : '1280x720'
+}
+
+function parseFpsLimit(raw: unknown): FpsLimitChoice {
+  const valid: FpsLimitChoice[] = [30, 60, 120, 144, 240, 0]
+  return valid.includes(raw as FpsLimitChoice) ? (raw as FpsLimitChoice) : 60
 }

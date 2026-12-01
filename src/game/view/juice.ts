@@ -1,3 +1,4 @@
+import type { HighResText } from './kit3'
 import { nine } from './kit3'
 import Phaser from 'phaser'
 import { ACHIEVEMENTS } from '../../modules/achievements'
@@ -19,7 +20,7 @@ type View = {
 }
 
 type Floater = {
-  text: Phaser.GameObjects.BitmapText
+  text: Phaser.GameObjects.Text | HighResText
   life: number
   age: number
   vy: number
@@ -50,7 +51,7 @@ export function attachJuice(
   views: Map<number, View>,
   sim: () => RunSim | null,
   castle: () => Phaser.GameObjects.Sprite,
-  goldCounter?: () => Phaser.GameObjects.BitmapText | null,
+  goldCounter?: () => Phaser.GameObjects.Text | HighResText | null,
 ): Juice {
   const floaters: Floater[] = []
   const bits: Bit[] = []
@@ -155,7 +156,13 @@ export function attachJuice(
     if (toastActive || toastQueue.length === 0) return
     toastActive = true
     const msg = toastQueue.shift()!
-    const label = scene.add.bitmapText(0, 0, 'font_ui_bold', msg).setFontSize(9).setTint(0x4a2e22)
+    const label = scene.add.text(0, 0, msg, {
+      fontFamily: '"Silkscreen", "Courier New", monospace',
+      fontSize: '8px',
+      fontStyle: 'bold',
+      color: '#4a2e22',
+      resolution: 3,
+    })
     const w = Math.max(160, Math.round(label.width) + 40)
     label.setPosition(Math.round(-label.width / 2), -4)
     const panel = scene.add.image(0, 0, nine(scene, 'modal', w, 26))

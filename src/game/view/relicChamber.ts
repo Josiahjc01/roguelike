@@ -82,6 +82,7 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
   entries.slice(0, SLOT.cols * 4).forEach((entry, i) => {
     const sx = SLOT.x + (i % SLOT.cols) * SLOT.stepX
     const sy = SLOT.y + Math.floor(i / SLOT.cols) * SLOT.stepY
+    root.add(scene.add.image(sx - 2, sy - 2, nine(scene, entry.known ? 'tile_norm' : 'tile_lock', SLOT.size + 4, SLOT.size + 4)).setOrigin(0, 0))
     const hover = scene.add.image(sx, sy, 'chest_chamber', 'slot_hover').setOrigin(0, 0).setVisible(false)
     root.add(hover)
     let frame: Phaser.GameObjects.Image | null = null
@@ -111,16 +112,17 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
     }
   }
 
-  // Footer plaque: tier legend + hint
-  root.add(scene.add.image(150, 322, nine(scene, 'modal', 340, 28)).setOrigin(0, 0))
-  let lx = 162
+  // High-contrast footer plaque: tier legend + hint
+  root.add(scene.add.image(112, 318, nine(scene, 'modal', 428, 32)).setOrigin(0, 0))
+  let lx = 126
   for (const tier of ['common', 'rare', 'epic', 'legendary']) {
-    root.add(scene.add.rectangle(lx, 333, 6, 6, TIER_COLOR[tier]).setOrigin(0, 0).setStrokeStyle(1, C.outline))
-    const t = txt(scene, lx + 9, 331, tier, 'body', C.woodMid)
+    root.add(scene.add.rectangle(lx, 331, 8, 8, TIER_COLOR[tier]).setOrigin(0, 0).setStrokeStyle(1, C.outline))
+    const label = tier.charAt(0).toUpperCase() + tier.slice(1)
+    const t = txt(scene, lx + 12, 329, label, 'bold', C.outline)
     root.add(t)
-    lx += t.width + 20
+    lx += Math.ceil(t.width) + 22
   }
-  root.add(txt(scene, 478, 331, 'Hover to lift, tap to inspect', 'body', C.woodMid).setOrigin(1, 0))
+  root.add(txt(scene, 526, 329, 'Hover to lift · Tap to inspect', 'bold', C.woodDark).setOrigin(1, 0))
   new Btn(scene, root, ui, 14, 326, 84, 22, { label: 'Back', icon: I.back, onPress: opts.onClose })
 
   let inspect: Phaser.GameObjects.Container | null = null

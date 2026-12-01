@@ -6,6 +6,11 @@ export { resetSave } from './resetSave'
 
 /** Display scale only. The game buffer stays 640×360. */
 export type DisplayScaleChoice = 'auto' | 1 | 2 | 3 | 4
+export type ResolutionChoice = '1280x720' | '1600x900' | '1920x1080' | '2560x1440' | '3840x2160'
+export type FpsLimitChoice = 30 | 60 | 120 | 144 | 240 | 0
+
+export const RESOLUTION_CHOICES: ResolutionChoice[] = ['1280x720', '1600x900', '1920x1080', '2560x1440', '3840x2160']
+export const FPS_LIMIT_CHOICES: FpsLimitChoice[] = [30, 60, 120, 144, 240, 0]
 
 export type GameSettings = {
   masterVolume: number
@@ -15,19 +20,23 @@ export type GameSettings = {
   reducedMotion: boolean
   damageNumbers: boolean
   displayScale: DisplayScaleChoice
+  resolution: ResolutionChoice
+  fpsLimit: FpsLimitChoice
   fullscreen: boolean
   showFps: boolean
 }
 
 export type SettingsPatch = Partial<GameSettings>
 
-export type SettingsControlKind = 'slider' | 'toggle' | 'scale' | 'action'
+export type SettingsControlKind = 'slider' | 'toggle' | 'scale' | 'resolution' | 'fps' | 'action'
 
 /** Still 04 control list for Code (labels + current values; no chrome). */
 export type SettingsControl =
   | { id: 'masterVolume' | 'sfxVolume' | 'musicVolume' | 'screenshakeIntensity'; kind: 'slider'; label: string; value: number; display: string; column: 'left' | 'right' }
   | { id: 'reducedMotion' | 'damageNumbers' | 'showFps' | 'fullscreen'; kind: 'toggle'; label: string; value: boolean; display: string; column: 'left' | 'right' }
   | { id: 'displayScale'; kind: 'scale'; label: string; value: DisplayScaleChoice; choices: DisplayScaleChoice[]; column: 'left' | 'right' }
+  | { id: 'resolution'; kind: 'resolution'; label: string; value: ResolutionChoice; choices: ResolutionChoice[]; column: 'left' | 'right' }
+  | { id: 'fpsLimit'; kind: 'fps'; label: string; value: FpsLimitChoice; choices: FpsLimitChoice[]; column: 'left' | 'right' }
   | { id: 'resetSave'; kind: 'action'; label: string; buttonLabel: string; column: 'left' | 'right' }
 
 export function readSettings(): GameSettings {
@@ -40,6 +49,8 @@ export function readSettings(): GameSettings {
     reducedMotion: save?.reducedMotion ?? false,
     damageNumbers: save?.damageNumbers ?? true,
     displayScale: save?.displayScale ?? 'auto',
+    resolution: save?.resolution ?? '1280x720',
+    fpsLimit: save?.fpsLimit ?? 60,
     fullscreen: save?.fullscreen ?? false,
     showFps: save?.showFps ?? false,
   }
@@ -64,14 +75,8 @@ export function settingsControls(settings: GameSettings = readSettings()): Setti
     { id: 'reducedMotion', kind: 'toggle', label: S.reducedMotion, value: settings.reducedMotion, display: onOff(settings.reducedMotion), column: 'left' },
     { id: 'damageNumbers', kind: 'toggle', label: S.damageNumbers, value: settings.damageNumbers, display: onOff(settings.damageNumbers), column: 'right' },
     { id: 'showFps', kind: 'toggle', label: S.showFps, value: settings.showFps, display: onOff(settings.showFps), column: 'right' },
-    {
-      id: 'displayScale',
-      kind: 'scale',
-      label: S.windowScale,
-      value: settings.displayScale,
-      choices: ['auto', 1, 2, 3, 4],
-      column: 'right',
-    },
+    { id: 'fpsLimit', kind: 'fps', label: S.fpsLimit, value: settings.fpsLimit, choices: FPS_LIMIT_CHOICES, column: 'right' },
+    { id: 'resolution', kind: 'resolution', label: S.resolution, value: settings.resolution, choices: RESOLUTION_CHOICES, column: 'right' },
     { id: 'fullscreen', kind: 'toggle', label: S.fullscreen, value: settings.fullscreen, display: onOff(settings.fullscreen), column: 'right' },
     { id: 'resetSave', kind: 'action', label: S.resetSave, buttonLabel: S.resetEllipsis, column: 'right' },
   ]
@@ -103,6 +108,7 @@ type DesktopShell = {
   desktop?: boolean
   setFullscreen?: (on: boolean) => void
   setWindowScale?: (scale: number) => void
+  setResolution?: (w: number, h: number) => void
   quit?: () => void
 }
 
@@ -134,9 +140,12 @@ export function bindSettings(bus: EventBus<GameEventMap>): void {
     const save = session.save
     if (!save) return
     const prevScale = save.data.displayScale
+    const prevRes = save.data.resolution
     if (event.screenshakeIntensity !== undefined) save.setScreenshake(event.screenshakeIntensity, false)
     if (event.sfxVolume !== undefined) save.setSfx(event.sfxVolume, false)
     if (event.displayScale !== undefined) save.setDisplayScale(event.displayScale, false)
+    if (event.resolution !== undefined) save.setResolution(event.resolution, false)
+    if (event.fpsLimit !== undefined) save.setFpsLimit(event.fpsLimit, false)
     if (event.reducedMotion !== undefined) save.setReducedMotion(event.reducedMotion, false)
     if (event.masterVolume !== undefined) save.setFlag('masterVolume', event.masterVolume, false)
     if (event.musicVolume !== undefined) save.setFlag('music', event.musicVolume, false)
@@ -161,6 +170,12 @@ export function bindSettings(bus: EventBus<GameEventMap>): void {
       if (shell?.setWindowScale && save.data.displayScale !== 'auto') shell.setWindowScale(save.data.displayScale)
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('resize'))
     }
+    if (prevRes !== save.data.resolution) {
+      const shell = desktopShell()
+      const [rw, rh] = save.data.resolution.split('x').map(Number)
+      if (shell?.setResolution && rw && rh) shell.setResolution(rw, rh)
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('resize'))
+    }
   })
 }
 
@@ -170,5 +185,8 @@ export function applyStartupDisplay(): void {
   const save = session.save
   if (!shell || !save) return
   if (save.data.fullscreen) shell.setFullscreen?.(true)
-  else if (save.data.displayScale !== 'auto') shell.setWindowScale?.(save.data.displayScale)
+  else if (save.data.resolution) {
+    const [rw, rh] = save.data.resolution.split('x').map(Number)
+    if (rw && rh) shell.setResolution?.(rw, rh)
+  }
 }

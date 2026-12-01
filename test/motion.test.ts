@@ -9,7 +9,7 @@ vi.mock('../src/modules/settings', () => ({
     masterVolume: 1,
     sfxVolume: 1,
     musicVolume: 1,
-    displayScale: 'auto',
+    displayScale: 'auto', resolution: '1280x720', fpsLimit: 60,
     fullscreen: false,
     showFps: false,
   })),
@@ -28,7 +28,7 @@ describe('motion reduced-motion gates', () => {
       masterVolume: 1,
       sfxVolume: 1,
       musicVolume: 1,
-      displayScale: 'auto',
+      displayScale: 'auto', resolution: '1280x720', fpsLimit: 60,
       fullscreen: false,
       showFps: false,
     })
@@ -55,7 +55,7 @@ describe('motion reduced-motion gates', () => {
       masterVolume: 1,
       sfxVolume: 1,
       musicVolume: 1,
-      displayScale: 'auto',
+      displayScale: 'auto', resolution: '1280x720', fpsLimit: 60,
       fullscreen: false,
       showFps: false,
     })

@@ -8,7 +8,7 @@ import { ENEMIES } from '../data/enemies'
 import { session } from '../session'
 import { atlases } from './assets'
 import { Btn, C, chromeNine, I, nine, resetScroll, txt, type IconRef } from './kit3'
-import { attachFlagWave, attachLogoCritter, cloudDriftSpeed, enterOverlay, playNpcIdle } from './motion'
+import { attachLogoCritter, cloudDriftSpeed, enterOverlay, playNpcIdle } from './motion'
 import { LAYOUT } from './theme'
 import { drawRelicChamber } from './relicChamber'
 import { hasResumableRun, resumeRun, startNewRun } from './runLauncher'
@@ -104,6 +104,8 @@ export class MetaScene extends Phaser.Scene {
       const dh = Math.ceil(src.height * scale)
       this.add.image(W / 2, H / 2, 'field').setOrigin(0.5, 0.5).setDisplaySize(dw, dh)
       this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0).setAlpha(0.85))
+      const sunPulse = this.add.circle(582, 50, 22, C.gold, 0.14).setOrigin(0.5, 0.5)
+      this.tweens.add({ targets: sunPulse, scale: 1.18, alpha: 0.26, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
       // Art #5 field already paints outpost/sign/goblin; skip duplicate props when field is continuous.
       return
     }
@@ -285,7 +287,6 @@ export class MetaScene extends Phaser.Scene {
     root.add(txt(this, 29, py + 10, save.data.crowns.format(), 'light'))
     const flag = this.add.image(110, py + 7, 'icons', 'icon_wave_flag').setOrigin(0, 0)
     root.add(flag)
-    this.ambientStop.push(attachFlagWave(this, flag))
     root.add(txt(this, 129, py + 10, `Best ${save.data.bestWave}`, 'light'))
     root.add(this.add.image(230, py + 7, 'ui_kit3', 'icon_chest').setOrigin(0, 0))
     root.add(txt(this, 249, py + 10, `${save.data.discoveredRelics.length}/${RELICS.length}`, 'light'))

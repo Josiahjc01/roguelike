@@ -38,14 +38,13 @@ const TAB_ICON: Partial<Record<TavernActionId, IconRef>> = {
 let lastCamTab: TavernTab = 'bar'
 
 function camTarget(tab: TavernTab, top: number, midH: number): { x: number; y: number; scale: number } {
-  const cy = top + midH * 0.5
   if (tab === 'borrow') {
-    const scale = 1.24
-    return { x: 96, y: cy - cy * scale + 10, scale }
+    const scale = 1.32
+    return { x: 0, y: top + midH * (1 - scale), scale }
   }
   if (tab === 'spy') {
-    const scale = 1.24
-    return { x: LAYOUT.bufferW - LAYOUT.bufferW * scale - 16, y: cy - cy * scale + 10, scale }
+    const scale = 1.32
+    return { x: LAYOUT.bufferW * (1 - scale), y: top + midH * (1 - scale), scale }
   }
   return { x: 0, y: 0, scale: 1 }
 }
@@ -175,7 +174,7 @@ function drawInterior(ctx: ScreenCtx, camLayer: Phaser.GameObjects.Container, to
     attachFlicker(scene, hearth, { minAlpha: 0.25, maxAlpha: 0.55, periodMs: 240 })
   }
 
-  attachTavernFire(scene, camLayer, top, painted)
+  attachTavernFire(scene, camLayer, top, midH, painted)
 
   const spy = sim.tavernSpyState
   const quip = sim.tavernLoanDefaulted
@@ -195,6 +194,7 @@ function attachTavernFire(
   scene: Phaser.Scene,
   camLayer: Phaser.GameObjects.Container,
   top: number,
+  midH: number,
   painted: boolean,
 ): void {
   const hearthCore = scene.add
@@ -224,6 +224,22 @@ function attachTavernFire(
     const glow = scene.add.rectangle(x, y, r, r, C.gold, 0.32).setOrigin(0.5, 0.5)
     camLayer.add(glow)
     attachFlicker(scene, glow, { minAlpha: 0.12, maxAlpha: 0.42, periodMs: 150 + ((x * 3 + y) % 100) })
+  }
+
+  if (!prefersReducedMotion()) {
+    // Subtle idle animations: bartender mug bob, rich goblin coin glint, hooded spy eye glint
+    const barBob = scene.add.rectangle(338, top + 144, 16, 12, C.cream, 0.14).setOrigin(0.5, 0.5)
+    camLayer.add(barBob)
+    scene.tweens.add({ targets: barBob, y: barBob.y - 2, alpha: 0.28, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+
+    const coinGlint = scene.add.rectangle(104, top + midH - 64, 8, 8, C.gold, 0.25).setOrigin(0.5, 0.5)
+    camLayer.add(coinGlint)
+    scene.tweens.add({ targets: coinGlint, y: coinGlint.y - 3, alpha: 0.6, scale: 1.25, duration: 750, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+
+    const spyEyeL = scene.add.rectangle(530, top + midH - 102, 3, 2, C.gold, 0.35).setOrigin(0.5, 0.5)
+    const spyEyeR = scene.add.rectangle(539, top + midH - 102, 3, 2, C.gold, 0.35).setOrigin(0.5, 0.5)
+    camLayer.add([spyEyeL, spyEyeR])
+    scene.tweens.add({ targets: [spyEyeL, spyEyeR], alpha: 0.9, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
   }
 }
 

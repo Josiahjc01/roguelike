@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron')
+const { app, BrowserWindow, ipcMain, screen } = require('electron')
 const fs = require('fs/promises')
 const path = require('path')
 
@@ -92,6 +92,18 @@ ipcMain.on('tapkeep:window:scale', (event, scale) => {
   if (!win || win.isFullScreen()) return
   if (win.isMaximized()) win.unmaximize()
   win.setContentSize(640 * s, 360 * s)
+  win.center()
+})
+
+ipcMain.on('tapkeep:window:resolution', (event, width, height) => {
+  const win = BrowserWindow.fromWebContents(event.sender)
+  if (!win) return
+  const w = Math.max(640, Math.round(Number(width) || 1280))
+  const h = Math.max(360, Math.round(Number(height) || 720))
+  if (win.isFullScreen()) win.setFullScreen(false)
+  if (win.isMaximized()) win.unmaximize()
+  const area = screen.getDisplayMatching(win.getBounds()).workAreaSize
+  win.setContentSize(Math.min(w, area.width), Math.min(h, area.height))
   win.center()
 })
 

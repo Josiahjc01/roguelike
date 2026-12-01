@@ -96,13 +96,26 @@ export function inkText(
   text: string,
   size = 8,
   tint = 0x3a2418,
-): Phaser.GameObjects.BitmapText {
-  // Dev/QA text: the UI pixel font. Ink on parchment, cream (with a soft shadow) elsewhere.
+): Phaser.GameObjects.Text {
   const useInk = tint === INK
-  const label = scene.add.bitmapText(Math.round(x), Math.round(y), useInk ? 'font_ui' : 'font_ui_bold', text)
-  label.setFontSize(size >= 16 ? 18 : 9)
-  label.setTint(useInk ? 0x5a3a28 : tint === CREAM || tint === LIGHT ? 0xf8f0da : tint)
-  if (!useInk) label.setDropShadow(1, 1, 0x2a1a14, 0.85)
+  const colorNum = useInk ? 0x5a3a28 : tint === CREAM || tint === LIGHT ? 0xf8f0da : tint
+  const colorHex = `#${colorNum.toString(16).padStart(6, '0')}`
+  const pxSize = size >= 16 ? 14 : Math.max(7, Math.round(size))
+  const label = scene.add.text(Math.round(x), Math.round(y), text, {
+    fontFamily: '"Silkscreen", "Courier New", monospace',
+    fontSize: `${pxSize}px`,
+    fontStyle: useInk ? 'normal' : 'bold',
+    color: colorHex,
+    stroke: useInk ? undefined : '#2a1a14',
+    strokeThickness: useInk ? 0 : 2,
+    resolution: 3,
+  })
+  if (!useInk) label.setShadow(1, 1, '#2a1a14', 0.85, false, true)
+  const origSetTint = label.setTint.bind(label)
+  label.setTint = ((c: number) => {
+    label.setColor(`#${c.toString(16).padStart(6, '0')}`)
+    return origSetTint(c)
+  }) as typeof label.setTint
   return label
 }
 
@@ -196,7 +209,7 @@ function nineSliceLRTB(
 
 export class PixButton {
   readonly image: Phaser.GameObjects.Image
-  readonly label: Phaser.GameObjects.BitmapText
+  readonly label: Phaser.GameObjects.Text
   constructor(
     scene: Phaser.Scene,
     readonly x: number,
