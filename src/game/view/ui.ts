@@ -108,7 +108,7 @@ export function inkText(
     color: colorHex,
     stroke: useInk ? undefined : '#2a1a14',
     strokeThickness: useInk ? 0 : 2,
-    resolution: 3,
+    resolution: 2,
   })
   if (!useInk) label.setShadow(1, 1, '#2a1a14', 0.85, false, true)
   const origSetTint = label.setTint.bind(label)

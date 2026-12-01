@@ -138,14 +138,21 @@ export function drawDice(
     : null
   const model = diceScreenModel(sim.gold, sim.tavernGamblesThisVisit, logicLast)
 
+  // Idle coin sparkles & lantern pulse on the dice table
+  for (const [sx, sy] of [[104, top + 190], [548, top + 188], [320, top + 78]] as Array<[number, number]>) {
+    const sp = scene.add.image(sx, sy, 'ui_kit3', 'sparkle').setOrigin(0.5, 0.5).setAlpha(0.4)
+    shell.add(sp)
+    scene.tweens.add({ targets: sp, alpha: 0.9, angle: 45, duration: 750 + (sx % 200), yoyo: true, repeat: -1 })
+  }
+
   const statusY = bottom - 28
   shell.add(scene.add.rectangle(160, statusY - 2, 320, 16, C.outline, 0.5).setOrigin(0, 0))
   if (model.payoutText) {
-    shell.add(txt(scene, 320, statusY + 2, model.payoutText, 'bold', o.last?.outcome === 'lose' ? C.warn : C.gold).setOrigin(0.5, 0))
+    shell.add(txt(scene, 320, statusY + 6, model.payoutText, 'bold', o.last?.outcome === 'lose' ? C.warn : C.gold).setOrigin(0.5, 0.5))
   } else if (o.deny) {
-    shell.add(txt(scene, 320, statusY + 2, denyCopy(o.deny), 'body', C.warn).setOrigin(0.5, 0))
+    shell.add(txt(scene, 320, statusY + 6, denyCopy(o.deny), 'body', C.warn).setOrigin(0.5, 0.5))
   } else {
-    shell.add(txt(scene, 320, statusY + 2, 'Pick a bet, then roll.', 'body', C.cream).setOrigin(0.5, 0))
+    shell.add(txt(scene, 320, statusY + 6, 'Pick a bet, then roll.', 'body', C.cream).setOrigin(0.5, 0.5))
   }
 
   shell.add(scene.add.image(0, bottom, chromeNine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
@@ -227,10 +234,20 @@ function placeDie(
   color: 'red' | 'cream',
 ): DieTarget {
   const n = Math.max(1, Math.min(6, Math.round(value)))
-  const frame = color === 'red' ? `dice_red_lg_${n}` : `dice_cream_lg_${n}`
-  // Soft shadow under the die (still 06 mid-air cast). Pivot is bottom-center.
-  const shadow = scene.add.ellipse(x, y + 2, 28, 10, 0x000000, 0.35).setOrigin(0.5, 0.5)
+  const customFrame = `dice_${color}_${n}`
+  const shadow = scene.add.ellipse(x, y + 2, 26, 9, 0x000000, 0.38).setOrigin(0.5, 0.5)
   root.add(shadow)
+  if (scene.textures.exists('dice_sprites') && scene.textures.get('dice_sprites').has(customFrame)) {
+    const img = scene.add.image(x, y, 'dice_sprites', customFrame).setOrigin(0.5, 1).setScale(1.1)
+    img.setData('dieColor', color)
+    img.setData('face', n)
+    img.setData('shadow', shadow)
+    img.setData('settleY', y)
+    img.setData('dieScale', 1.1)
+    root.add(img)
+    return img
+  }
+  const frame = color === 'red' ? `dice_red_lg_${n}` : `dice_cream_lg_${n}`
   if (hasProps && scene.textures.get('dice_props').has(frame)) {
     const img = scene.add.image(x, y, 'dice_props', frame).setOrigin(0.5, 1).setScale(2)
     img.setData('dieColor', color)

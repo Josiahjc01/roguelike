@@ -337,8 +337,9 @@ export function paintDieFace(die: DieTarget, face: number): void {
   }
   const img = die as Phaser.GameObjects.Image
   const color = (img.getData('dieColor') as 'red' | 'cream' | undefined) ?? 'cream'
-  const frame = color === 'red' ? `dice_red_lg_${n}` : `dice_cream_lg_${n}`
-  if (img.texture?.key === 'dice_props' && img.texture.has(frame)) {
+  const texKey = 'texture' in die ? die.texture?.key : undefined
+  const frame = texKey === 'dice_sprites' ? `dice_${color}_${n}` : color === 'red' ? `dice_red_lg_${n}` : `dice_cream_lg_${n}`
+  if ((texKey === 'dice_sprites' || texKey === 'dice_props') && img.texture.has(frame)) {
     img.setFrame(frame)
     return
   }
@@ -409,7 +410,7 @@ export function floatCoinText(
     color: `#${color.toString(16).padStart(6, '0')}`,
     stroke: '#2a1a14',
     strokeThickness: 2,
-    resolution: 3,
+    resolution: 2,
   })
   label.setOrigin(0.5, 1).setDepth(500)
   parent.add(label)

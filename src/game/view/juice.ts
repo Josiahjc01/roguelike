@@ -61,6 +61,76 @@ export function attachJuice(
   const off: Array<() => void> = []
   const rng = mulberry32(sim()?.seed ?? 4242)
 
+  const spawnSlash = (x: number, y: number, crit: boolean) => {
+    if (readSettings().reducedMotion) return
+    const ring = scene.add.circle(x, y, crit ? 10 : 6, crit ? 0xffd35a : 0xfff6dc, 0).setStrokeStyle(crit ? 2 : 1, crit ? 0xffd35a : 0xfff6dc, 0.9).setDepth(460)
+    world.add(ring)
+    scene.tweens.add({
+      targets: ring,
+      scale: crit ? 2.4 : 1.9,
+      alpha: 0,
+      duration: crit ? 220 : 150,
+      ease: 'Quad.easeOut',
+      onComplete: () => ring.destroy(),
+    })
+    const slash = scene.add.rectangle(x, y, crit ? 26 : 18, crit ? 3 : 2, crit ? 0xffd35a : 0xfff6dc, 0.95).setAngle(crit ? -35 : -25 + rng() * 50).setDepth(465)
+    world.add(slash)
+    scene.tweens.add({
+      targets: slash,
+      scaleX: 1.4,
+      scaleY: 0.2,
+      alpha: 0,
+      duration: crit ? 180 : 120,
+      ease: 'Quad.easeOut',
+      onComplete: () => slash.destroy(),
+    })
+    if (crit) {
+      const cross = scene.add.rectangle(x, y, 26, 3, 0xfff6dc, 0.9).setAngle(55).setDepth(466)
+      world.add(cross)
+      scene.tweens.add({
+        targets: cross,
+        scaleX: 1.5,
+        scaleY: 0.2,
+        alpha: 0,
+        duration: 180,
+        ease: 'Quad.easeOut',
+        onComplete: () => cross.destroy(),
+      })
+    }
+  }
+
+  const showWaveBanner = (wave: number) => {
+    const isBoss = wave > 0 && wave % 10 === 0
+    const text = isBoss ? `BOSS WAVE ${wave}!` : `WAVE ${wave}`
+    const label = scene.add.text(320, 62, text, {
+      fontFamily: '"Silkscreen", "Courier New", monospace',
+      fontSize: isBoss ? '16px' : '13px',
+      fontStyle: 'bold',
+      color: isBoss ? '#ff6d5a' : '#f2bc42',
+      stroke: '#2a1a14',
+      strokeThickness: 3,
+      resolution: 2,
+    }).setOrigin(0.5, 0.5).setDepth(920).setAlpha(0).setScale(0.8)
+    scene.tweens.add({
+      targets: label,
+      alpha: 1,
+      scale: 1,
+      duration: 180,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        scene.time.delayedCall(isBoss ? 1400 : 950, () => {
+          scene.tweens.add({
+            targets: label,
+            y: 48,
+            alpha: 0,
+            duration: 240,
+            onComplete: () => label.destroy(),
+          })
+        })
+      },
+    })
+  }
+
   const burst = (x: number, y: number, count: number, tint: number) => {
     const actualCount = readSettings().reducedMotion ? Math.min(2, count) : count
     for (let i = 0; i < actualCount; i++) {
@@ -161,10 +231,10 @@ export function attachJuice(
       fontSize: '8px',
       fontStyle: 'bold',
       color: '#4a2e22',
-      resolution: 3,
+      resolution: 2,
     })
     const w = Math.max(160, Math.round(label.width) + 40)
-    label.setPosition(Math.round(-label.width / 2), -4)
+    label.setOrigin(0.5, 0.5).setPosition(0, 0)
     const panel = scene.add.image(0, 0, nine(scene, 'modal', w, 26))
     const star = scene.add.image(-w / 2 + 12, 0, 'icons', 'icon_crown')
     const box = scene.add.container(320, 384, [panel, star, label]).setDepth(960)
@@ -199,6 +269,16 @@ export function attachJuice(
   }
 
   off.push(
+    session.bus.on('onWaveStart', (event) => {
+      showWaveBanner(event.wave)
+    }),
+  )
+  off.push(
+    session.bus.on('onMiss', (event) => {
+      burst(event.x, event.y, 3, 0xd8cca2)
+    }),
+  )
+  off.push(
     session.bus.on('onHit', (event) => {
       punch(event.uid, event.crit)
       if (!event.crit) {
@@ -221,13 +301,18 @@ export function attachJuice(
           )
         }
       }
-      if (event.source === 'tap') sim()?.requestHitstop(juice.hitstop.hitMs)
+      if (event.source === 'tap') {
+        spawnSlash(event.x, event.y - 16, event.crit)
+        sim()?.requestHitstop(juice.hitstop.hitMs)
+      }
     }),
   )
   off.push(
     session.bus.on('onCrit', (event) => {
       number(event.x, event.y - 24, `${event.damage.format()}!`, juice.damageNumber.critScale, juice.damageNumber.critColor)
+      spawnSlash(event.x, event.y - 16, true)
       burst(event.x, event.y - 12, juice.particles.crit, 0xffd35a)
+      nudge(juice.shake.critPx ?? 2.5, 90)
       sim()?.requestHitstop(juice.hitstop.critMs)
     }),
   )
@@ -260,7 +345,15 @@ export function attachJuice(
   off.push(
     session.bus.on('onCastleDamaged', (event) => {
       nudge(juice.shake.castleDamagePx, juice.shake.castleHitMs)
-      void castle
+      const cSprite = castle()
+      if (cSprite?.scene) {
+        cSprite.setTintFill(0xff5555)
+        scene.time.delayedCall(90, () => cSprite.scene && cSprite.clearTint())
+      }
+      if (!readSettings().reducedMotion) {
+        const vig = scene.add.rectangle(320, 180, 640, 360, 0xcc3a2e, 0.16).setDepth(910)
+        scene.tweens.add({ targets: vig, alpha: 0, duration: 180, onComplete: () => vig.destroy() })
+      }
       number(event.x, event.y - 30, event.damage.format(), 1, juice.damageNumber.castleColor)
       burst(event.x, event.y - 20, juice.particles.castle, 0xff6d6d)
       sim()?.requestHitstop(juice.hitstop.castleMs)

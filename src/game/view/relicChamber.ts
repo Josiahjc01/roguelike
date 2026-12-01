@@ -183,21 +183,59 @@ export function drawRelicSplash(
   stacks: number,
   onDone: () => void,
 ): void {
-  const f = modal(scene, root, ui, { y: 40, w: 320, h: 270, title: stacks > 1 ? 'Relic stacked!' : 'Relic found!', dim: 0.55 })
+  const f = modal(scene, root, ui, { y: 36, w: 340, h: 280, title: stacks > 1 ? 'Relic Stacked!' : 'Relic Found!', dim: 0.65 })
   const cx = f.x + f.w / 2
-  const glow = scene.add.image(cx, f.top + 48, 'ui_kit3', 'sparkle').setScale(6).setAlpha(0.5)
-  root.add(glow)
-  scene.tweens.add({ targets: glow, angle: 45, alpha: 0.2, duration: 900, yoyo: true, repeat: -1 })
+  const cy = f.top + 48
+  const tierCol = TIER_COLOR[def.tier] ?? C.gold
+
+  // Rotating sunbeam rays behind the relic pedestal
+  const rays = scene.add.container(cx, cy)
+  for (let i = 0; i < 8; i++) {
+    const ray = scene.add.rectangle(0, 0, 74, 6, tierCol, 0.22).setAngle(i * 22.5)
+    rays.add(ray)
+  }
+  root.add(rays)
+  scene.tweens.add({ targets: rays, angle: 360, duration: 9000, repeat: -1 })
+
+  const halo = scene.add.circle(cx, cy, 42, tierCol, 0.18)
+  root.add(halo)
+  scene.tweens.add({ targets: halo, scale: 1.15, alpha: 0.32, duration: 750, yoyo: true, repeat: -1 })
+
   root.add(scene.add.image(cx - 40, f.top + 8, nine(scene, 'tile_gold', 80, 80)).setOrigin(0, 0))
-  const art = scene.add.image(cx, f.top + 48, 'relics', def.splashKey)
+  const art = scene.add.image(cx, cy, 'relics', def.splashKey)
   root.add(art)
-  scene.tweens.add({ targets: art, scale: { from: 0.6, to: 1 }, duration: 260, ease: 'Back.easeOut' })
-  const bw = txt(scene, -100, -100, def.tier, 'light')
-  const tw = bw.width + 10
+  scene.tweens.add({
+    targets: art,
+    scale: { from: 0.35, to: 1.08 },
+    duration: 320,
+    ease: 'Back.easeOut',
+    onComplete: () => {
+      scene.tweens.add({ targets: art, scale: 1, y: cy - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+    },
+  })
+
+  // Orbiting celebration sparkles
+  for (let i = 0; i < 6; i++) {
+    const ang = (Math.PI * 2 * i) / 6
+    const sp = scene.add.image(cx + Math.cos(ang) * 44, cy + Math.sin(ang) * 44, 'ui_kit3', 'sparkle').setAlpha(0)
+    root.add(sp)
+    scene.tweens.add({
+      targets: sp,
+      alpha: { from: 0.2, to: 1 },
+      scale: { from: 0.7, to: 1.2 },
+      duration: 500,
+      delay: i * 90,
+      yoyo: true,
+      repeat: -1,
+    })
+  }
+
+  const bw = txt(scene, -100, -100, def.tier.toUpperCase(), 'light')
+  const tw = bw.width + 12
   bw.destroy()
-  badge(scene, root, cx - tw / 2, f.top + 92, def.tier)
-  root.add(txt(scene, cx, f.top + 112, def.name, 'bold').setOrigin(0.5, 0))
-  root.add(txt(scene, cx, f.top + 128, def.description, 'body').setOrigin(0.5, 0).setMaxWidth(f.w - 30).setCenterAlign())
-  root.add(txt(scene, cx, f.top + 160, def.effectSubtext.replace(/; /g, ', ') + (stacks > 1 ? ` (x${stacks})` : ''), 'bold', C.rust).setOrigin(0.5, 0).setMaxWidth(f.w - 30).setCenterAlign())
-  new Btn(scene, root, ui, cx - 70, f.y + f.h - 32, 140, 22, { label: 'Keep it', icon: I.chest, variant: 'gold', onPress: onDone })
+  badge(scene, root, cx - tw / 2, f.top + 94, def.tier.toUpperCase())
+  root.add(txt(scene, cx, f.top + 116, def.name, 'bold').setOrigin(0.5, 0))
+  root.add(txt(scene, cx, f.top + 134, def.description, 'body').setOrigin(0.5, 0).setMaxWidth(f.w - 32).setCenterAlign())
+  root.add(txt(scene, cx, f.top + 168, def.effectSubtext.replace(/; /g, ', ') + (stacks > 1 ? ` (x${stacks})` : ''), 'bold', C.rust).setOrigin(0.5, 0).setMaxWidth(f.w - 32).setCenterAlign())
+  new Btn(scene, root, ui, cx - 76, f.y + f.h - 32, 152, 24, { label: 'Keep it!', icon: I.chest, variant: 'gold', onPress: onDone })
 }

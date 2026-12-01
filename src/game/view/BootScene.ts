@@ -38,6 +38,11 @@ export class BootScene extends Phaser.Scene {
       loader.atlas('castle_tiers', 'assets/castle/castle_tiers.png', 'assets/castle/castle_tiers.json')
       loader.atlas('ui_kit2', 'assets/ui/ui_kit2.png', 'assets/ui/ui_kit2.json')
       loader.atlas('ui_kit3', 'assets/ui/ui_kit3.png', 'assets/ui/ui_kit3.json')
+      loader.atlas('dice_sprites', 'assets/ui/dice_sprites.png', 'assets/ui/dice_sprites.json')
+      loader.image('legacy_sanctum', 'assets/legacy/legacy_sanctum.png')
+      loader.image('legacy_essence', 'assets/legacy/legacy_essence.png')
+      loader.image('legacy_essence_lg', 'assets/legacy/legacy_essence_lg.png')
+      loader.atlas('legacy_icons', 'assets/legacy/legacy_icons.png', 'assets/legacy/legacy_icons.json')
       loader.atlas('icons', 'assets/ui/icons.png', 'assets/ui/icons.json')
       loader.atlas('statIcons', 'assets/ui/icons_stats.png', 'assets/ui/icons_stats.json')
       loader.atlas('tavern_barkeep', 'assets/ui/tavern_barkeep.png', 'assets/ui/tavern_barkeep.json')
@@ -57,6 +62,7 @@ export class BootScene extends Phaser.Scene {
 
       // Backgrounds — layered meadow (still 01) + tavern/dice hubs
       loader.image('field', 'assets/bg/field.png')
+      loader.image('field_twilight', 'assets/bg/field_twilight.png')
       loader.image('cloud', 'assets/bg/cloud.png')
       loader.image('sun', 'assets/bg/sun.png')
       loader.image('menu_sky', 'assets/bg/menu_sky.png')
@@ -79,10 +85,6 @@ export class BootScene extends Phaser.Scene {
       // Finished bitmap fonts
       loader.bitmapFont('font_normal', 'assets/ui/font.png', 'assets/ui/font_normal.xml')
       loader.bitmapFont('font_crit', 'assets/ui/font.png', 'assets/ui/font_crit.xml')
-      // UI text: original pixel font (tools/art/font_ui.py), one atlas, three weights.
-      loader.bitmapFont('font_ui', 'assets/ui/font_ui.png', 'assets/ui/font_ui.xml')
-      loader.bitmapFont('font_ui_bold', 'assets/ui/font_ui.png', 'assets/ui/font_ui_bold.xml')
-      loader.bitmapFont('font_ui_title', 'assets/ui/font_ui.png', 'assets/ui/font_ui_title.xml')
     })
 
     // Build AtlasDef metadata and animations from loaded JSON Hash atlases

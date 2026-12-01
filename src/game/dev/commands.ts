@@ -121,6 +121,29 @@ export function makeDevContext(note: (text: string) => void): DevContext {
 }
 
 export function registerBuiltInCommands(): void {
+  registerDevCommand({
+    id: 'legacy:grant',
+    label: 'Grant +25 Legacy Essence',
+    page: 'economy',
+    kind: 'button',
+    run: () => {
+      session.save?.grantLegacyEssence(25)
+      return 'Granted +25 Legacy Essence'
+    },
+  })
+  registerDevCommand({
+    id: 'legacy:reset_intro',
+    label: 'Reset Legacy Intro Splash',
+    page: 'screens',
+    kind: 'button',
+    run: () => {
+      if (session.save) {
+        session.save.data.legacyIntroSeen = false
+        void session.save.persist()
+      }
+      return 'Legacy intro splash reset'
+    },
+  })
   registerDevCommand({ id: 'gold-100', page: 'economy', kind: 'button', label: '+100 gold', run: (ctx) => ctx.addGold(100) })
   registerDevCommand({ id: 'gold-1m', page: 'economy', kind: 'button', label: '+1.5M gold', run: (ctx) => ctx.addGold(1_500_000) })
   registerDevCommand({ id: 'crowns-5', page: 'economy', kind: 'button', label: '+5 crowns', run: (ctx) => ctx.addCrowns(5) })

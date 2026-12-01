@@ -1,3 +1,4 @@
+import { activeLegacyBonuses } from './legacyPrestige'
 import researchJson from '../game/data/json/researchLab.data.json'
 import { Big } from '../game/num/Big'
 import type { EventBus } from '../game/events/bus'
@@ -112,7 +113,8 @@ export function bindResearch(bus: EventBus<GameEventMap>): void {
     const def = RESEARCH.find((item) => item.id === event.id)
     if (!sim || !def || sim.phase !== 'intermission') return
     if (!researchRequirementsMet(def, sim.researchRanks)) return
-    if (sim.highestCleared < def.wavesRequired) return
+    const reqWaves = Math.max(1, Math.round(def.wavesRequired / (1 + activeLegacyBonuses().labSpeedMult)))
+    if (sim.highestCleared < reqWaves) return
     const rank = sim.researchRanks[def.id] ?? 0
     if (rank >= def.maxRank) return
     const cost = researchCost(def, rank)

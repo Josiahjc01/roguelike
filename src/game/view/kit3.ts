@@ -118,7 +118,7 @@ export function txt(
     color: colorHex,
     stroke: style === 'title' ? '#2a1a14' : style === 'light' ? '#2a1a14' : undefined,
     strokeThickness: style === 'title' ? 3 : style === 'light' ? 2 : 0,
-    resolution: 3,
+    resolution: 2,
     lineSpacing: 2,
   }) as HighResText
   if (style === 'title') {
@@ -190,7 +190,7 @@ export class Btn {
       cx += 18
     }
     if (this.label) {
-      this.label.setPosition(cx, Math.round(y + (h - 7) / 2))
+      this.label.setOrigin(0, 0.5).setPosition(cx, Math.round(y + h / 2))
       if (this.variant === 'grey') this.label.setAlpha(0.75)
       this.parts.push(this.label)
     }
@@ -215,7 +215,7 @@ export class Btn {
     this.down = down
     this.image.setTexture(btnTex(this.scene, down ? BTN[this.variant].pressed : BTN[this.variant].normal, this.w, this.h))
     const dy = down ? 1 : 0
-    if (this.label) this.label.y = Math.round(this.y + (this.h - 7) / 2) + dy
+    if (this.label) this.label.y = Math.round(this.y + this.h / 2) + dy
     if (this.iconImg) this.iconImg.y = Math.round(this.y + this.h / 2 - 8) + dy
     // Still-energy press: brief squash (skipped when Reduced motion).
     if (down && !prefersReducedMotion()) {
@@ -422,7 +422,7 @@ export function badge(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x
   const label = txt(scene, 0, 0, text, 'light')
   const w = label.width + 10
   root.add(scene.add.image(x, y, nine(scene, 'badge', w, 14)).setOrigin(0, 0))
-  label.setPosition(x + 5, y + 3)
+  label.setOrigin(0.5, 0.5).setPosition(Math.round(x + w / 2), Math.round(y + 7))
   root.add(label)
   return w
 }

@@ -52,7 +52,7 @@
     "combo_uptime_at_max_tps": 1.0,
     "combo_uptime_assumed": 0.6,
     "base_stats": {
-      "tap_damage": 6,
+      "tap_damage": 1,
       "tap_damage_mult": 1,
       "crit_chance": 0.05,
       "crit_mult": 2.0,
@@ -66,7 +66,7 @@
       "castle_hp_mult": 1,
       "castle_armor_pct": 0,
       "repair_pct": 0.05,
-      "tower_dps": 2,
+      "tower_dps": 0,
       "tower_dps_mult": 1,
       "flying_damage_mult": 1,
       "moat_slow": 0,
@@ -168,7 +168,7 @@
     "base_speed_px_s": 40,
     "enemy_hp": {
       "type": "exp_piecewise",
-      "base": 20,
+      "base": 8,
       "segments": [
         {
           "from_wave": 1,

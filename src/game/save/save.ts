@@ -33,6 +33,11 @@ export type SaveData = {
   bossKills: number
   playSeconds: number
   crownsEarned: Big
+  legacyEssence: number
+  legacyUpgrades: string[]
+  legacyStages: Record<string, number>
+  legacyPrestiges: number
+  legacyIntroSeen: boolean
 }
 
 type SaveJson = {
@@ -63,6 +68,11 @@ type SaveJson = {
   bossKills?: number
   playSeconds?: number
   crownsEarned?: string | number
+  legacyEssence?: number
+  legacyUpgrades?: string[]
+  legacyStages?: Record<string, number>
+  legacyPrestiges?: number
+  legacyIntroSeen?: boolean
 }
 
 const CURRENT_SAVE_VERSION = 2
@@ -105,6 +115,11 @@ export function defaultSave(): SaveData {
     bossKills: 0,
     playSeconds: 0,
     crownsEarned: Big.zero,
+    legacyEssence: 0,
+    legacyUpgrades: ['legacy_heart'],
+    legacyStages: { legacy_heart: 1 },
+    legacyPrestiges: 0,
+    legacyIntroSeen: false,
   }
 }
 
@@ -136,6 +151,11 @@ export function serializeSave(data: SaveData): string {
     bossKills: data.bossKills,
     playSeconds: data.playSeconds,
     crownsEarned: data.crownsEarned.toJSON(),
+    legacyEssence: data.legacyEssence,
+    legacyUpgrades: data.legacyUpgrades,
+    legacyStages: data.legacyStages,
+    legacyPrestiges: data.legacyPrestiges,
+    legacyIntroSeen: data.legacyIntroSeen,
   }
   return JSON.stringify(json)
 }
@@ -191,6 +211,13 @@ export function parseSave(raw: string | null): SaveData {
       bossKills: nonNegInt(parsed.bossKills),
       playSeconds: nonNegInt(parsed.playSeconds),
       crownsEarned: Big.fromJSON(parsed.crownsEarned ?? 0),
+      legacyEssence: nonNegInt(parsed.legacyEssence),
+      legacyStages: sanitizeLegacyStages(parsed.legacyStages, parsed.legacyUpgrades),
+      legacyUpgrades: Array.isArray(parsed.legacyUpgrades)
+        ? Array.from(new Set(['legacy_heart', ...parsed.legacyUpgrades.filter((id) => typeof id === 'string')]))
+        : ['legacy_heart'],
+      legacyPrestiges: nonNegInt(parsed.legacyPrestiges),
+      legacyIntroSeen: Boolean(parsed.legacyIntroSeen),
     }
   } catch {
     return blank
@@ -254,6 +281,40 @@ export class SaveGame {
 
   setSfx(value: number, persistNow = true): void {
     this.data.sfx = clamp01(value)
+    if (persistNow) void this.persist()
+  }
+
+  markLegacyIntroSeen(persistNow = true): void {
+    if (this.data.legacyIntroSeen) return
+    this.data.legacyIntroSeen = true
+    if (persistNow) void this.persist()
+  }
+
+  grantLegacyEssence(amount: number, persistNow = true): void {
+    const n = Math.max(0, Math.floor(amount))
+    if (n <= 0) return
+    this.data.legacyEssence += n
+    if (persistNow) void this.persist()
+  }
+
+  buyLegacyUpgrade(id: string, cost: number, maxStage = 5, persistNow = true): boolean {
+    const cur = this.data.legacyStages[id] ?? (this.data.legacyUpgrades.includes(id) ? 1 : 0)
+    if (cur >= maxStage || this.data.legacyEssence < cost) return false
+    this.data.legacyEssence -= cost
+    this.data.legacyStages = { ...this.data.legacyStages, legacy_heart: 1, [id]: cur + 1 }
+    this.data.legacyUpgrades = Array.from(new Set(['legacy_heart', ...this.data.legacyUpgrades, id]))
+    if (persistNow) void this.persist()
+    return true
+  }
+
+  performLegacyPrestige(gainedEssence: number, persistNow = true): void {
+    this.data.legacyEssence += Math.max(0, Math.floor(gainedEssence))
+    this.data.legacyPrestiges += 1
+    this.data.crowns = Big.zero
+    this.data.ranks = {}
+    this.data.bestWave = 0
+    this.data.discoveredRelics = []
+    this.data.activeRun = null
     if (persistNow) void this.persist()
   }
 
@@ -386,4 +447,22 @@ function parseResolution(raw: unknown): ResolutionChoice {
 function parseFpsLimit(raw: unknown): FpsLimitChoice {
   const valid: FpsLimitChoice[] = [30, 60, 120, 144, 240, 0]
   return valid.includes(raw as FpsLimitChoice) ? (raw as FpsLimitChoice) : 60
+}
+
+function sanitizeLegacyStages(raw: unknown, upgradesRaw: unknown): Record<string, number> {
+  const out: Record<string, number> = { legacy_heart: 1 }
+  if (Array.isArray(upgradesRaw)) {
+    for (const id of upgradesRaw) {
+      if (typeof id === 'string') out[id] = Math.max(out[id] ?? 0, 1)
+    }
+  }
+  if (raw && typeof raw === 'object') {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+        out[k] = Math.min(5, Math.floor(v))
+      }
+    }
+  }
+  out.legacy_heart = 1
+  return out
 }

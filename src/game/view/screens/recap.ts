@@ -14,21 +14,23 @@ const TILE_ICON: Record<WaveClearTileId, IconRef> = {
   goldEarned: I.goldEarned,
 }
 
-/** Wave cleared modal (still 03): Logic `summary.tiles` 2×2 + defeated + To the shop. */
+/** Wave cleared modal: recessed 2x2 stat cards, run status strip, animated defeated enemies, To the shop. */
 export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
   const { scene, root, ui, sim } = ctx
   if (!sim) return
   const summary = latestWaveClear(sim.waveStats)
-  const f = modal(scene, root, ui, { y: 44, w: 420, h: 272, title: summary.title || `Wave ${sim.wave} cleared`, dim: 0.3 })
+  const f = modal(scene, root, ui, { y: 34, w: 444, h: 294, title: summary.title || `Wave ${sim.wave} cleared`, dim: 0.35 })
   const best = session.save?.data.bestWave ?? 0
   const isBest = sim.wave > best
 
+  const cardW = 204
   summary.tiles.forEach((tile, i) => {
-    const x = f.left + (i % 2) * 200
-    const y = f.top + Math.floor(i / 2) * 40
-    iconTile(scene, root, x, y, TILE_ICON[tile.id], 'norm', 24)
-    root.add(txt(scene, x + 30, y + 1, tile.label.toUpperCase(), 'body', C.woodMid))
-    const num = txt(scene, x + 30, y + 14, tile.id === 'tapAccuracy' ? '0%' : '0', 'bold')
+    const x = f.left + (i % 2) * (cardW + 12)
+    const y = f.top + Math.floor(i / 2) * 38
+    card(scene, root, x, y, cardW, 34)
+    iconTile(scene, root, x + 5, y + 5, TILE_ICON[tile.id], 'norm', 24)
+    root.add(txt(scene, x + 34, y + 4, tile.label.toUpperCase(), 'body', C.woodMid))
+    const num = txt(scene, x + 34, y + 16, tile.id === 'tapAccuracy' ? '0%' : '0', 'bold')
     root.add(num)
     countUpValue(scene, 0, tile.raw, (v) => {
       if (!num.scene) return
@@ -36,25 +38,40 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     }, { durationMs: 520, delayMs: 120 + i * 90 })
   })
 
-  const ey = f.top + 96
-  card(scene, root, f.left, ey, f.w - 24, 72)
-  root.add(txt(scene, f.left + 6, ey + 4, summary.defeatedHeading, 'body', C.woodMid))
+  // Useful Run Status strip: Gate HP, Gold Pouch, Total Kills, Gems
+  const sy = f.top + 80
+  card(scene, root, f.left, sy, f.w - 24, 24)
+  const statusItems: Array<[IconRef, string]> = [
+    [I.heart, `${sim.castleHp.format()}/${sim.stats.maxHp.format()}`],
+    [I.gold, `${sim.gold.format()} gold`],
+    [I.skull, `${summary.kills} kills`],
+    [I.gem, `${sim.gems} gems`],
+  ]
+  statusItems.forEach(([ic, label], idx) => {
+    const sx = f.left + 8 + idx * 102
+    root.add(scene.add.image(sx, sy + 4, ic.key, ic.frame).setOrigin(0, 0))
+    root.add(txt(scene, sx + 19, sy + 12, label, 'bold', C.woodDark).setOrigin(0, 0.5))
+  })
+
+  const ey = f.top + 110
+  card(scene, root, f.left, ey, f.w - 24, 78)
+  root.add(txt(scene, f.left + 8, ey + 5, `${summary.defeatedHeading} (${summary.kills} TOTAL)`, 'body', C.woodMid))
   const defeated = summary.defeated
     .map((row) => ({ enemy: ENEMIES.find((e) => e.id === row.id), countLabel: row.countLabel }))
     .filter((row): row is { enemy: (typeof ENEMIES)[number]; countLabel: string } => Boolean(row.enemy))
   defeated.slice(0, 7).forEach(({ enemy, countLabel }, index) => {
-    const x = f.left + 28 + index * 54
+    const x = f.left + 32 + index * 56
     const art = atlases(scene).get(enemy.artKey)
-    const sprite = scene.add.sprite(x, ey + 62, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
+    const sprite = scene.add.sprite(x, ey + 66, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
     if ((art?.frameHeight ?? 0) > 40) sprite.setScale(0.6)
     playNpcIdle(sprite, enemy.artKey)
     root.add(sprite)
-    badge(scene, root, x + 8, ey + 42, countLabel)
+    badge(scene, root, x + 8, ey + 46, countLabel)
   })
-  if (defeated.length === 0) root.add(txt(scene, f.left + 6, ey + 28, 'Nothing defeated.', 'body'))
-  if (isBest) root.add(txt(scene, f.right - 8, f.top - 2, `Best ${Math.max(best, sim.wave)}`, 'body', C.goldDark).setOrigin(1, 0))
+  if (defeated.length === 0) root.add(txt(scene, f.left + 8, ey + 34, 'Nothing defeated.', 'body'))
+  if (isBest) root.add(txt(scene, f.right - 8, f.top - 4, `NEW BEST: WAVE ${Math.max(best, sim.wave)}!`, 'bold', C.goldDark).setOrigin(1, 0))
 
-  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 34, 180, LAYOUT.btn.primaryH, {
+  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 32, 180, LAYOUT.btn.primaryH, {
     label: summary.toTheShop,
     icon: I.gold,
     variant: 'gold',

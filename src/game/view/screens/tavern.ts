@@ -37,19 +37,24 @@ const TAB_ICON: Partial<Record<TavernActionId, IconRef>> = {
 
 let lastCamTab: TavernTab = 'bar'
 
+/** Zooms cleanly to fit the full mid-band viewport with zero edge clipping. */
 function camTarget(tab: TavernTab, top: number, midH: number): { x: number; y: number; scale: number } {
   if (tab === 'borrow') {
-    const scale = 1.32
-    return { x: 0, y: top + midH * (1 - scale), scale }
+    const scale = 1.42
+    const x = Math.min(0, Math.max(LAYOUT.bufferW * (1 - scale), 0))
+    const y = Math.min(top, Math.max(top + midH * (1 - scale), top - midH * (scale - 1)))
+    return { x, y, scale }
   }
   if (tab === 'spy') {
-    const scale = 1.32
-    return { x: LAYOUT.bufferW * (1 - scale), y: top + midH * (1 - scale), scale }
+    const scale = 1.42
+    const x = LAYOUT.bufferW * (1 - scale)
+    const y = top + midH * (1 - scale)
+    return { x, y, scale }
   }
   return { x: 0, y: 0, scale: 1 }
 }
 
-/** Tavern hub (still 05): Art mid-band with camera pan + Logic `tavernActions` bottom row. */
+/** Tavern hub: full-screen interior with clamped NPC zoom, dynamic idle animations, and bottom actions. */
 export function drawTavern(
   ctx: ScreenCtx,
   o: { tab: TavernTab; setTab: (t: TavernTab) => void },
@@ -70,7 +75,7 @@ export function drawTavern(
   camLayer.setMask(maskGfx.createGeometryMask())
   root.once('destroy', () => maskGfx.destroy())
 
-  drawInterior(ctx, camLayer, top, midH)
+  drawInterior(ctx, camLayer, top, midH, o.tab)
 
   const prev = camTarget(lastCamTab, top, midH)
   const nextTarget = camTarget(o.tab, top, midH)
@@ -82,13 +87,19 @@ export function drawTavern(
       y: nextTarget.y,
       scaleX: nextTarget.scale,
       scaleY: nextTarget.scale,
-      duration: 240,
+      duration: 280,
       ease: 'Cubic.Out',
     })
   } else {
     camLayer.setPosition(nextTarget.x, nextTarget.y).setScale(nextTarget.scale)
   }
   lastCamTab = o.tab
+
+  // Clickable NPC hotspots when at the main Bar view
+  if (o.tab === 'bar') {
+    ui.add({ x: 80, y: top + 120, w: 120, h: 140, onPress: () => o.setTab('borrow') })
+    ui.add({ x: 470, y: top + 120, w: 130, h: 140, onPress: () => o.setTab('spy') })
+  }
 
   if (o.tab === 'borrow') drawBorrowPanel(ctx)
   if (o.tab === 'spy') drawSpyPanel(ctx)
@@ -113,6 +124,7 @@ export function drawTavern(
           return
         }
         if (action.bind === 'onRequestEnterGamble') {
+          lastCamTab = 'bar'
           requestEnterGamble()
           return
         }
@@ -146,7 +158,13 @@ export function drawTavern(
   if (lastCamTab === 'bar') enterOverlay(scene, root, { fromY: 8, fromScale: 0.97 })
 }
 
-function drawInterior(ctx: ScreenCtx, camLayer: Phaser.GameObjects.Container, top: number, midH: number): void {
+function drawInterior(
+  ctx: ScreenCtx,
+  camLayer: Phaser.GameObjects.Container,
+  top: number,
+  midH: number,
+  tab: TavernTab,
+): void {
   const { scene, root, sim } = ctx
   if (!sim) return
   const painted = scene.textures.exists('tavern_interior') || scene.textures.exists('tavern_hub')
@@ -165,16 +183,9 @@ function drawInterior(ctx: ScreenCtx, camLayer: Phaser.GameObjects.Container, to
       camLayer.add(scene.add.image(552, top + midH - 52, 'tavern_npcs', 'tavern_spy').setOrigin(0.5, 1))
       camLayer.add(scene.add.image(320, top + midH - 56, 'tavern_npcs', 'tavern_bartender').setOrigin(0.5, 1))
     }
-    const candle = scene.add.image(230, top + 78, 'ui_kit3', 'prop_candle').setOrigin(0, 0)
-    camLayer.add(candle)
-    attachFlicker(scene, candle, { minAlpha: 0.7, maxAlpha: 1, periodMs: 170 })
-    camLayer.add(scene.add.rectangle(520, top + 50, 64, 80, C.rust, 0.55).setOrigin(0, 0))
-    const hearth = scene.add.rectangle(532, top + 70, 40, 48, C.gold, 0.45).setOrigin(0, 0)
-    camLayer.add(hearth)
-    attachFlicker(scene, hearth, { minAlpha: 0.25, maxAlpha: 0.55, periodMs: 240 })
   }
 
-  attachTavernFire(scene, camLayer, top, midH, painted)
+  attachTavernFire(scene, camLayer, top, midH, painted, tab)
 
   const spy = sim.tavernSpyState
   const quip = sim.tavernLoanDefaulted
@@ -186,8 +197,8 @@ function drawInterior(ctx: ScreenCtx, camLayer: Phaser.GameObjects.Container, to
       : sim.tavernDebt.gt(0)
         ? QUIPS.debt
         : QUIPS.idle
-  root.add(scene.add.rectangle(120, top + 18, 400, 18, C.outline, 0.55).setOrigin(0, 0))
-  root.add(txt(scene, 320, top + 22, `"${quip}"`, 'bold', C.cream).setOrigin(0.5, 0).setMaxWidth(380))
+  root.add(scene.add.rectangle(120, top + 16, 400, 18, C.outline, 0.65).setOrigin(0, 0))
+  root.add(txt(scene, 320, top + 25, `"${quip}"`, 'bold', C.cream).setOrigin(0.5, 0.5).setMaxWidth(380))
 }
 
 function attachTavernFire(
@@ -196,6 +207,7 @@ function attachTavernFire(
   top: number,
   midH: number,
   painted: boolean,
+  tab: TavernTab,
 ): void {
   const hearthCore = scene.add
     .rectangle(painted ? 568 : 548, top + (painted ? 168 : 92), painted ? 36 : 40, painted ? 42 : 48, C.gold, 0.4)
@@ -227,19 +239,48 @@ function attachTavernFire(
   }
 
   if (!prefersReducedMotion()) {
-    // Subtle idle animations: bartender mug bob, rich goblin coin glint, hooded spy eye glint
-    const barBob = scene.add.rectangle(338, top + 144, 16, 12, C.cream, 0.14).setOrigin(0.5, 0.5)
+    // Bartender mug-wipe & breathing aura
+    const barBob = scene.add.rectangle(338, top + 144, 18, 14, C.cream, 0.14).setOrigin(0.5, 0.5)
     camLayer.add(barBob)
-    scene.tweens.add({ targets: barBob, y: barBob.y - 2, alpha: 0.28, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+    scene.tweens.add({ targets: barBob, y: barBob.y - 2, alpha: 0.28, duration: 850, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
 
-    const coinGlint = scene.add.rectangle(104, top + midH - 64, 8, 8, C.gold, 0.25).setOrigin(0.5, 0.5)
+    // Hanging tankard glint sway above bar
+    const mugSway = scene.add.rectangle(296, top + 74, 8, 8, C.gold, 0.18).setOrigin(0.5, 0.5)
+    camLayer.add(mugSway)
+    scene.tweens.add({ targets: mugSway, x: mugSway.x + 2, alpha: 0.34, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+
+    // Patron conversation bob on left table
+    const patronBob = scene.add.rectangle(86, top + 118, 14, 10, C.cream, 0.12).setOrigin(0.5, 0.5)
+    camLayer.add(patronBob)
+    scene.tweens.add({ targets: patronBob, y: patronBob.y - 2, alpha: 0.24, duration: 1050, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+
+    // Rich Goblin animated coin-stack sparkle & pouch bob
+    const coinGlint = scene.add.image(102, top + midH - 64, 'ui_kit3', 'sparkle').setOrigin(0.5, 0.5).setScale(tab === 'borrow' ? 1.4 : 1)
     camLayer.add(coinGlint)
-    scene.tweens.add({ targets: coinGlint, y: coinGlint.y - 3, alpha: 0.6, scale: 1.25, duration: 750, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+    scene.tweens.add({
+      targets: coinGlint,
+      y: coinGlint.y - 4,
+      angle: 45,
+      alpha: { from: 0.35, to: 1 },
+      duration: tab === 'borrow' ? 520 : 800,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    })
 
-    const spyEyeL = scene.add.rectangle(530, top + midH - 102, 3, 2, C.gold, 0.35).setOrigin(0.5, 0.5)
-    const spyEyeR = scene.add.rectangle(539, top + midH - 102, 3, 2, C.gold, 0.35).setOrigin(0.5, 0.5)
+    // Hooded Spy glowing eye-pulse & shadowy aura
+    const spyEyeL = scene.add.rectangle(530, top + midH - 102, 3, 2, C.gold, 0.45).setOrigin(0.5, 0.5)
+    const spyEyeR = scene.add.rectangle(539, top + midH - 102, 3, 2, C.gold, 0.45).setOrigin(0.5, 0.5)
     camLayer.add([spyEyeL, spyEyeR])
-    scene.tweens.add({ targets: [spyEyeL, spyEyeR], alpha: 0.9, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+    scene.tweens.add({
+      targets: [spyEyeL, spyEyeR],
+      alpha: 1,
+      scaleX: tab === 'spy' ? 1.3 : 1.1,
+      duration: tab === 'spy' ? 650 : 1100,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    })
   }
 }
 

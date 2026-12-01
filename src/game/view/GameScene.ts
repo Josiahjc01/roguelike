@@ -62,6 +62,8 @@ const CASTLE_TIERS = [
 const HP_X = 236
 const HP_W = 168
 
+const ENEMY_SCALE = 1.35
+
 export class GameScene extends Phaser.Scene {
   private world!: Phaser.GameObjects.Container
   private ui = new PointerUi()
@@ -85,6 +87,8 @@ export class GameScene extends Phaser.Scene {
   private hintText!: HighResText
   private qaText!: HighResText
   private shown = ''
+  private fieldBg?: Phaser.GameObjects.Image
+  private lastBiome = 'field'
   private animsPaused = false
   private overlay: Overlay = 'none'
   private resetConfirm = false
@@ -141,7 +145,8 @@ export class GameScene extends Phaser.Scene {
     this.bestAtStart = session.save?.data.bestWave ?? 0
     this.cameras.main.setRoundPixels(true)
     this.world = this.add.container(0, 0)
-    this.world.add(this.add.image(0, 0, 'field').setOrigin(0, 0))
+    this.fieldBg = this.add.image(0, 0, 'field').setOrigin(0, 0)
+    this.world.add(this.fieldBg)
     this.clouds = [70, 240, 430].map((x, index) => {
       const cloud = this.add.image(x, 30 + index * 10, 'cloud').setOrigin(0, 0)
       this.world.add(cloud)
@@ -297,6 +302,11 @@ export class GameScene extends Phaser.Scene {
       this.shown = signature
       this.layout(sim)
     }
+    const biome = sim.wave >= 11 && this.textures.exists('field_twilight') ? 'field_twilight' : 'field'
+    if (this.fieldBg && biome !== this.lastBiome) {
+      this.lastBiome = biome
+      this.fieldBg.setTexture(biome)
+    }
     this.refreshHud(sim)
   }
 
@@ -318,7 +328,7 @@ export class GameScene extends Phaser.Scene {
     icon(HP_X - 20, I.heart)
     h.add(this.add.image(HP_X, 6, nine(this, 'bar_track', HP_W, 12)).setOrigin(0, 0))
     this.hpFill = this.add.image(HP_X + 2, 8, nine(this, 'bar_fill_red', HP_W - 4, 8)).setOrigin(0, 0)
-    this.hpText = txt(this, HP_X + HP_W / 2, 7, '0', 'light').setOrigin(0.5, 0)
+    this.hpText = txt(this, HP_X + HP_W / 2, 12, '0', 'light').setOrigin(0.5, 0.5)
     const flag = this.add.image(424, 4, I.flag.key, I.flag.frame).setOrigin(0, 0)
     h.add(flag)
     this.waveText = txt(this, 443, 7, 'Wave 1', 'light')
@@ -347,7 +357,7 @@ export class GameScene extends Phaser.Scene {
     const toastBox = this.add.container(0, 0).setVisible(false)
     toastBox.add(this.add.image(196, BOTTOM_Y + 3, nine(this, 'slot_normal', 170, 24)).setOrigin(0, 0))
     toastBox.add(this.add.image(202, by, 'icons', 'icon_crown').setOrigin(0, 0))
-    this.featLabel = txt(this, 222, by + 3, '', 'light')
+    this.featLabel = txt(this, 222, BOTTOM_Y + 15, '', 'light').setOrigin(0, 0.5)
     toastBox.add(this.featLabel)
     this.featToastRoot = toastBox
     this.slotRoot.add(toastBox)
@@ -374,12 +384,17 @@ export class GameScene extends Phaser.Scene {
 
   private hintOverride = ''
 
+  private setTxt(obj: HighResText, next: string): void {
+    if (obj.text !== next) obj.setText(next)
+  }
+
   private refreshHud(sim: RunSim): void {
-    this.goldText.setText(sim.gold.format())
-    this.crownText.setText(session.save?.data.crowns.format() ?? '0')
+    this.setTxt(this.goldText, sim.gold.format())
+    this.setTxt(this.crownText, session.save?.data.crowns.format() ?? '0')
     const gems = sim.gems ?? 0
     this.gemIcon.setVisible(gems > 0)
-    this.gemText.setVisible(gems > 0).setText(String(gems))
+    this.gemText.setVisible(gems > 0)
+    if (gems > 0) this.setTxt(this.gemText, String(gems))
     const max = sim.stats.maxHp.max(1)
     const ratio = Math.max(0, Math.min(1, sim.castleHp.div(max).toNumber()))
     const fw = Math.round((HP_W - 4) * ratio)
@@ -388,23 +403,22 @@ export class GameScene extends Phaser.Scene {
       this.hpFill.setVisible(fw >= 3)
       if (fw >= 3) this.hpFill.setTexture(nine(this, 'bar_fill_red', fw, 8))
     }
-    this.hpText.setText(`${sim.castleHp.format()}/${max.format()}`)
-    this.waveText.setText(`Wave ${sim.wave}`)
-    this.killText.setText(String(sim.kills))
+    this.setTxt(this.hpText, `${sim.castleHp.format()}/${max.format()}`)
+    this.setTxt(this.waveText, `Wave ${sim.wave}`)
+    this.setTxt(this.killText, String(sim.kills))
     const hint = this.hintOverride || (sim.wave === 1 && sim.phase === 'combat' && sim.kills < 3 && this.overlay === 'none' ? 'Tap the goblins!' : '')
-    this.hintText.setText(hint)
+    this.setTxt(this.hintText, hint)
     const notes = []
     if (session.autoTapRate > 0) notes.push(`QA auto ${session.autoTapRate}/s`)
     if (sim.timeScale !== 1) notes.push(`QA ${sim.timeScale}x`)
     if (sim.godMode) notes.push('QA god')
-    this.qaText.setText(notes.join('  '))
+    this.setTxt(this.qaText, notes.join('  '))
     this.briar.setVisible(sim.stats.zoneSlow > 0 || (session.save?.rank('longGrass') ?? 0) > 0)
     if (this.combatStatTexts.length >= 3) {
-      this.combatStatTexts[0].setText(sim.stats.tapDamage.format())
-      this.combatStatTexts[1].setText(`${Math.round(sim.stats.critChance * 100)}`)
-      this.combatStatTexts[2].setText(sim.stats.maxHp.format())
+      this.setTxt(this.combatStatTexts[0], sim.stats.tapDamage.format())
+      this.setTxt(this.combatStatTexts[1], `${Math.round(sim.stats.critChance * 100)}`)
+      this.setTxt(this.combatStatTexts[2], sim.stats.maxHp.format())
     }
-
     if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
   }
 
@@ -774,15 +788,23 @@ export class GameScene extends Phaser.Scene {
       actor.sprite.setDepth(180 + enemy.y)
       if (actor.flash > 0) {
         actor.flash -= delta
+        if (!actor.sprite.isTinted) actor.sprite.setTintFill(0xfff6dc)
+        if (actor.flash <= 0) actor.sprite.clearTint()
       } else if (!actor.dying) {
+        if (actor.sprite.isTinted) actor.sprite.clearTint()
         const key = `${actor.art.key}:${enemy.state === 'attack' ? 'idle' : 'walk'}`
         if (actor.sprite.anims.currentAnim?.key !== key) actor.sprite.play(key)
       }
       if (actor.squash > 0) {
         actor.squash -= delta
         const k = Math.max(0, actor.squash / juice.squash.durationMs)
-        actor.sprite.setScale(1 + (juice.squash.scaleX - 1) * k, 1 + (juice.squash.scaleY - 1) * k)
-      } else actor.sprite.setScale(1, 1)
+        actor.sprite.setScale(
+          ENEMY_SCALE * (1 + (juice.squash.scaleX - 1) * k),
+          ENEMY_SCALE * (1 + (juice.squash.scaleY - 1) * k),
+        )
+      } else if (actor.sprite.scaleX !== ENEMY_SCALE || actor.sprite.scaleY !== ENEMY_SCALE) {
+        actor.sprite.setScale(ENEMY_SCALE, ENEMY_SCALE)
+      }
     }
     this.bars.clear()
     for (const enemy of sim.enemies) this.drawBar(enemy)
@@ -790,7 +812,7 @@ export class GameScene extends Phaser.Scene {
     if (session.showHitboxes) {
       this.boxes.lineStyle(1, 0xff44aa, 1)
       for (const enemy of sim.enemies) {
-        const size = enemyById(enemy.defId).size === 'boss' ? 44 : enemyById(enemy.defId).size === 'elite' ? 30 : 22
+        const size = Math.round((enemyById(enemy.defId).size === 'boss' ? 44 : enemyById(enemy.defId).size === 'elite' ? 30 : 22) * ENEMY_SCALE)
         this.boxes.strokeRect(Math.round(enemy.x - size / 2), Math.round(enemy.y - size), size, size)
       }
     }
@@ -827,6 +849,9 @@ export class GameScene extends Phaser.Scene {
       })
     }
     // Drop sprites sit on the ground with origin (0.5, 1) per relics atlas meta.
+    const halo = this.add.circle(x, y - 8, 11, 0xffd35a, 0.25).setDepth(489)
+    this.world.add(halo)
+    this.tweens.add({ targets: halo, scale: 1.35, alpha: 0.5, duration: 420, yoyo: true, repeat: -1 })
     const sprite = this.add.sprite(x, y, 'relics', def.iconKey).setOrigin(0.5, 1).setDepth(490)
     if (this.anims.exists(spinKey)) sprite.play(spinKey)
     this.world.add(sprite)
@@ -844,6 +869,7 @@ export class GameScene extends Phaser.Scene {
       collected = true
       this.worldRelics = this.worldRelics.filter((r) => r.sprite !== sprite)
       bob.stop()
+      halo.destroy()
       sprite.stop()
       sprite.setFrame(def.iconKey).setOrigin(0.5, 0.5)
       this.relicSparkle(sprite.x, sprite.y - 8)
@@ -874,14 +900,14 @@ export class GameScene extends Phaser.Scene {
   private worldRelics: Array<{ sprite: Phaser.GameObjects.Sprite; collect: () => void }> = []
 
   private relicSparkle(x: number, y: number): void {
-    for (let i = 0; i < 6; i++) {
-      const a = (Math.PI * 2 * i) / 6
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.PI * 2 * i) / 12
       const p = this.add.image(x, y, 'pixel').setTint(0xffd35a).setScale(2).setDepth(491)
       this.world.add(p)
       this.tweens.add({
         targets: p,
-        x: x + Math.cos(a) * 10,
-        y: y + Math.sin(a) * 10,
+        x: x + Math.cos(a) * 16,
+        y: y + Math.sin(a) * 16,
         alpha: 0,
         duration: 260,
         ease: 'Quad.easeOut',
@@ -925,7 +951,8 @@ function pickEnemy(sim: RunSim, x: number, y: number): EnemyInst | null {
   let bestD = Infinity
   for (const enemy of sim.enemies) {
     if (enemy.state === 'dead') continue
-    const size = enemyById(enemy.defId).size === 'boss' ? 48 : enemyById(enemy.defId).size === 'elite' ? 32 : 24
+    const baseSz = enemyById(enemy.defId).size === 'boss' ? 48 : enemyById(enemy.defId).size === 'elite' ? 32 : 24
+    const size = Math.round(baseSz * ENEMY_SCALE)
     const cx = enemy.x
     const cy = enemy.y - size * 0.45
     const dx = x - cx

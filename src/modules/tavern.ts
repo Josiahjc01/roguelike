@@ -1,3 +1,4 @@
+import { activeLegacyBonuses } from './legacyPrestige'
 import tavernJson from '../game/data/json/tavern.data.json'
 import { Big } from '../game/num/Big'
 import type { EventBus } from '../game/events/bus'
@@ -170,7 +171,8 @@ export function bindTavern(bus: EventBus<GameEventMap>): void {
     if (!sim || sim.phase !== 'intermission' || sim.tavernSpyState !== null) return
     const cost = tavernSpyCostForWave(sim.wave)
     if (!sim.spendGold(cost)) return
-    const succeeded = sim.nextRandom() < TAVERN_SPY_SUCCESS_CHANCE
+    const spyChance = Math.min(0.95, TAVERN_SPY_SUCCESS_CHANCE + activeLegacyBonuses().spySuccessFlat)
+    const succeeded = sim.nextRandom() < spyChance
     const spy: TavernSpyState = succeeded
       ? {
           tapPct: tavernJson.spy.successAttackBonus,

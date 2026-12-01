@@ -1,3 +1,4 @@
+import { activeLegacyBonuses } from '../../modules/legacyPrestige'
 import economyJson from '../data/json/economy.json'
 import {
   applySoftHardCap,
@@ -88,53 +89,54 @@ export function derive(
     envRanks?: Record<string, number>
   },
 ): Derived {
+  const leg = activeLegacyBonuses()
   // 1. Base bucket (economy.json base_stats + flat relic adds + research base adds)
-  let baseTapFlat = Big.zero
-  let baseCrit = BASE_CRIT
-  let baseCritMult = BASE_CRIT_MULT
-  let baseMaxHp = Big.from(BASE_HP)
-  let baseArmor = 0
-  let baseRepairPct = BASE_REPAIR_PCT
+  let baseTapFlat = Big.from(leg.tapFlat)
+  let baseCrit = BASE_CRIT + leg.critChanceFlat
+  let baseCritMult = BASE_CRIT_MULT + leg.critMultFlat
+  let baseMaxHp = Big.from(BASE_HP + leg.maxHpFlat)
+  let baseArmor = leg.armorFlat
+  let baseRepairPct = BASE_REPAIR_PCT + leg.repairFlat
   let baseSlow = 0
   let baseGoldFlat = 0
   let baseWaveGoldFlat = 0
   let baseBossTapFlat = 0
-  let baseTowerFlat = BASE_TOWER_DPS
+  let baseTowerFlat = BASE_TOWER_DPS + leg.towerDpsFlat
   let baseMultiTap = 0
-  let baseSplash = 0
+  let baseSplash = leg.splashFlat
   let basePierce = 0
 
   // 2. Multiplier / upgrade / meta bucket
   let upgTapFlat = Big.zero
-  let tapPct = 0
+  let tapPct = leg.tapPct
   let critChanceAdd = 0
   let critMultAdd = 0
   let goldPct = 0
   let waveGoldPct = 0
   let hpAdd = Big.zero
-  let hpMultAdd = 0
+  let hpMultAdd = leg.maxHpMult
   let armorAdd = 0
   let repairAdd = 0
   let globalSlowAdd = 0
   let zoneSlow = 0
   let moatDps = 0
   let towerFlatAdd = 0
-  let towerMultAdd = 0
+  let towerMultAdd = leg.towerDpsMult
   let multiTapAdd = 0
   let splashAdd = 0
   let pierceAdd = 0
-  let bossTapMultAdd = 0
+  let bossTapMultAdd = leg.bossDamageMult
   let lightningFraction = 0
-  let autoTapRate = 0
+  let autoTapRate = leg.autoTapRate
   let costReduction = 0
   let bombResist = 0
-  let flyingMultAdd = 0
+  let flyingMultAdd = leg.flyingMult
   let startGold = 0
-  let revive = 0
+  let revive = leg.revives
   let startGems = 0
   let startWaveFrac = 0
   let crownMultAdd = 0
-  let luck = 0
+  let luck = leg.luckFlat
   let enemyHpMult = 1
   let enemySpeedMult = 1
   let enemyCountMult = 1

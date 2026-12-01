@@ -15,6 +15,7 @@ import { hasResumableRun, resumeRun, startNewRun } from './runLauncher'
 import type { ScreenCtx } from './screens/common'
 import { drawBestiary } from './screens/bestiary'
 import { drawCrownTree } from './screens/crownTree'
+import { drawLegacyScreen } from './screens/legacy'
 import { drawFeats } from './screens/feats'
 import { drawConfirm, drawSettings } from './screens/settings'
 import { drawStats } from './screens/stats'
@@ -167,6 +168,9 @@ export class MetaScene extends Phaser.Scene {
       case 'crown':
         drawCrownTree(ctx)
         return
+      case 'legacy':
+        drawLegacyScreen(ctx)
+        return
       case 'relics':
         drawRelicChamber(this, this.root, this.ui, { mode: 'collection', held: [], discovered: save.data.discoveredRelics, sim: null, onClose: () => this.go('main') })
         return
@@ -224,7 +228,7 @@ export class MetaScene extends Phaser.Scene {
     const gutter = m.gutter
     const rowStep = m.rowStep
     const rows = Math.ceil(items.length / 2)
-    const h = pad + playH + 4 + (resumable ? metaH + 4 : 0) + 6 + rows * rowStep + (desktop ? metaH + 4 : 0) + pad
+    const h = pad + playH + 4 + (resumable ? metaH + 4 : 0) + 6 + rows * rowStep + (metaH + 4) + (desktop ? metaH + 4 : 0) + pad
     const x = Math.round(LAYOUT.bufferW / 2 - w / 2)
     const y = 82
     root.add(this.add.rectangle(x + LAYOUT.modal.shadow, y + LAYOUT.modal.shadow, w, h, C.outline, 0.35).setOrigin(0, 0))
@@ -269,6 +273,13 @@ export class MetaScene extends Phaser.Scene {
       })
     })
     cy += rows * rowStep
+    new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
+      label: save.data.legacyEssence > 0 ? `Legacy Sanctum (${save.data.legacyEssence})` : 'Legacy Sanctum',
+      icon: I.crown,
+      variant: 'gold',
+      onPress: () => this.go('legacy'),
+    })
+    cy += metaH + 4
     if (desktop) {
       new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
         label: 'Quit',
