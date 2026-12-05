@@ -716,8 +716,9 @@ export class RunSim {
       batWeightMult: this.stats.batWeightMult,
     })
 
-    // Single wave-start relic roll (wave >= 10)
-    const force = this.forcedDropNext
+    // Single wave-start relic roll (wave >= 10), plus guaranteed first-boss Relic on Wave 10
+    const firstBossRelic = this.wave === 10 && this.relics.length === 0
+    const force = this.forcedDropNext || firstBossRelic
     this.forcedDropNext = false
     const roll = rollWaveRelic(
       this.wave,
@@ -727,9 +728,12 @@ export class RunSim {
       this.luckMult,
       force,
     )
+    const bossIndex = rawList.findIndex((entry) => enemyById(entry.id).boss)
     const carrierIndex =
       (roll.relic || roll.fallbackGoldMult > 0) && rawList.length > 0
-        ? Math.floor(this.relicRng() * rawList.length)
+        ? firstBossRelic && bossIndex >= 0
+          ? bossIndex
+          : Math.floor(this.relicRng() * rawList.length)
         : -1
 
     this.spawnQueue = rawList.map((entry, idx) => ({

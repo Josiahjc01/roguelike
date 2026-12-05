@@ -85,6 +85,11 @@ export class GameScene extends Phaser.Scene {
   private gemText!: HighResText
   private gemIcon!: Phaser.GameObjects.Image
   private hintText!: HighResText
+  private comboText!: HighResText
+  private comboCount = 0
+  private comboTimerMs = 0
+  private waveHintWave = 0
+  private waveHintTimerMs = 0
   private qaText!: HighResText
   private shown = ''
   private fieldBg?: Phaser.GameObjects.Image
@@ -181,6 +186,22 @@ export class GameScene extends Phaser.Scene {
     }
     session.openScreen = (id) => this.openScreen(id)
     this.off.push(
+      session.bus.on('onHit', (event) => {
+        if (event.source !== 'tap') return
+        this.comboCount += 1
+        this.comboTimerMs = 1150
+        if (this.comboText && this.comboCount >= 5 && this.comboCount % 5 === 0) {
+          this.tweens.killTweensOf(this.comboText)
+          this.comboText.setScale(1.22)
+          this.tweens.add({ targets: this.comboText, scale: 1, duration: 150, ease: 'Back.easeOut' })
+        }
+      }),
+      session.bus.on('onWaveStart', (event) => {
+        this.comboCount = 0
+        this.comboTimerMs = 0
+        this.waveHintWave = event.wave
+        this.waveHintTimerMs = this.bestAtStart < 12 ? 4800 : 0
+      }),
       session.bus.on('onCastleDamaged', () => {
         this.castleFlash = juice.flash.durationMs
       }),
@@ -336,8 +357,9 @@ export class GameScene extends Phaser.Scene {
     this.killText = txt(this, 543, 7, '0', 'light')
     h.add([this.goldText, this.crownText, this.gemIcon, this.gemText, this.hpFill, this.hpText, this.waveText, this.killText])
     this.hintText = txt(this, 320, 40, '', 'light').setOrigin(0.5, 0)
+    this.comboText = txt(this, 14, 34, '', 'bold', C.gold).setOrigin(0, 0)
     this.qaText = txt(this, 12, 312, '', 'light', C.gold)
-    h.add([this.hintText, this.qaText])
+    h.add([this.hintText, this.comboText, this.qaText])
     // Bottom strip (Gemini still 03): combat readout + FEAT chip + relic slots.
     this.slotRoot = this.add.container(0, 0)
     h.add(this.slotRoot)
@@ -406,8 +428,33 @@ export class GameScene extends Phaser.Scene {
     this.setTxt(this.hpText, `${sim.castleHp.format()}/${max.format()}`)
     this.setTxt(this.waveText, `Wave ${sim.wave}`)
     this.setTxt(this.killText, String(sim.kills))
-    const hint = this.hintOverride || (sim.wave === 1 && sim.phase === 'combat' && sim.kills < 3 && this.overlay === 'none' ? 'Tap the goblins!' : '')
+    let waveCallout = ''
+    if (sim.phase === 'combat' && this.overlay === 'none') {
+      if (sim.wave === 1 && sim.kills < 3) {
+        waveCallout = 'Tap the goblins to defend the gate!'
+      } else if (this.waveHintTimerMs > 0 && this.waveHintWave === sim.wave) {
+        if (sim.wave === 3) waveCallout = 'Sprinters! Tap fast before they reach the gate!'
+        else if (sim.wave === 5) waveCallout = 'Shieldbearers block damage — grab Shield Cracker in the shop!'
+        else if (sim.wave === 7) waveCallout = 'Goblin Sappers explode on the gate — tap them first!'
+        else if (sim.wave === 10) waveCallout = 'BOSS WAVE: Defeat the Goblin King for a Relic & Twilight Woods!'
+        else if (sim.wave === 11) waveCallout = 'Welcome to Twilight Woods! Watch out for Cave Bats!'
+      }
+    }
+    const hint = this.hintOverride || waveCallout
     this.setTxt(this.hintText, hint)
+    const showCombo = sim.phase === 'combat' && this.overlay === 'none' && this.comboCount >= 5
+    const comboLabel = !showCombo
+      ? ''
+      : this.comboCount >= 30
+        ? `${this.comboCount}x UNSTOPPABLE!`
+        : this.comboCount >= 15
+          ? `${this.comboCount}x ON FIRE!`
+          : `${this.comboCount}x COMBO`
+    this.setTxt(this.comboText, comboLabel)
+    if (showCombo) {
+      const col = this.comboCount >= 30 ? '#ff6a3d' : this.comboCount >= 15 ? '#ffb830' : '#f4cf52'
+      if (this.comboText.style.color !== col) this.comboText.setColor(col)
+    }
     const notes = []
     if (session.autoTapRate > 0) notes.push(`QA auto ${session.autoTapRate}/s`)
     if (sim.timeScale !== 1) notes.push(`QA ${sim.timeScale}x`)
@@ -446,6 +493,11 @@ export class GameScene extends Phaser.Scene {
     const state = ratio <= 0 ? 'rubble' : ratio < 0.4 ? 'damaged' : ratio < 0.75 ? 'cracked' : 'pristine'
     const tier = CASTLE_TIERS[Math.max(0, Math.min(CASTLE_TIERS.length - 1, sim.castleTier()))]
     const frame = `${tier}_${state}`
+    if (this.comboTimerMs > 0) {
+      this.comboTimerMs = Math.max(0, this.comboTimerMs - delta)
+      if (this.comboTimerMs === 0) this.comboCount = 0
+    }
+    if (this.waveHintTimerMs > 0) this.waveHintTimerMs = Math.max(0, this.waveHintTimerMs - delta)
     if (this.castleFlash > 0) {
       this.castleFlash -= delta
       this.castle.setTintFill(0xfff6dc)
@@ -663,6 +715,14 @@ export class GameScene extends Phaser.Scene {
       onMenu: () => {
         session.sim = null
         this.scene.start('meta')
+      },
+      onCrownTree: () => {
+        session.sim = null
+        this.scene.start('meta', { screen: 'crown' })
+      },
+      onLegacy: () => {
+        session.sim = null
+        this.scene.start('meta', { screen: 'legacy' })
       },
       onRetry: () => startNewRun(this),
     })

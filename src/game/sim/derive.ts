@@ -111,7 +111,7 @@ export function derive(
   let tapPct = leg.tapPct
   let critChanceAdd = 0
   let critMultAdd = 0
-  let goldPct = 0
+  let goldPct = leg.goldMult
   let waveGoldPct = 0
   let hpAdd = Big.zero
   let hpMultAdd = leg.maxHpMult
@@ -414,7 +414,7 @@ export function derive(
     flyingMult: 1 + flyingMultAdd,
     bombResist: clamp(bombResist, 0, economyJson.caps.bomb_damage_reduction.hard_cap),
     costReduction: clamp(costReduction, 0, economyJson.caps.cost_reduction.hard_cap),
-    autoTapRate: clamp(autoTapRate, 0, AUTO_TAP_CAP),
+    autoTapRate: clamp(autoTapRate, 0, leg.autoClickerUnlocked ? Math.min(12, AUTO_TAP_CAP + leg.autoTapRate) : AUTO_TAP_CAP),
     luck: clamp(luck, 0, LUCK_CAP),
     startGold,
     revive: Math.max(0, Math.floor(revive)),

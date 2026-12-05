@@ -252,7 +252,7 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
     crowns: save.data.crowns,
     bossKills: save.data.bossKills,
   })
-  new Btn(scene, root, ui, 384, 5, 174, 22, {
+  new Btn(scene, root, ui, 434, 5, 174, 22, {
     label: proj > 0 ? `Prestige (+${proj})` : `Wave ${LEGACY_MIN_WAVE} to Prestige`,
     icon: null,
     variant: proj > 0 ? 'gold' : 'grey',

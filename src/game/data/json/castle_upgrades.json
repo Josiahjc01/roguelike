@@ -10,7 +10,7 @@
       "category": "castle",
       "description": "+20 castle max HP per level.",
       "currency": "gold",
-      "base_cost": 20,
+      "base_cost": 16,
       "cost_curve": {
         "type": "exponential",
         "params": {
@@ -142,7 +142,7 @@
       "category": "castle",
       "description": "+2.5 tower DPS per level; towers shoot the front goblin. Support damage, not a win condition.",
       "currency": "gold",
-      "base_cost": 25,
+      "base_cost": 20,
       "cost_curve": {
         "type": "piecewise",
         "params": {

@@ -8,9 +8,9 @@
       "id": "tap_pointy_finger",
       "name": "Pointy Finger",
       "category": "tap",
-      "description": "+1 tap damage per level (base tap = 6). The bread and butter.",
+      "description": "+0.5 tap damage per level (base tap = 1). The bread and butter.",
       "currency": "gold",
-      "base_cost": 15,
+      "base_cost": 12,
       "cost_curve": {
         "type": "piecewise",
         "params": {
@@ -30,11 +30,11 @@
       "effect": {
         "stat": "tap_damage",
         "op": "add",
-        "base": 1,
+        "base": 0.5,
         "per_level": {
           "type": "linear",
           "params": {
-            "step": 1
+            "step": 0.5
           }
         },
         "source": "upgrade"
@@ -51,7 +51,7 @@
       "category": "tap",
       "description": "+6% tap damage per level (multiplies Pointy Finger).",
       "currency": "gold",
-      "base_cost": 90,
+      "base_cost": 70,
       "cost_curve": {
         "type": "exponential",
         "params": {
@@ -74,7 +74,7 @@
       "prereqs": [
         {
           "id": "tap_pointy_finger",
-          "level": 5
+          "level": 4
         }
       ],
       "tags": [
@@ -86,9 +86,9 @@
       "id": "tap_lucky_clover",
       "name": "Lucky Clover",
       "category": "tap",
-      "description": "+1.5% crit chance per level (hard cap 40% total).",
+      "description": "+1.5% crit chance per level (hard cap 75% total with Legacy).",
       "currency": "gold",
-      "base_cost": 60,
+      "base_cost": 45,
       "cost_curve": {
         "type": "exponential",
         "params": {
@@ -117,9 +117,9 @@
       "id": "tap_gnome_hammer",
       "name": "Gnome Hammer",
       "category": "tap",
-      "description": "+0.2x crit multiplier per level (hard cap 5x total).",
+      "description": "+0.2x crit multiplier per level (hard cap 10x total with Legacy).",
       "currency": "gold",
-      "base_cost": 90,
+      "base_cost": 75,
       "cost_curve": {
         "type": "exponential",
         "params": {
@@ -295,7 +295,7 @@
       "category": "tap",
       "description": "+5% armor pierce vs Shieldbearers, Ogres and the Troll (cap 50%).",
       "currency": "gold",
-      "base_cost": 90,
+      "base_cost": 65,
       "cost_curve": {
         "type": "exponential",
         "params": {

@@ -75,16 +75,16 @@
       "weight": 8,
       "baseHp": 3,
       "baseSpeed": 48,
-      "baseCastleDamage": 20.0,
+      "baseCastleDamage": 13.0,
       "baseGold": 2.4,
       "isBoss": false
     },
     "ogre": {
       "id": "ogre",
       "displayName": "Ogre Brute",
-      "unlockWave": 14,
+      "unlockWave": 15,
       "weight": 0,
-      "baseHp": 18,
+      "baseHp": 16,
       "baseSpeed": 24,
       "baseCastleDamage": 10.0,
       "baseGold": 10.0,
@@ -97,7 +97,7 @@
       "displayName": "Goblin King",
       "unlockWave": 10,
       "weight": 0,
-      "baseHp": 38,
+      "baseHp": 24,
       "baseSpeed": 12,
       "baseCastleDamage": 7.5,
       "baseGold": 30.0,
@@ -108,7 +108,7 @@
       "displayName": "Moss Troll",
       "unlockWave": 20,
       "weight": 0,
-      "baseHp": 45,
+      "baseHp": 42,
       "baseSpeed": 14,
       "baseCastleDamage": 20.0,
       "baseGold": 36.0,
@@ -119,17 +119,22 @@
   "hpGrowthSegments": [
     {
       "fromWave": 1,
-      "growth": 1.22,
+      "growth": 1.458,
       "accelPerWave": 0
     },
     {
-      "fromWave": 12,
-      "growth": 1.12,
+      "fromWave": 11,
+      "growth": 1.066,
       "accelPerWave": 0
     },
     {
-      "fromWave": 24,
-      "growth": 1.16,
+      "fromWave": 20,
+      "growth": 1.28,
+      "accelPerWave": 0
+    },
+    {
+      "fromWave": 22,
+      "growth": 1.15,
       "accelPerWave": 0
     },
     {

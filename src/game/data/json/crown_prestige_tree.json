@@ -48,7 +48,7 @@
       "id": "cr_sc_might",
       "name": "Scepter of Might",
       "category": "crown",
-      "description": "+25% tap damage per level. The strongest branch by design.",
+      "description": "+47% tap damage per level. The strongest branch by design.",
       "currency": "crowns",
       "base_cost": 1,
       "cost_curve": {
@@ -62,11 +62,11 @@
       "effect": {
         "stat": "tap_damage_mult",
         "op": "mult",
-        "base": 0.25,
+        "base": 0.47,
         "per_level": {
           "type": "linear",
           "params": {
-            "step": 0.25
+            "step": 0.47
           }
         },
         "source": "crown"
