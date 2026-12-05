@@ -14,9 +14,11 @@ const TACTIC_TIP: Record<string, string> = {
   mushroom_shaman: 'Channels green heal rings to backline allies — snipe it early!',
   bat_swarm: 'Flies right over your Moat — pair quick taps with Bat Nets.',
   ogre_brute: 'Armored elite bruiser — save Royal War Horn [Q] or crits to melt it.',
-  goblin_king: 'Wave 10/30 Boss — drops a guaranteed Relic on your first victory!',
-  mossy_siege_troll: 'Wave 20/40 Boss — heavy armored slammer; stack Giant\'s Bane & crits.',
+  goblin_king: 'Wave 10/40 Boss — drops a guaranteed Relic on your first victory!',
+  mossy_siege_troll: 'Wave 20/50 Boss — heavy armored slammer; stack Giant\'s Bane & crits.',
   mole_burrower: 'Digs under moat & briars — armored dirt clod; pierce or raw taps melt it.',
+  iron_warden: 'Armored flier over moat/briar — late soft-wall refresher; pierce helps.',
+  wraith_queen: 'Wave 30/60 Boss — silence aura mutes War Horn; save burst for the mute window.',
 }
 
 /** Bestiary: 3x3 cards with idle art (or a locked silhouette), name, title and lifetime kills. */

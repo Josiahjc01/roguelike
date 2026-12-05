@@ -254,7 +254,8 @@
     "boss_every": 10,
     "boss_rotation": [
       "goblin_king",
-      "mossy_siege_troll"
+      "mossy_siege_troll",
+      "wraith_queen"
     ],
     "boss_wave_trash_fraction": 0.75,
     "spawn_mix": "shuffle-bag: each wave spawns counts proportional to unlocked weights (largest-remainder rounding), in shuffled order. Keeps wave-to-wave castle damage variance low (QA 2x tripwire).",
@@ -377,7 +378,7 @@
     },
     "goblin_king": {
       "name": "Goblin King",
-      "role": "boss (waves 10, 30, 50...)",
+      "role": "boss (waves 10, 40...)",
       "hp_mult": 8.5,
       "speed_mult": 0.3,
       "damage_mult": 1.5,
@@ -390,7 +391,7 @@
     },
     "mossy_siege_troll": {
       "name": "Mossy Siege Troll",
-      "role": "boss (waves 20, 40, 60...)",
+      "role": "boss (waves 20, 50...)",
       "hp_mult": 10.5,
       "speed_mult": 0.35,
       "damage_mult": 4.0,
@@ -412,6 +413,31 @@
       "flying": false,
       "unlock_wave": 22,
       "weight": 8
+    },
+    "iron_warden": {
+      "name": "Iron Warden",
+      "role": "armored flier; late soft-wall refresher over moat/briar",
+      "hp_mult": 1.55,
+      "speed_mult": 1.15,
+      "damage_mult": 1.2,
+      "gold_mult": 1.6,
+      "armor": 0.35,
+      "flying": true,
+      "unlock_wave": 36,
+      "weight": 8
+    },
+    "wraith_queen": {
+      "name": "Wraith Queen",
+      "role": "boss (waves 30, 60...); horn-silence aura",
+      "hp_mult": 11.5,
+      "speed_mult": 0.32,
+      "damage_mult": 2.2,
+      "gold_mult": 20.0,
+      "armor": 0.05,
+      "flying": false,
+      "unlock_wave": 30,
+      "weight": 0,
+      "boss": true
     }
   },
   "prestige": {

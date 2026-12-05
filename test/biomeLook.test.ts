@@ -20,6 +20,13 @@ describe('env battlefield look', () => {
     const look = resolveEnvLook(sim, () => true)
     expect(look.biome).toBe('field_night')
   })
+
+  it('uses swamp plate between twilight and night', () => {
+    const sim = new RunSim({ bus: new EventBus<GameEventMap>(), rng: mulberry32(5), seed: 5 })
+    sim.wave = 16
+    const look = resolveEnvLook(sim, () => true)
+    expect(look.biome).toBe('field_swamp')
+  })
 })
 
 describe('quick-buy favorites', () => {
