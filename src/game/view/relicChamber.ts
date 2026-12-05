@@ -1,14 +1,30 @@
 import Phaser from 'phaser'
 import type { EffectKind } from '../data/effects'
-import { RELICS, type HeldRelic, type RelicDef } from '../data/relics'
+import { heldSetPieceCount, RELIC_SETS, RELICS, type HeldRelic, type RelicDef } from '../data/relics'
 import type { Derived } from '../sim/derive'
 import type { RunSim } from '../sim/sim'
 import { badge, Btn, C, closeButton, I, modal, nine, txt } from './kit3'
 import { addRelicFrame } from './relicFrames'
 import type { PointerUi } from './ui'
 
-/** Slot grid baked into chest_chamber_backdrop (chest_chamber.json meta.slots: 6x4, 32px, origin 164,104, step 56x50). */
-const SLOT = { x: 164, y: 104, stepX: 56, stepY: 50, size: 32, cols: 6 }
+/** Slot grid baked into chest_chamber_backdrop (extended to 6x5 for larger catalogs). */
+const SLOT = { x: 164, y: 96, stepX: 56, stepY: 44, size: 32, cols: 6, rows: 5 }
+
+function setChaseLine(def: RelicDef, held: HeldRelic[]): string | null {
+  const lines: string[] = []
+  for (const set of RELIC_SETS) {
+    if (!set.pieces.includes(def.id)) continue
+    const have = heldSetPieceCount(held, set)
+    const next = set.thresholds.find((t) => t.count > have) ?? set.thresholds[set.thresholds.length - 1]
+    const nextLabel = next
+      ? next.effects
+          .map((e) => `${e.kind}+${e.amount}`)
+          .join('/')
+      : 'max'
+    lines.push(`${have}/${set.pieces.length} ${set.name} — next: ${nextLabel}`)
+  }
+  return lines.length ? lines.join('\n') : null
+}
 const SILHOUETTE = 0x5a4232
 const TIER_COLOR: Record<string, number> = { common: C.woodLight, rare: C.steelDark, epic: 0x7a4a8a, legendary: C.goldDark }
 
@@ -87,7 +103,7 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
     x: number
     y: number
   }> = []
-  entries.slice(0, SLOT.cols * 4).forEach((entry, i) => {
+  entries.slice(0, SLOT.cols * SLOT.rows).forEach((entry, i) => {
     const sx = SLOT.x + (i % SLOT.cols) * SLOT.stepX
     const sy = SLOT.y + Math.floor(i / SLOT.cols) * SLOT.stepY
     root.add(scene.add.image(sx - 2, sy - 2, nine(scene, entry.known ? 'tile_norm' : 'tile_lock', SLOT.size + 4, SLOT.size + 4)).setOrigin(0, 0))
@@ -153,6 +169,8 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
       if (entry.stacks > 1) badge(scene, c, x + 80, f.top, `x${entry.stacks} stacked`)
       c.add(txt(scene, x, f.top + 18, entry.def.description, 'body').setMaxWidth(w))
       c.add(txt(scene, x, f.top + 40, entry.def.effectSubtext.replace(/; /g, ', '), 'bold', C.rust).setMaxWidth(w))
+      const chase = setChaseLine(entry.def, opts.held)
+      if (chase) c.add(txt(scene, x, f.top + 56, chase, 'body', 0x7a4a8a).setMaxWidth(w))
       const sim = opts.mode === 'run' ? opts.sim : null
       if (sim && entry.stacks > 0) {
         const without = sim.statsWithout(entry.def.id)
@@ -162,10 +180,10 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
           const b = liveStat(e.kind, sim.stats)
           if (a && b) lines.push(`${a[0]}: ${round(a[1])} to ${round(b[1])}`)
         }
-        c.add(txt(scene, x, f.top + 62, 'LIVE EFFECT THIS RUN', 'body', C.woodMid))
-        c.add(txt(scene, x, f.top + 74, lines.join('\n') || 'No change', 'bold').setMaxWidth(w).setLineSpacing(2))
+        c.add(txt(scene, x, f.top + 78, 'LIVE EFFECT THIS RUN', 'body', C.woodMid))
+        c.add(txt(scene, x, f.top + 90, lines.join('\n') || 'No change', 'bold').setMaxWidth(w).setLineSpacing(2))
       } else {
-        c.add(txt(scene, x, f.top + 66, `Found from wave ${entry.def.minWave}. Up to ${entry.def.maxStacks} stacks; extra copies add less.`, 'body', C.woodMid).setMaxWidth(w))
+        c.add(txt(scene, x, f.top + 78, `Found from wave ${entry.def.minWave}. Up to ${entry.def.maxStacks} stacks; extra copies add less.`, 'body', C.woodMid).setMaxWidth(w))
       }
     } else {
       c.add(txt(scene, x, f.top + 4, 'Not yet discovered.', 'bold'))
@@ -189,8 +207,9 @@ export function drawRelicSplash(
   def: RelicDef,
   stacks: number,
   onDone: () => void,
+  held: HeldRelic[] = [{ id: def.id, stacks }],
 ): void {
-  const f = modal(scene, root, ui, { y: 36, w: 340, h: 280, title: stacks > 1 ? 'Relic Stacked!' : 'Relic Found!', dim: 0.65 })
+  const f = modal(scene, root, ui, { y: 28, w: 340, h: 300, title: stacks > 1 ? 'Relic Stacked!' : 'Relic Found!', dim: 0.65 })
   const cx = f.x + f.w / 2
   const cy = f.top + 48
   const tierCol = TIER_COLOR[def.tier] ?? C.gold
@@ -245,5 +264,9 @@ export function drawRelicSplash(
   root.add(txt(scene, cx, f.top + 116, def.name, 'bold').setOrigin(0.5, 0))
   root.add(txt(scene, cx, f.top + 134, def.description, 'body').setOrigin(0.5, 0).setMaxWidth(f.w - 32).setCenterAlign())
   root.add(txt(scene, cx, f.top + 168, def.effectSubtext.replace(/; /g, ', ') + (stacks > 1 ? ` (x${stacks})` : ''), 'bold', C.rust).setOrigin(0.5, 0).setMaxWidth(f.w - 32).setCenterAlign())
+  const chase = setChaseLine(def, held)
+  if (chase) {
+    root.add(txt(scene, cx, f.top + 196, chase, 'body', 0x7a4a8a).setOrigin(0.5, 0).setMaxWidth(f.w - 32).setCenterAlign())
+  }
   new Btn(scene, root, ui, cx - 76, f.y + f.h - 32, 152, 24, { label: 'Keep it!', icon: I.chest, variant: 'gold', onPress: onDone })
 }

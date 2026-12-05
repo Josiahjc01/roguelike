@@ -46,6 +46,7 @@ export function drawStats(ctx: ScreenCtx): void {
     `Bosses: ${save.bossKills}`,
     `Relics: ${save.discoveredRelics.length}/${RELICS.length}`,
     `Feats: ${save.achievements.length}/${ACHIEVEMENTS.length}`,
+    `Streak: ${save.playStreakDays}d`,
     `Played: ${fmtTime(save.playSeconds)}`,
   ]
   root.add(txt(scene, f.x + f.w / 2, fy + 11, life.join('   ·   '), 'bold', C.woodDark).setOrigin(0.5, 0))

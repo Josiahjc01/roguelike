@@ -1,4 +1,6 @@
 import type Phaser from 'phaser'
+import { sanitizeAscensionMods } from '../../modules/ascension'
+import { effectiveSoftLandWave } from '../../modules/legacyPrestige'
 import { audio } from '../audio/sfx'
 import { session } from '../session'
 import { mulberry32 } from '../sim/rng'
@@ -15,13 +17,18 @@ export function startNewRun(scene: Phaser.Scene, data?: object): void {
   const presetSeed = (session as unknown as { nextSeed?: number }).nextSeed
   const seed = presetSeed ?? ((Date.now() ^ (session.runToken * 997)) >>> 0)
   audio.setRng(seed)
-  session.sim = new RunSim({
+  const streakGems = save.consumePendingStreakGems()
+  const sim = new RunSim({
     bus: session.bus,
     metaRanks: save.data.ranks,
     rng: mulberry32(seed),
     seed,
     bestWave: save.data.bestWave,
+    softLandWave: effectiveSoftLandWave(),
+    ascensionMods: sanitizeAscensionMods(save.data.ascensionMods),
   })
+  if (streakGems > 0) sim.gems += streakGems
+  session.sim = sim
   scene.scene.start('game', data)
 }
 

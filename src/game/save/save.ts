@@ -38,6 +38,20 @@ export type SaveData = {
   legacyStages: Record<string, number>
   legacyPrestiges: number
   legacyIntroSeen: boolean
+  /** Best wave remembered across prestige for soft-land reclimbs. */
+  legacyAnchorWave: number
+  /** Free post-prestige start wave (Waymark replacement while crowns are wiped). */
+  legacySoftLandWave: number
+  /** Lifetime Legacy Essence spent on the tree. */
+  legacyEssenceSpent: number
+  /** ISO date (YYYY-MM-DD) of last play day for session streak. */
+  lastPlayDay: string
+  /** Consecutive local calendar days with a committed run. */
+  playStreakDays: number
+  /** Gems granted on the next run start from the watch streak. */
+  pendingStreakGems: number
+  /** Preferred Ascension/challenge modifier ids for the next run. */
+  ascensionMods: string[]
   /** Four bottom-HUD quick-buy favorites (upgrade ids). */
   quickBuySlots: string[]
 }
@@ -75,12 +89,19 @@ type SaveJson = {
   legacyStages?: Record<string, number>
   legacyPrestiges?: number
   legacyIntroSeen?: boolean
+  legacyAnchorWave?: number
+  legacySoftLandWave?: number
+  legacyEssenceSpent?: number
+  lastPlayDay?: string
+  playStreakDays?: number
+  pendingStreakGems?: number
+  ascensionMods?: string[]
   quickBuySlots?: string[]
 }
 
 export const DEFAULT_QUICK_BUY = ['tap_pointy_finger', 'tap_lucky_clover', 'cas_stone_walls', 'cas_archer_tower']
 
-const CURRENT_SAVE_VERSION = 3
+const CURRENT_SAVE_VERSION = 4
 
 const MIGRATIONS: Record<number, (raw: SaveJson) => SaveJson> = {
   1: (raw) => ({
@@ -93,6 +114,19 @@ const MIGRATIONS: Record<number, (raw: SaveJson) => SaveJson> = {
     ...raw,
     version: 3,
     quickBuySlots: sanitizeQuickBuy(raw.quickBuySlots),
+  }),
+  3: (raw) => ({
+    ...raw,
+    version: 4,
+    legacyAnchorWave: typeof raw.legacyAnchorWave === 'number' ? Math.max(0, Math.floor(raw.legacyAnchorWave)) : 0,
+    legacySoftLandWave: typeof raw.legacySoftLandWave === 'number' ? Math.max(0, Math.floor(raw.legacySoftLandWave)) : 0,
+    legacyEssenceSpent: typeof raw.legacyEssenceSpent === 'number' ? Math.max(0, Math.floor(raw.legacyEssenceSpent)) : 0,
+    lastPlayDay: typeof raw.lastPlayDay === 'string' ? raw.lastPlayDay : '',
+    playStreakDays: typeof raw.playStreakDays === 'number' ? Math.max(0, Math.floor(raw.playStreakDays)) : 0,
+    pendingStreakGems: typeof raw.pendingStreakGems === 'number' ? Math.max(0, Math.floor(raw.pendingStreakGems)) : 0,
+    ascensionMods: Array.isArray(raw.ascensionMods)
+      ? raw.ascensionMods.filter((id): id is string => typeof id === 'string')
+      : [],
   }),
 }
 
@@ -138,6 +172,13 @@ export function defaultSave(): SaveData {
     legacyStages: { legacy_heart: 1 },
     legacyPrestiges: 0,
     legacyIntroSeen: false,
+    legacyAnchorWave: 0,
+    legacySoftLandWave: 0,
+    legacyEssenceSpent: 0,
+    lastPlayDay: '',
+    playStreakDays: 0,
+    pendingStreakGems: 0,
+    ascensionMods: [],
     quickBuySlots: [...DEFAULT_QUICK_BUY],
   }
 }
@@ -175,6 +216,13 @@ export function serializeSave(data: SaveData): string {
     legacyStages: data.legacyStages,
     legacyPrestiges: data.legacyPrestiges,
     legacyIntroSeen: data.legacyIntroSeen,
+    legacyAnchorWave: data.legacyAnchorWave,
+    legacySoftLandWave: data.legacySoftLandWave,
+    legacyEssenceSpent: data.legacyEssenceSpent,
+    lastPlayDay: data.lastPlayDay,
+    playStreakDays: data.playStreakDays,
+    pendingStreakGems: data.pendingStreakGems,
+    ascensionMods: data.ascensionMods,
     quickBuySlots: data.quickBuySlots,
   }
   return JSON.stringify(json)
@@ -238,6 +286,15 @@ export function parseSave(raw: string | null): SaveData {
         : ['legacy_heart'],
       legacyPrestiges: nonNegInt(parsed.legacyPrestiges),
       legacyIntroSeen: Boolean(parsed.legacyIntroSeen),
+      legacyAnchorWave: nonNegInt(parsed.legacyAnchorWave),
+      legacySoftLandWave: nonNegInt(parsed.legacySoftLandWave),
+      legacyEssenceSpent: nonNegInt(parsed.legacyEssenceSpent),
+      lastPlayDay: typeof parsed.lastPlayDay === 'string' ? parsed.lastPlayDay : '',
+      playStreakDays: nonNegInt(parsed.playStreakDays),
+      pendingStreakGems: nonNegInt(parsed.pendingStreakGems),
+      ascensionMods: Array.isArray(parsed.ascensionMods)
+        ? parsed.ascensionMods.filter((id): id is string => typeof id === 'string')
+        : [],
       quickBuySlots: sanitizeQuickBuy(parsed.quickBuySlots),
     }
   } catch {
@@ -322,6 +379,7 @@ export class SaveGame {
     const cur = this.data.legacyStages[id] ?? (this.data.legacyUpgrades.includes(id) ? 1 : 0)
     if (cur >= maxStage || this.data.legacyEssence < cost) return false
     this.data.legacyEssence -= cost
+    this.data.legacyEssenceSpent += Math.max(0, Math.floor(cost))
     this.data.legacyStages = { ...this.data.legacyStages, legacy_heart: 1, [id]: cur + 1 }
     this.data.legacyUpgrades = Array.from(new Set(['legacy_heart', ...this.data.legacyUpgrades, id]))
     if (persistNow) void this.persist()
@@ -329,12 +387,21 @@ export class SaveGame {
   }
 
   performLegacyPrestige(gainedEssence: number, persistNow = true): void {
+    const best = this.data.bestWave
+    const prestigesAfter = this.data.legacyPrestiges + 1
+    const softFrac = Math.min(
+      0.4,
+      0.18 + Math.max(0, prestigesAfter - 1) * 0.03 + Math.min(0.08, (this.data.legacyEssence + gainedEssence) / 5000 * 0.08),
+    )
+    const softLand = Math.max(0, Math.floor(best * softFrac))
     this.data.legacyEssence += Math.max(0, Math.floor(gainedEssence))
-    this.data.legacyPrestiges += 1
+    this.data.legacyPrestiges = prestigesAfter
+    this.data.legacyAnchorWave = Math.max(this.data.legacyAnchorWave, best)
+    this.data.legacySoftLandWave = Math.max(this.data.legacySoftLandWave, softLand)
     this.data.crowns = Big.zero
     this.data.ranks = {}
     this.data.bestWave = 0
-    this.data.discoveredRelics = []
+    // Keep discoveredRelics — chamber remains a long-term trophy case.
     this.data.activeRun = null
     if (persistNow) void this.persist()
   }
@@ -435,8 +502,36 @@ export class SaveGame {
     this.data.playSeconds += Math.round(result.combatSeconds)
     this.data.crownsEarned = this.data.crownsEarned.plus(result.crowns)
     this.data.activeRun = null
+    this.notePlayDay()
     void this.persist()
     return true
+  }
+
+  /** Update consecutive-day streak (local calendar). Day 2+ banks +1–3 gems for the next run. */
+  notePlayDay(now = new Date()): { streak: number; bonusGems: number } {
+    const day = localDayKey(now)
+    const prev = this.data.lastPlayDay
+    if (prev === day) return { streak: this.data.playStreakDays, bonusGems: 0 }
+    const yesterday = localDayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
+    const streak = prev === yesterday ? this.data.playStreakDays + 1 : 1
+    this.data.playStreakDays = streak
+    this.data.lastPlayDay = day
+    const bonusGems = streak >= 2 ? Math.min(3, streak - 1) : 0
+    if (bonusGems > 0) this.data.pendingStreakGems += bonusGems
+    return { streak, bonusGems }
+  }
+
+  consumePendingStreakGems(): number {
+    const n = this.data.pendingStreakGems
+    if (n <= 0) return 0
+    this.data.pendingStreakGems = 0
+    void this.persist()
+    return n
+  }
+
+  setAscensionMods(ids: string[], persistNow = true): void {
+    this.data.ascensionMods = Array.from(new Set(ids.filter((id) => typeof id === 'string' && id.length > 0)))
+    if (persistNow) void this.persist()
   }
 
   unlockMeta(): void {
@@ -513,4 +608,11 @@ function sanitizeLegacyStages(raw: unknown, upgradesRaw: unknown): Record<string
   }
   out.legacy_heart = 1
   return out
+}
+
+function localDayKey(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
 }

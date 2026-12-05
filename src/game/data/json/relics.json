@@ -1,9 +1,9 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "title": "Run relics: rare enemy drops, base-stat adds only, dissolve on loss",
   "modifier_shape": "{stat, op: 'add', value, source: 'relic'}. Relics never use op:mult. Adds go onto base stats, then existing upgrade/crown multipliers and economy.json caps apply as usual.",
   "gameHooks": {
-    "catalogPath": "relics.json \u2014 load this catalog into src/game/data/relics.ts (RelicDef + drop rules). Do not keep percent-multiplier relics from the Gemini stub.",
+    "catalogPath": "relics.json — load this catalog into src/game/data/relics.ts (RelicDef + drop rules). Do not keep percent-multiplier relics from the Gemini stub.",
     "saveDiscoveryKey": "discovered",
     "saveDiscoveryType": "string[] of relic ids, persisted on the meta save. discover(id) on pickup. Undiscovered entries render as silhouettes in the main-menu collection. Discovery is a flag only: no power carries across runs.",
     "heldRunKey": "relics",
@@ -85,9 +85,9 @@
     "minWaveDoc": "No relic can drop before wave 10. Wave 10 itself is not guaranteed to drop one.",
     "formula": "min(chanceCap, baseChance * (1 + luckScale * luck) * luck_mult)",
     "baseChance": 0.05,
-    "luckScale": 2.0,
+    "luckScale": 2,
     "chanceCap": 0.15,
-    "luck_mult_default": 1.0,
+    "luck_mult_default": 1,
     "formulaDoc": "luck is economy.json player.base_stats.luck after adds (Royal Rabbit's Foot +0.10/level, max 3) and caps (hard cap 1.0). luck_mult is any luck multiplier from the stat pipeline (none yet, default 1). Default luck 0 => 5% per wave. Rabbit's Foot x3 (luck 0.30, a typical luck build) => 8%. Luck hard cap 1.0 => 15% (hits chanceCap). The cap is applied last and cannot be exceeded.",
     "firstBossGuaranteed": false,
     "pityWaves": 5,
@@ -99,7 +99,7 @@
     "luck": {
       "stat": "luck",
       "doc": "Drop chance uses luck from the stat pipeline: base 0, plus adds (Royal Rabbit's Foot), times luck_mult (default 1), hard-capped at 1.0. Relics themselves do not grant luck (avoids a drop-rate snowball). Luck also weights rare/epic/legendary tiers by (1+L).",
-      "max": 1.0,
+      "max": 1,
       "source": "economy.json player.base_stats.luck and caps.luck.hard_cap; crown node cr_tr_rabbits_foot"
     },
     "dropSource": "randomEnemyCarrier",
@@ -1099,6 +1099,260 @@
         "castle",
         "defense"
       ]
+    },
+    {
+      "id": "brassMouthpiece",
+      "name": "Brass Mouthpiece",
+      "description": "Warm metal that tastes like a fanfare.",
+      "flavor": "Warm metal that tastes like a fanfare.",
+      "blurb": "+2% base crit chance",
+      "effectSubtext": "+2% base crit chance",
+      "rarity": "common",
+      "tier": "common",
+      "minWave": 12,
+      "weight": 40,
+      "maxStacks": 3,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "value": 0.02,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "critChance",
+          "amount": 0.02
+        }
+      ],
+      "iconKey": "relic_tinWhistle_16",
+      "splashKey": "relic_tinWhistle_48",
+      "iconBrief": "reuse tin whistle",
+      "splashBrief": "reuse tin whistle",
+      "tags": [
+        "crit",
+        "horn"
+      ]
+    },
+    {
+      "id": "crackedBugle",
+      "name": "Cracked Bugle",
+      "description": "Still loud enough to wake the gate.",
+      "flavor": "Still loud enough to wake the gate.",
+      "blurb": "+0.25 base crit mult",
+      "effectSubtext": "+0.25 base crit mult",
+      "rarity": "rare",
+      "tier": "rare",
+      "minWave": 20,
+      "weight": 22,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "crit_mult",
+          "op": "add",
+          "value": 0.25,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "critMult",
+          "amount": 0.25
+        }
+      ],
+      "iconKey": "relic_echoBell_16",
+      "splashKey": "relic_echoBell_48",
+      "iconBrief": "reuse echo bell",
+      "splashBrief": "reuse echo bell",
+      "tags": [
+        "crit",
+        "horn"
+      ]
+    },
+    {
+      "id": "rallyBannerPin",
+      "name": "Rally Banner Pin",
+      "description": "A tiny pennant for a very large shout.",
+      "flavor": "A tiny pennant for a very large shout.",
+      "blurb": "+1 base tap; +2% crit chance",
+      "effectSubtext": "+1 base tap; +2% crit chance",
+      "rarity": "epic",
+      "tier": "epic",
+      "minWave": 35,
+      "weight": 12,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "tap_damage",
+          "op": "add",
+          "value": 1,
+          "source": "relic"
+        },
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "value": 0.02,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "tapFlat",
+          "amount": 1
+        },
+        {
+          "kind": "critChance",
+          "amount": 0.02
+        }
+      ],
+      "iconKey": "relic_crownShard_16",
+      "splashKey": "relic_crownShard_48",
+      "iconBrief": "reuse crown shard",
+      "splashBrief": "reuse crown shard",
+      "tags": [
+        "crit",
+        "tap",
+        "horn"
+      ]
+    },
+    {
+      "id": "captainsEpaulette",
+      "name": "Captain's Epaulette",
+      "description": "Gold fringe from a captain who roared first.",
+      "flavor": "Gold fringe from a captain who roared first.",
+      "blurb": "+0.4 base crit mult",
+      "effectSubtext": "+0.4 base crit mult",
+      "rarity": "epic",
+      "tier": "epic",
+      "minWave": 38,
+      "weight": 10,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "crit_mult",
+          "op": "add",
+          "value": 0.4,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "critMult",
+          "amount": 0.4
+        }
+      ],
+      "iconKey": "relic_doubleJointedGlove_16",
+      "splashKey": "relic_doubleJointedGlove_48",
+      "iconBrief": "reuse glove",
+      "splashBrief": "reuse glove",
+      "tags": [
+        "crit",
+        "horn"
+      ]
+    },
+    {
+      "id": "thunderousMedal",
+      "name": "Thunderous Medal",
+      "description": "Struck once, heard forever.",
+      "flavor": "Struck once, heard forever.",
+      "blurb": "+3 base tap; +3% crit chance",
+      "effectSubtext": "+3 base tap; +3% crit chance",
+      "rarity": "legendary",
+      "tier": "legendary",
+      "minWave": 50,
+      "weight": 5,
+      "maxStacks": 1,
+      "stackable": false,
+      "unique": true,
+      "modifiers": [
+        {
+          "stat": "tap_damage",
+          "op": "add",
+          "value": 3,
+          "source": "relic"
+        },
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "value": 0.03,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "tapFlat",
+          "amount": 3
+        },
+        {
+          "kind": "critChance",
+          "amount": 0.03
+        }
+      ],
+      "iconKey": "relic_thunderShard_16",
+      "splashKey": "relic_thunderShard_48",
+      "iconBrief": "reuse thunder shard",
+      "splashBrief": "reuse thunder shard",
+      "tags": [
+        "crit",
+        "tap",
+        "horn"
+      ]
+    },
+    {
+      "id": "nightKeepLens",
+      "name": "Night Keep Lens",
+      "description": "A smoked glass that steadies late-wave aim.",
+      "flavor": "A smoked glass that steadies late-wave aim.",
+      "blurb": "+4% armor pierce; +2% crit chance",
+      "effectSubtext": "+4% armor pierce; +2% crit chance",
+      "rarity": "epic",
+      "tier": "epic",
+      "minWave": 40,
+      "weight": 11,
+      "maxStacks": 2,
+      "stackable": true,
+      "unique": false,
+      "modifiers": [
+        {
+          "stat": "armor_pierce",
+          "op": "add",
+          "value": 0.04,
+          "source": "relic"
+        },
+        {
+          "stat": "crit_chance",
+          "op": "add",
+          "value": 0.02,
+          "source": "relic"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 0.04
+        },
+        {
+          "kind": "critChance",
+          "amount": 0.02
+        }
+      ],
+      "iconKey": "relic_owlMonocle_16",
+      "splashKey": "relic_owlMonocle_48",
+      "iconBrief": "reuse monocle",
+      "splashBrief": "reuse monocle",
+      "tags": [
+        "crit",
+        "pierce"
+      ]
     }
   ],
   "sets": [
@@ -1106,15 +1360,30 @@
       "id": "set_royal_finger",
       "name": "Royal Finger",
       "description": "Tap relics that reward a steady poke.",
-      "pieces": ["rustyCrown", "squeakyMallet", "rubberDuckOfRage", "doubleJointedGlove"],
+      "pieces": [
+        "rustyCrown",
+        "squeakyMallet",
+        "rubberDuckOfRage",
+        "doubleJointedGlove"
+      ],
       "thresholds": [
         {
           "count": 2,
-          "effects": [{ "kind": "tapFlat", "amount": 2 }]
+          "effects": [
+            {
+              "kind": "tapFlat",
+              "amount": 2
+            }
+          ]
         },
         {
           "count": 3,
-          "effects": [{ "kind": "critChance", "amount": 0.03 }]
+          "effects": [
+            {
+              "kind": "critChance",
+              "amount": 0.03
+            }
+          ]
         }
       ]
     },
@@ -1122,15 +1391,30 @@
       "id": "set_keep_guard",
       "name": "Keep Guard",
       "description": "Castle and moat relics that buy the gate time.",
-      "pieces": ["mossyBrick", "ironRivet", "briarHeart", "royalWaxSeal"],
+      "pieces": [
+        "mossyBrick",
+        "ironRivet",
+        "briarHeart",
+        "royalWaxSeal"
+      ],
       "thresholds": [
         {
           "count": 2,
-          "effects": [{ "kind": "maxHp", "amount": 8 }]
+          "effects": [
+            {
+              "kind": "maxHp",
+              "amount": 8
+            }
+          ]
         },
         {
           "count": 3,
-          "effects": [{ "kind": "armor", "amount": 0.03 }]
+          "effects": [
+            {
+              "kind": "armor",
+              "amount": 0.03
+            }
+          ]
         }
       ]
     },
@@ -1138,15 +1422,75 @@
       "id": "set_lucky_purse",
       "name": "Lucky Purse",
       "description": "Gold and luck finds that fatten the coffers.",
-      "pieces": ["goblinTooth", "pocketLintPouch", "goldenGooseEgg", "horseshoeOfFortune"],
+      "pieces": [
+        "goblinTooth",
+        "pocketLintPouch",
+        "goldenGooseEgg",
+        "horseshoeOfFortune"
+      ],
       "thresholds": [
         {
           "count": 2,
-          "effects": [{ "kind": "goldFlat", "amount": 1 }]
+          "effects": [
+            {
+              "kind": "goldFlat",
+              "amount": 1
+            }
+          ]
         },
         {
           "count": 3,
-          "effects": [{ "kind": "waveGoldFlat", "amount": 4 }]
+          "effects": [
+            {
+              "kind": "waveGoldFlat",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set_war_chorus",
+      "name": "War Chorus",
+      "description": "Horn and crit relics that teach the gate to roar.",
+      "pieces": [
+        "brassMouthpiece",
+        "crackedBugle",
+        "rallyBannerPin",
+        "captainsEpaulette",
+        "thunderousMedal"
+      ],
+      "thresholds": [
+        {
+          "count": 2,
+          "effects": [
+            {
+              "kind": "hornDuration",
+              "amount": 0.8
+            }
+          ]
+        },
+        {
+          "count": 3,
+          "effects": [
+            {
+              "kind": "hornCooldown",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "count": 4,
+          "effects": [
+            {
+              "kind": "critChance",
+              "amount": 0.04
+            },
+            {
+              "kind": "hornPower",
+              "amount": 0.15
+            }
+          ]
         }
       ]
     }

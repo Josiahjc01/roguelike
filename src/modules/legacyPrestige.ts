@@ -2,7 +2,7 @@ import legacyJson from '../game/data/json/legacy_prestige.json'
 import { Big } from '../game/num/Big'
 import { session } from '../game/session'
 
-export type LegacyBranchId = 'center' | 'defense' | 'fortune' | 'might' | 'tower'
+export type LegacyBranchId = 'center' | 'defense' | 'fortune' | 'might' | 'tower' | 'age'
 
 export type LegacyBonuses = {
   tapFlat: number
@@ -26,6 +26,11 @@ export type LegacyBonuses = {
   flyingMult: number
   splashFlat: number
   bossDamageMult: number
+  /** Soft-land / Waymark-style start-wave fraction from the Age ring. */
+  startWaveFrac: number
+  hornCooldown: number
+  hornDuration: number
+  startGems: number
 }
 
 export type LegacyNodeDef = {
@@ -115,6 +120,47 @@ export function projectedLegacyEssence(input: { bestWave: number; crowns: Big; b
   return Math.max(1, Math.floor(waveScore + crownScore + bossScore))
 }
 
+/** Breakdown of the prestige payout for Sanctum readability. */
+export function projectedLegacyEssenceParts(input: { bestWave: number; crowns: Big; bossKills: number }): {
+  total: number
+  waves: number
+  crowns: number
+  bosses: number
+} {
+  if (input.bestWave < LEGACY_MIN_WAVE && input.crowns.lt(10)) {
+    return { total: 0, waves: 0, crowns: 0, bosses: 0 }
+  }
+  const waves = Math.floor(Math.max(0, input.bestWave - (LEGACY_MIN_WAVE - 1)) * 1.15)
+  const crowns = Math.floor(Math.sqrt(Math.max(0, input.crowns.toNumber())) * 0.45)
+  const bosses = Math.max(0, input.bossKills) * 2
+  const total = Math.max(1, Math.floor(waves + crowns + bosses))
+  return { total, waves, crowns, bosses }
+}
+
+/** Cheapest unlocked next stage the player can aim for (affordable or not). */
+export function nextAffordableLegacyTarget(essence?: number, stages?: Record<string, number>): {
+  node: LegacyNodeDef | null
+  cost: number
+  affordable: boolean
+  shortfall: number
+} {
+  const save = session.save
+  const bal = essence ?? save?.data.legacyEssence ?? 0
+  const map = stages ?? save?.data.legacyStages
+  let best: { node: LegacyNodeDef; cost: number } | null = null
+  for (const node of LEGACY_NODES) {
+    if (node.free) continue
+    const cur = legacyNodeStage(node.id, map)
+    if (cur >= LEGACY_MAX_STAGE) continue
+    if (!isLegacyNodeUnlocked(node, map)) continue
+    const cost = nextStageCost(node, cur)
+    if (!best || cost < best.cost) best = { node, cost }
+  }
+  if (!best) return { node: null, cost: 0, affordable: false, shortfall: 0 }
+  const affordable = bal >= best.cost
+  return { node: best.node, cost: best.cost, affordable, shortfall: Math.max(0, best.cost - bal) }
+}
+
 export function emptyLegacyBonuses(): LegacyBonuses {
   return {
     tapFlat: 0,
@@ -138,6 +184,10 @@ export function emptyLegacyBonuses(): LegacyBonuses {
     flyingMult: 0,
     splashFlat: 0,
     bossDamageMult: 0,
+    startWaveFrac: 0,
+    hornCooldown: 0,
+    hornDuration: 0,
+    startGems: 0,
   }
 }
 
@@ -170,12 +220,27 @@ export function aggregateLegacyBonuses(stages?: Record<string, number> | string[
     out.flyingMult += (b.flyingMult ?? 0) * stage
     out.splashFlat += (b.splashFlat ?? 0) * stage
     out.bossDamageMult += (b.bossDamageMult ?? 0) * stage
+    out.startWaveFrac += (b.startWaveFrac ?? 0) * stage
+    out.hornCooldown += (b.hornCooldown ?? 0) * stage
+    out.hornDuration += (b.hornDuration ?? 0) * stage
+    out.startGems += (b.startGems ?? 0) * stage
   }
   return out
 }
 
 export function activeLegacyBonuses(): LegacyBonuses {
   return aggregateLegacyBonuses(session.save?.data.legacyStages)
+}
+
+/** Effective soft-land start wave for a new post-Legacy reclimb. */
+export function effectiveSoftLandWave(stages?: Record<string, number>): number {
+  const save = session.save
+  if (!save) return 0
+  const banked = save.data.legacySoftLandWave
+  const anchor = Math.max(save.data.legacyAnchorWave, save.data.bestWave)
+  const frac = aggregateLegacyBonuses(stages ?? save.data.legacyStages).startWaveFrac
+  const fromTree = Math.floor(anchor * Math.max(0, frac))
+  return Math.max(banked, fromTree)
 }
 
 export function canBuyLegacyNode(id: string): boolean {
@@ -205,7 +270,7 @@ export function buyLegacyNode(id: string): { ok: boolean; newlyUnlocked: LegacyN
   return { ok: true, newlyUnlocked }
 }
 
-/** Traditional Legacy Prestige: wipe runs, crowns, Crown Tree, relics, bestWave; grant Legacy Essence. */
+/** Traditional Legacy Prestige: wipe runs, crowns, Crown Tree, bestWave; grant Legacy Essence. Keeps relic discovery. */
 export function performLegacyPrestige(): { gained: number; totalEssence: number } {
   const save = session.save
   if (!save) return { gained: 0, totalEssence: 0 }

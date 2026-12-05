@@ -1,4 +1,4 @@
-import { activeLegacyBonuses } from '../../modules/legacyPrestige'
+import { activeLegacyBonuses, type LegacyBonuses } from '../../modules/legacyPrestige'
 import economyJson from '../data/json/economy.json'
 import {
   applySoftHardCap,
@@ -92,9 +92,11 @@ export function derive(
     researchRanks?: Record<string, number>
     tavernSpy?: TavernSpyState | null
     envRanks?: Record<string, number>
+    /** Optional Legacy bonus override (harness / power-split). */
+    legacy?: LegacyBonuses
   },
 ): Derived {
-  const leg = activeLegacyBonuses()
+  const leg = run?.legacy ?? activeLegacyBonuses()
   // 1. Base bucket (economy.json base_stats + flat relic adds + research base adds)
   let baseTapFlat = Big.from(leg.tapFlat)
   let baseCrit = BASE_CRIT + leg.critChanceFlat
@@ -138,8 +140,8 @@ export function derive(
   let flyingMultAdd = leg.flyingMult
   let startGold = 0
   let revive = leg.revives
-  let startGems = 0
-  let startWaveFrac = 0
+  let startGems = leg.startGems
+  let startWaveFrac = leg.startWaveFrac
   let crownMultAdd = 0
   let luck = leg.luckFlat
   let enemyHpMult = 1
@@ -150,8 +152,8 @@ export function derive(
   let tapMultProduct = 1
   let comboMax = 0
   let interest = 0
-  let hornDuration = 0
-  let hornCooldown = 0
+  let hornDuration = leg.hornDuration
+  let hornCooldown = leg.hornCooldown
   let hornPower = 0
 
   const applyBaseRelic = (effects: Effect[], scale: number) => {
