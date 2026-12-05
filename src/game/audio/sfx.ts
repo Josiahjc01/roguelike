@@ -21,6 +21,9 @@ export type SfxId =
   | 'tavernWin'
   | 'tavernLose'
   | 'tick'
+  | 'warHorn'
+  | 'revive'
+  | 'towerShot'
 
 type WaveKind = 'square' | 'saw' | 'sine' | 'noise'
 
@@ -50,6 +53,9 @@ export const SFX: Record<SfxId, SfxPreset> = {
   tavernWin: { wave: 'sine', freq: 523, freqEnd: 1046, duration: 0.2, volume: 0.28 },
   tavernLose: { wave: 'saw', freq: 280, freqEnd: 110, duration: 0.26, volume: 0.28 },
   tick: { wave: 'sine', freq: 880, freqEnd: 920, duration: 0.025, volume: 0.12 },
+  warHorn: { wave: 'saw', freq: 160, freqEnd: 55, duration: 0.42, volume: 0.45 },
+  revive: { wave: 'sine', freq: 392, freqEnd: 784, duration: 0.28, volume: 0.34 },
+  towerShot: { wave: 'square', freq: 510, freqEnd: 280, duration: 0.05, volume: 0.1 },
 }
 
 export function pitchJitter(rng: () => number): number {
@@ -201,6 +207,8 @@ export function bindAudio(bus: EventBus<GameEventMap>, volume: () => number): vo
       play('autoTap')
     } else if (event.source === 'lightning') {
       play('lightning')
+    } else if (event.source === 'tower') {
+      play('towerShot', 0.85)
     }
   })
   bus.on('onCrit', () => play('crit'))
@@ -226,4 +234,10 @@ export function bindAudio(bus: EventBus<GameEventMap>, volume: () => number): vo
     if (!event.skipped) play('waveClear')
   })
   bus.on('onUiClick', () => play('uiClick'))
+  bus.on('onWarHorn', () => {
+    play('warHorn')
+    // Soft low blast under the roar so Q reads as a weapon.
+    play('castleHit', 0.7)
+  })
+  bus.on('onRevive', () => play('revive'))
 }

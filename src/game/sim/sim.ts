@@ -1031,15 +1031,10 @@ export class RunSim {
                   y: enemy.y,
                   sourceId: enemy.defId,
                 })
-                if (this.castleHp.lte(0)) {
-                  if (this.revivesLeft > 0) {
-                    this.revivesLeft -= 1
-                    this.castleHp = this.stats.maxHp.times(REVIVE_HP_FRAC).max(1).round()
-                  } else {
-                    this.castleHp = Big.zero
-                    this.endRun('death')
-                    return
-                  }
+                if (this.castleHp.lte(0) && !this.tryRevive(enemy.x, enemy.y)) {
+                  this.castleHp = Big.zero
+                  this.endRun('death')
+                  return
                 }
               }
             }
@@ -1155,14 +1150,33 @@ export class RunSim {
       sourceId: enemy.defId,
     })
     if (this.castleHp.lte(0)) {
-      if (this.revivesLeft > 0) {
-        this.revivesLeft -= 1
-        this.castleHp = this.stats.maxHp.times(REVIVE_HP_FRAC).max(1).round()
-        return
-      }
+      if (this.tryRevive(enemy.x, enemy.y)) return
       this.castleHp = Big.zero
       this.endRun('death')
     }
+  }
+
+  /** Second Wind / Aegis: refill a fraction of HP, knock enemies back a step, emit ceremony. */
+  private tryRevive(x: number, y: number): boolean {
+    if (this.revivesLeft <= 0) return false
+    this.revivesLeft -= 1
+    this.castleHp = this.stats.maxHp.times(REVIVE_HP_FRAC).max(1).round()
+    for (const e of this.enemies) {
+      if (e.state === 'dead') continue
+      e.x = Math.min(SPAWN_X - 8, e.x + 28)
+      if (e.state === 'attack') {
+        e.state = 'walk'
+        e.attackT = 0.42
+      }
+    }
+    this.bus.emit('onRevive', {
+      x,
+      y,
+      hp: this.castleHp,
+      maxHp: this.stats.maxHp,
+      revivesLeft: this.revivesLeft,
+    })
+    return true
   }
 
   private applyHit(enemy: EnemyInst, damage: Big, crit: boolean, source: HitSource): void {

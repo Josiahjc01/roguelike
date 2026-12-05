@@ -115,4 +115,5 @@ export type GameEventMap = {
   onShamanHeal: { x: number; y: number; healed: number }
   onBossSpecial: { defId: string; x: number; y: number; kind: 'rally' | 'slam' }
   onWarHorn: { duration: number }
+  onRevive: { x: number; y: number; hp: Big; maxHp: Big; revivesLeft: number }
 }
