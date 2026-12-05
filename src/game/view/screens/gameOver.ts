@@ -17,9 +17,12 @@ export function drawGameOver(
   const bankedCrowns = session.save?.data.crowns.toNumber() ?? 0
   const showCrownCta = Boolean(o.onCrownTree && bankedCrowns >= 1)
 
-  const h = legacyJustUnlocked ? 292 : 272
+  const bd = result.damageBreakdown
+  const bdTotal = bd ? bd.tap + bd.crit + bd.tower : 0
+  const hasBreakdown = bdTotal > 0
+  const h = (legacyJustUnlocked ? 292 : 272) + (hasBreakdown ? 26 : 0)
   const f = modal(scene, root, ui, {
-    y: legacyJustUnlocked ? 32 : 40,
+    y: legacyJustUnlocked || hasBreakdown ? 22 : 40,
     w: 424,
     h,
     title: result.reason === 'death' ? 'The gate fell' : 'Retreat!',
@@ -78,8 +81,34 @@ export function drawGameOver(
     const banner = scene.add.rectangle(f.x + f.w / 2, ly + 9, f.w - 36, 18, 0x16293d, 0.92).setStrokeStyle(1, 0x8bd8ff, 0.95)
     root.add(banner)
     root.add(
-      txt(scene, f.x + f.w / 2, ly + 9, 'LEGACY SANCTUM UNLOCKED! Visit from the Main Menu to Prestige.', 'bold', 0x9ce4ff).setOrigin(0.5, 0.5),
+      txt(scene, f.x + f.w / 2, ly + 9, 'LEGACY SANCTUM UNLOCKED! Visit Main Menu to Prestige.', 'bold', 0x9ce4ff).setOrigin(0.5, 0.5).setMaxWidth(f.w - 44),
     )
+  }
+
+  if (hasBreakdown && bd) {
+    const barY = f.y + f.h - 56
+    const barX = f.left + 12
+    const barW = f.w - 48
+    const tapPct = Math.round((bd.tap / bdTotal) * 100)
+    const critPct = Math.round((bd.crit / bdTotal) * 100)
+    const twrPct = Math.max(0, 100 - tapPct - critPct)
+    root.add(
+      txt(
+        scene,
+        barX,
+        barY - 11,
+        `Damage Split:  Taps ${tapPct}%   Crits ${critPct}%   Towers ${twrPct}%`,
+        'body',
+        C.woodMid,
+      ),
+    )
+    root.add(scene.add.rectangle(barX, barY, barW, 8, 0x2a1a14, 1).setOrigin(0, 0))
+    const wTap = Math.round(((barW - 2) * tapPct) / 100)
+    const wCrit = Math.round(((barW - 2) * critPct) / 100)
+    const wTwr = Math.max(0, barW - 2 - wTap - wCrit)
+    if (wTap > 0) root.add(scene.add.rectangle(barX + 1, barY + 1, wTap, 6, 0xeab544, 1).setOrigin(0, 0))
+    if (wCrit > 0) root.add(scene.add.rectangle(barX + 1 + wTap, barY + 1, wCrit, 6, 0xe05a47, 1).setOrigin(0, 0))
+    if (wTwr > 0) root.add(scene.add.rectangle(barX + 1 + wTap + wCrit, barY + 1, wTwr, 6, 0x5aa8e6, 1).setOrigin(0, 0))
   }
 
   const by = f.y + f.h - 32

@@ -55,6 +55,7 @@ export type RunEndPayload = {
   kills: number
   bosses: number
   combatSeconds: number
+  damageBreakdown?: { tap: number; crit: number; tower: number }
 }
 
 export type RelicDropPayload = {
@@ -113,4 +114,5 @@ export type GameEventMap = {
   onMenu: { screen: MenuScreenId; open?: boolean }
   onShamanHeal: { x: number; y: number; healed: number }
   onBossSpecial: { defId: string; x: number; y: number; kind: 'rally' | 'slam' }
+  onWarHorn: { duration: number }
 }

@@ -126,6 +126,11 @@ export class GameScene extends Phaser.Scene {
   private comboBarkedWave = 0
   private moatShimmer?: Phaser.GameObjects.Rectangle
   private ambientMotes: Array<{ rect: Phaser.GameObjects.Rectangle; vx: number; vy: number; phase: number }> = []
+  private hornRoot?: Phaser.GameObjects.Container
+  private hornBg?: Phaser.GameObjects.Rectangle
+  private hornLabel?: HighResText
+  private autoNextWave = false
+  private autoNextTimerMs = 0
   private slotRoot!: Phaser.GameObjects.Container
   private ambientStop: Array<() => void> = []
 
@@ -232,6 +237,10 @@ export class GameScene extends Phaser.Scene {
       session.bus.on('onBossSpecial', (event) => {
         this.spawnBossSpecialFx(event.x, event.y - 10, event.kind)
       }),
+      session.bus.on('onWarHorn', () => {
+        this.spawnWarHornFx()
+        this.showNibBark('SOUND THE HORN! CHARGE!')
+      }),
       session.bus.on('onWaveStart', (event) => {
         this.comboCount = 0
         this.comboTimerMs = 0
@@ -314,6 +323,35 @@ export class GameScene extends Phaser.Scene {
           this.setOverlay(sim.phase === 'combat' ? 'pause' : 'none')
         else this.setOverlay('none')
         return
+      }
+      const k = event.key.toLowerCase()
+      const speedUnlocked = (session.save?.data.runs ?? 0) >= 1 || (session.save?.data.bestWave ?? 0) >= 10 || sim.wave >= 10
+      if (k === 'q' && this.overlay === 'none' && sim.phase === 'combat') {
+        event.preventDefault()
+        sim.activateWarHorn()
+        return
+      }
+      if (k === 'f' && speedUnlocked && this.overlay === 'none' && sim.phase === 'combat') {
+        event.preventDefault()
+        sim.timeScale = sim.timeScale >= 2 ? 1 : 2
+        this.redrawTick += 1
+        return
+      }
+      if (k === 'a' && speedUnlocked && this.overlay === 'none' && (sim.phase === 'combat' || sim.phase === 'recap')) {
+        event.preventDefault()
+        this.autoNextWave = !this.autoNextWave
+        this.autoNextTimerMs = this.autoNextWave && sim.phase === 'recap' ? 1400 : 0
+        this.redrawTick += 1
+        return
+      }
+      if (this.overlay === 'none' && sim.phase === 'intermission') {
+        if (k === '1') { this.shopTab = 'tap'; this.redrawTick += 1; return }
+        if (k === '2') { this.shopTab = 'castle'; this.redrawTick += 1; return }
+        if (k === '3') { this.shopTab = 'env'; this.redrawTick += 1; return }
+        if (k === '4') { this.shopTab = 'stats'; this.redrawTick += 1; return }
+        if (k === 't') { this.tavernTab = 'bar'; this.setOverlay('tavern'); return }
+        if (k === 'l') { this.setOverlay('lab'); return }
+        if (k === 'r') { this.setOverlay('chamber'); return }
       }
       if ((event.key === ' ' || event.key === 'Enter') && this.overlay === 'none') {
         event.preventDefault()
@@ -428,6 +466,19 @@ export class GameScene extends Phaser.Scene {
     toastBox.add(this.featLabel)
     this.featToastRoot = toastBox
     this.slotRoot.add(toastBox)
+    // Royal War Horn active ability chip (bottom HUD, left of relic slots)
+    const hornBox = this.add.container(204, BOTTOM_Y + 3).setVisible(false)
+    const hornBg = this.add.rectangle(0, 0, 102, 24, 0x3b2518, 0.94).setStrokeStyle(1, 0xeab544, 0.95).setOrigin(0, 0)
+    hornBox.add(hornBg)
+    if (this.textures.exists('war_horn')) {
+      hornBox.add(this.add.image(12, 12, 'war_horn').setOrigin(0.5, 0.5))
+    }
+    const hornLabel = txt(this, 60, 12, 'HORN [Q]', 'bold', C.gold).setOrigin(0.5, 0.5)
+    hornBox.add(hornLabel)
+    this.hornRoot = hornBox
+    this.hornBg = hornBg
+    this.hornLabel = hornLabel
+    this.slotRoot.add(hornBox)
   }
 
   /** HUD controls (pause + relic strip) go first so modals stack above them. */
@@ -436,14 +487,34 @@ export class GameScene extends Phaser.Scene {
     const pause = this.add.container(0, 0)
     this.shopRoot.add(pause)
     const speedUnlocked = (session.save?.data.runs ?? 0) >= 1 || (session.save?.data.bestWave ?? 0) >= 10 || sim.wave >= 10
-    if (speedUnlocked && this.overlay === 'none' && sim.phase === 'combat') {
+    if (speedUnlocked && this.overlay === 'none' && (sim.phase === 'combat' || sim.phase === 'recap')) {
       const fast = sim.timeScale >= 2
-      new Btn(this, pause, this.ui, 562, 3, 34, 18, {
+      new Btn(this, pause, this.ui, 312, BOTTOM_Y + 4, 36, 22, {
         label: fast ? '2x' : '1x',
         variant: fast ? 'gold' : 'brown',
         onPress: () => {
           sim.timeScale = sim.timeScale >= 2 ? 1 : 2
           this.redrawTick += 1
+        },
+      })
+      new Btn(this, pause, this.ui, 352, BOTTOM_Y + 4, 52, 22, {
+        label: this.autoNextWave ? 'AUTO' : 'Auto',
+        variant: this.autoNextWave ? 'gold' : 'brown',
+        onPress: () => {
+          this.autoNextWave = !this.autoNextWave
+          this.autoNextTimerMs = this.autoNextWave && sim.phase === 'recap' ? 1400 : 0
+          this.redrawTick += 1
+        },
+      })
+    }
+    if (this.overlay === 'none' && sim.phase === 'combat') {
+      this.ui.add({
+        x: 204,
+        y: BOTTOM_Y + 3,
+        w: 102,
+        h: 24,
+        onPress: () => {
+          sim.activateWarHorn()
         },
       })
     }
@@ -514,7 +585,7 @@ export class GameScene extends Phaser.Scene {
     }
     const notes = []
     if (session.autoTapRate > 0) notes.push(`QA auto ${session.autoTapRate}/s`)
-    if (sim.timeScale !== 1) notes.push(`QA ${sim.timeScale}x`)
+    if (sim.timeScale !== 1 && sim.timeScale !== 2) notes.push(`QA ${sim.timeScale}x`)
     if (sim.godMode) notes.push('QA god')
     this.setTxt(this.qaText, notes.join('  '))
     this.briar.setVisible(sim.stats.zoneSlow > 0 || (session.save?.rank('longGrass') ?? 0) > 0)
@@ -523,6 +594,22 @@ export class GameScene extends Phaser.Scene {
       this.setTxt(this.combatStatTexts[0], sim.stats.tapDamage.format())
       this.setTxt(this.combatStatTexts[1], `${Math.round(sim.stats.critChance * 100)}`)
       this.setTxt(this.combatStatTexts[2], sim.stats.maxHp.format())
+    }
+    if (this.hornRoot && this.hornLabel && this.hornBg) {
+      const showHorn = sim.phase === 'combat' && this.overlay === 'none' && !this.featToastRoot?.visible
+      this.hornRoot.setVisible(showHorn)
+      if (showHorn) {
+        if (sim.warHornActive > 0) {
+          this.setTxt(this.hornLabel, `ROAR ${sim.warHornActive.toFixed(1)}s`)
+          if (this.hornBg.fillColor !== 0x6b2f16) this.hornBg.setFillStyle(0x6b2f16, 0.96).setStrokeStyle(1, 0xffd35a, 1)
+        } else if (sim.warHornCd > 0) {
+          this.setTxt(this.hornLabel, `CD ${Math.ceil(sim.warHornCd)}s`)
+          if (this.hornBg.fillColor !== 0x261d19) this.hornBg.setFillStyle(0x261d19, 0.85).setStrokeStyle(1, 0x6b5a4e, 0.7)
+        } else {
+          this.setTxt(this.hornLabel, 'HORN [Q]')
+          if (this.hornBg.fillColor !== 0x3b2518) this.hornBg.setFillStyle(0x3b2518, 0.94).setStrokeStyle(1, 0xeab544, 0.95)
+        }
+      }
     }
     if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
   }
@@ -564,6 +651,18 @@ export class GameScene extends Phaser.Scene {
       if (this.castle.frame.name !== frame) this.castle.setFrame(frame)
     }
     this.tickAmbientMotes(delta, sim.wave >= 11)
+    if (this.autoNextWave && sim.phase === 'recap' && this.overlay === 'none' && this.splashQueue.length === 0 && sim.pendingRelicSplashes.length === 0) {
+      if (this.autoNextTimerMs <= 0) this.autoNextTimerMs = 1400
+      else {
+        this.autoNextTimerMs -= delta
+        if (this.autoNextTimerMs <= 0) {
+          sim.openShop()
+          sim.beginNextWave()
+        }
+      }
+    } else if (sim.phase !== 'recap') {
+      this.autoNextTimerMs = 0
+    }
   }
 
   // ------------------------------------------------------------------ overlays
@@ -1036,6 +1135,23 @@ export class GameScene extends Phaser.Scene {
       ease: 'Cubic.Out',
       onComplete: () => ring.destroy(),
     })
+  }
+
+  private spawnWarHornFx(): void {
+    for (let i = 0; i < 2; i++) {
+      const ring = this.add.circle(CASTLE_X + 24, GROUND_Y - 54, 14, 0xffd35a, 0.22).setStrokeStyle(2, 0xffea94, 0.95).setDepth(470)
+      this.world.add(ring)
+      this.tweens.add({
+        targets: ring,
+        scale: 6.5,
+        alpha: 0,
+        delay: i * 130,
+        duration: 520,
+        ease: 'Cubic.Out',
+        onComplete: () => ring.destroy(),
+      })
+    }
+    this.cameras.main.shake(140, 0.003)
   }
 
   private spawnBossSpecialFx(x: number, y: number, kind: 'rally' | 'slam'): void {

@@ -47,6 +47,7 @@ export type RunResult = {
   kills: number
   bosses: number
   combatSeconds: number
+  damageBreakdown?: { tap: number; crit: number; tower: number }
 }
 
 export type EnemyInst = {
@@ -100,6 +101,8 @@ export type ActiveRunSnapshot = {
   highestCleared: number
   revivesLeft?: number
   gems?: number
+  warHornCd?: number
+  damageBySource?: { tap: number; crit: number; tower: number }
 }
 
 export type RunOptions = {
@@ -147,6 +150,11 @@ export class RunSim {
   private clearDelay = 0
   private lightningT = 0
   private towerT = 0
+  warHornCd = 0
+  warHornActive = 0
+  readonly warHornMaxCd = 28
+  readonly warHornDuration = 5.5
+  damageBySource = { tap: 0, crit: 0, tower: 0 }
   private tapTimestamps: number[] = []
   private forcedDropNext = false
 
@@ -326,6 +334,8 @@ export class RunSim {
     if (dt <= 0) return
     this.elapsed += dt
     this.waveElapsed += dt
+    if (this.warHornActive > 0) this.warHornActive = Math.max(0, this.warHornActive - dt)
+    if (this.warHornCd > 0) this.warHornCd = Math.max(0, this.warHornCd - dt)
     this.tickRegen(dt)
     this.tickSpawns(dt)
     this.tickLightning(dt)
@@ -386,6 +396,8 @@ export class RunSim {
       highestCleared: this.highestCleared,
       revivesLeft: this.revivesLeft,
       gems: this.gems,
+      warHornCd: round2(this.warHornCd),
+      damageBySource: { ...this.damageBySource },
     }
   }
 
@@ -416,6 +428,14 @@ export class RunSim {
     sim.highestCleared = snapshot.highestCleared ?? Math.max(0, sim.wave - 1)
     sim.revivesLeft = snapshot.revivesLeft ?? sim.stats.revive
     sim.gems = Math.max(0, Math.floor(snapshot.gems ?? sim.gems))
+    sim.warHornCd = Math.max(0, Number(snapshot.warHornCd) || 0)
+    if (snapshot.damageBySource) {
+      sim.damageBySource = {
+        tap: Math.max(0, Number(snapshot.damageBySource.tap) || 0),
+        crit: Math.max(0, Number(snapshot.damageBySource.crit) || 0),
+        tower: Math.max(0, Number(snapshot.damageBySource.tower) || 0),
+      }
+    }
     sim.recompute(Big.fromJSON(snapshot.castleHp))
     return sim
   }
@@ -448,8 +468,10 @@ export class RunSim {
       stat.hits += 1
     }
 
-    const crit = this.rng() < this.stats.critChance
-    let base = this.stats.tapDamage
+    const hornOn = this.warHornActive > 0
+    const effCrit = hornOn ? Math.min(1, this.stats.critChance + 0.5) : this.stats.critChance
+    const crit = this.rng() < effCrit
+    let base = hornOn ? this.stats.tapDamage.times(2) : this.stats.tapDamage
     if (enemy.boss) {
       base = base.plus(this.stats.bossTapFlat).times(this.stats.bossTapMult)
     }
@@ -486,6 +508,14 @@ export class RunSim {
     if (!best) return false
     const damage = this.stats.baseTapDamage.max(1).round()
     this.applyHit(best, damage, false, 'autoTap')
+    return true
+  }
+
+  activateWarHorn(): boolean {
+    if (this.paused || this.phase !== 'combat' || this.warHornCd > 0) return false
+    this.warHornActive = this.warHornDuration
+    this.warHornCd = this.warHornMaxCd
+    this.bus.emit('onWarHorn', { duration: this.warHornDuration })
     return true
   }
 
@@ -987,6 +1017,10 @@ export class RunSim {
   private applyHit(enemy: EnemyInst, damage: Big, crit: boolean, source: HitSource): void {
     if (enemy.state === 'dead' || this.phase === 'ended') return
     enemy.hp = enemy.hp.minus(damage)
+    const dNum = Math.max(0, damage.toNumber())
+    if (source === 'tower' || source === 'lightning') this.damageBySource.tower += dNum
+    else if (crit) this.damageBySource.crit += dNum
+    else this.damageBySource.tap += dNum
     const payload = {
       uid: enemy.uid,
       defId: enemy.defId,
@@ -1063,6 +1097,11 @@ export class RunSim {
       kills: this.kills,
       bosses: this.bossKills,
       combatSeconds: round2(this.elapsed),
+      damageBreakdown: {
+        tap: Math.round(this.damageBySource.tap),
+        crit: Math.round(this.damageBySource.crit),
+        tower: Math.round(this.damageBySource.tower),
+      },
     }
     this.bus.emit('onRunEnd', this.result)
   }

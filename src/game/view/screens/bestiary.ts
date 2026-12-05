@@ -6,6 +6,18 @@ import type { ScreenCtx } from './common'
 
 let selected = ENEMIES[0]?.id ?? ''
 
+const TACTIC_TIP: Record<string, string> = {
+  goblin_grunt: 'Frontline raider — build Tap Damage early to clear packs fast.',
+  goblin_sprinter: 'Fast & fragile — tap immediately before it slips past your cursor!',
+  shieldbearer: 'Heavy shield blocks 50% damage — buy Shield Cracker to pierce it.',
+  bomb_goblin: 'Explodes on gate contact — snipe first or invest in Bomb Shelter.',
+  mushroom_shaman: 'Channels green heal rings to backline allies — snipe it early!',
+  bat_swarm: 'Flies right over your Moat — pair quick taps with Bat Nets.',
+  ogre_brute: 'Armored elite bruiser — save Royal War Horn [Q] or crits to melt it.',
+  goblin_king: 'Wave 10/30 Boss — drops a guaranteed Relic on your first victory!',
+  mossy_siege_troll: 'Wave 20/40 Boss — heavy armored slammer; stack Giant\'s Bane & crits.',
+}
+
 /** Bestiary: 3x3 cards with idle art (or a locked silhouette), name, title and lifetime kills. */
 export function drawBestiary(ctx: ScreenCtx): void {
   const { scene, root, ui } = ctx
@@ -46,7 +58,8 @@ export function drawBestiary(ctx: ScreenCtx): void {
   divider(scene, root, f.left, by, f.w - 24)
   if (sel) {
     const known = seen.has(sel.id)
-    const line = known ? `${sel.name}: ${sel.blurb}  HP ${sel.hp}  Speed ${sel.speed}  Gold ${sel.gold}` : `${'???'}: Defeat or meet one in battle to learn more. Appears from wave ${sel.unlockWave}.`
+    const tip = TACTIC_TIP[sel.id] ?? sel.blurb
+    const line = known ? `${sel.name} (Wave ${sel.unlockWave}+): ${tip}` : `???: Defeat or meet one in battle to unlock field notes. Appears from wave ${sel.unlockWave}.`
     root.add(txt(scene, f.left, by + 5, line, 'body').setMaxWidth(f.w - 24))
   }
   new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 26, 140, 20, { label: 'Close', onPress: ctx.close })
