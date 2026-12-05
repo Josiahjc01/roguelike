@@ -38,6 +38,8 @@ export type SaveData = {
   legacyStages: Record<string, number>
   legacyPrestiges: number
   legacyIntroSeen: boolean
+  /** Four bottom-HUD quick-buy favorites (upgrade ids). */
+  quickBuySlots: string[]
 }
 
 type SaveJson = {
@@ -73,9 +75,12 @@ type SaveJson = {
   legacyStages?: Record<string, number>
   legacyPrestiges?: number
   legacyIntroSeen?: boolean
+  quickBuySlots?: string[]
 }
 
-const CURRENT_SAVE_VERSION = 2
+export const DEFAULT_QUICK_BUY = ['tap_pointy_finger', 'tap_lucky_clover', 'cas_stone_walls', 'cas_archer_tower']
+
+const CURRENT_SAVE_VERSION = 3
 
 const MIGRATIONS: Record<number, (raw: SaveJson) => SaveJson> = {
   1: (raw) => ({
@@ -84,6 +89,19 @@ const MIGRATIONS: Record<number, (raw: SaveJson) => SaveJson> = {
     discoveredRelics: Array.isArray(raw.discoveredRelics) ? raw.discoveredRelics : [],
     reducedMotion: Boolean(raw.reducedMotion),
   }),
+  2: (raw) => ({
+    ...raw,
+    version: 3,
+    quickBuySlots: sanitizeQuickBuy(raw.quickBuySlots),
+  }),
+}
+
+function sanitizeQuickBuy(raw: unknown): string[] {
+  const defaults = [...DEFAULT_QUICK_BUY]
+  if (!Array.isArray(raw)) return defaults
+  const ids = raw.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(0, 4)
+  while (ids.length < 4) ids.push(defaults[ids.length]!)
+  return ids
 }
 
 export function defaultSave(): SaveData {
@@ -120,6 +138,7 @@ export function defaultSave(): SaveData {
     legacyStages: { legacy_heart: 1 },
     legacyPrestiges: 0,
     legacyIntroSeen: false,
+    quickBuySlots: [...DEFAULT_QUICK_BUY],
   }
 }
 
@@ -156,6 +175,7 @@ export function serializeSave(data: SaveData): string {
     legacyStages: data.legacyStages,
     legacyPrestiges: data.legacyPrestiges,
     legacyIntroSeen: data.legacyIntroSeen,
+    quickBuySlots: data.quickBuySlots,
   }
   return JSON.stringify(json)
 }
@@ -218,6 +238,7 @@ export function parseSave(raw: string | null): SaveData {
         : ['legacy_heart'],
       legacyPrestiges: nonNegInt(parsed.legacyPrestiges),
       legacyIntroSeen: Boolean(parsed.legacyIntroSeen),
+      quickBuySlots: sanitizeQuickBuy(parsed.quickBuySlots),
     }
   } catch {
     return blank
@@ -354,6 +375,33 @@ export class SaveGame {
 
   setAutoTapRate(rate: number): void {
     this.data.devAutoTapRate = nonNegInt(rate)
+    void this.persist()
+  }
+
+  /** Pin an upgrade id into a quick-buy slot (0–3). */
+  setQuickBuySlot(index: number, upgradeId: string): void {
+    const slots = sanitizeQuickBuy(this.data.quickBuySlots)
+    if (index < 0 || index >= 4) return
+    slots[index] = upgradeId
+    this.data.quickBuySlots = slots
+    void this.persist()
+  }
+
+  /** Toggle favorite: remove if present, else place in first slot (or replace last). */
+  toggleQuickBuyFavorite(upgradeId: string): void {
+    const slots = sanitizeQuickBuy(this.data.quickBuySlots)
+    const at = slots.indexOf(upgradeId)
+    if (at >= 0) {
+      slots[at] = DEFAULT_QUICK_BUY[at] ?? upgradeId
+      this.data.quickBuySlots = slots
+      void this.persist()
+      return
+    }
+    // Prefer replacing a default that matches DEFAULT, else replace slot 3.
+    let target = slots.findIndex((id, i) => id === DEFAULT_QUICK_BUY[i])
+    if (target < 0) target = 3
+    slots[target] = upgradeId
+    this.data.quickBuySlots = slots
     void this.persist()
   }
 

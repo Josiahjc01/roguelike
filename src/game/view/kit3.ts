@@ -151,6 +151,8 @@ export type BtnOptions = {
   onPress?: () => void
   /** Small cream label under/next to the icon (e.g. quick-buy cost). */
   textStyle?: TextStyle
+  /** Optional screen-reader name; defaults to visible label. */
+  a11y?: string
 }
 
 /** Wood/gold/grey/red pixel button with hover + press states. */
@@ -161,6 +163,7 @@ export class Btn {
   private iconImg: Phaser.GameObjects.Image | null = null
   private variant: BtnVariant
   private down = false
+  private a11y = ''
 
   constructor(
     private scene: Phaser.Scene,
@@ -173,6 +176,7 @@ export class Btn {
     opts: BtnOptions,
   ) {
     this.variant = opts.variant ?? 'brown'
+    this.a11y = opts.a11y ?? opts.label ?? ''
     this.image = scene.add.image(x, y, btnTex(scene, BTN[this.variant].normal, w, h)).setOrigin(0, 0)
     this.parts.push(this.image)
     const hasIcon = Boolean(opts.icon)
@@ -205,6 +209,7 @@ export class Btn {
       w: this.w,
       h: this.h,
       onPress,
+      label: this.a11y || undefined,
       setDown: (d) => this.setDown(d),
       setHover: (o) => this.setHover(o),
     }
@@ -482,6 +487,10 @@ export type RowSpec = {
   onBuy?: () => void
   tile?: 'norm' | 'gold' | 'lock' | 'dark'
   silhouette?: number
+  /** Optional pin control for quick-buy favorites. */
+  pinned?: boolean
+  onPin?: () => void
+  a11y?: string
 }
 
 export const ROW_H = 30
@@ -499,19 +508,36 @@ export function row(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui:
     root.add(txt(scene, x + 30, y + 17, spec.sub, 'body', C.woodMid))
   }
   const priceW = spec.price ? 74 : 0
+  const pinW = spec.onPin ? 18 : 0
   const priceX = x + w - priceW
   let badgeW = 0
   if (spec.badge) {
     const bw = txt(scene, -100, -100, spec.badge, 'light')
     badgeW = bw.width + 10
     bw.destroy()
-    badge(scene, root, priceX - badgeW - 6, y + 8, spec.badge)
+    badge(scene, root, priceX - pinW - badgeW - 6, y + 8, spec.badge)
   }
   if (spec.effect) {
     const fx = x + 30 + 158
-    const ew = priceX - (spec.badge ? badgeW + 10 : 6) - fx
+    const ew = priceX - pinW - (spec.badge ? badgeW + 10 : 6) - fx
     const eff = txt(scene, fx + Math.max(0, ew) / 2, y + 10, spec.effect, 'bold', C.woodMid).setOrigin(0.5, 0)
     root.add(eff)
+  }
+  if (spec.onPin) {
+    const pinX = priceX - 18
+    if (spec.pinned && scene.textures.exists('ui_kit3') && scene.textures.get('ui_kit3').has('sparkle')) {
+      root.add(scene.add.image(pinX + 8, y + 14, 'ui_kit3', 'sparkle').setOrigin(0.5, 0.5))
+    } else {
+      root.add(txt(scene, pinX + 8, y + 14, '*', 'bold', spec.pinned ? C.gold : C.woodMid).setOrigin(0.5, 0.5))
+    }
+    ui.add({
+      x: pinX,
+      y: y + 4,
+      w: 16,
+      h: 20,
+      label: `${spec.pinned ? 'Unpin' : 'Pin'} ${spec.name}`,
+      onPress: spec.onPin,
+    })
   }
   if (spec.price) {
     new Btn(scene, root, ui, priceX, y + 5, priceW, 20, {
@@ -519,6 +545,7 @@ export function row(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui:
       icon: spec.price.icon ?? null,
       variant: spec.price.variant,
       onPress: spec.onBuy,
+      a11y: spec.a11y ?? `Buy ${spec.name} for ${spec.price.text}`,
     })
   }
   hline(scene, root, x, y + ROW_H - 1, w)

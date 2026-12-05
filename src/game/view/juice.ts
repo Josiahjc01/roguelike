@@ -18,7 +18,7 @@ type View = {
 }
 
 type Floater = {
-  text: Phaser.GameObjects.Text | HighResText
+  text: Phaser.GameObjects.GameObject & { y: number; setScale: (s: number) => unknown; setAlpha: (a: number) => unknown; destroy: () => void }
   life: number
   age: number
   vy: number
@@ -100,15 +100,28 @@ export function attachJuice(
   const showWaveBanner = (wave: number) => {
     const isBoss = wave > 0 && wave % 10 === 0
     const text = isBoss ? `BOSS WAVE ${wave}!` : `WAVE ${wave}`
-    const label = scene.add.text(320, 62, text, {
-      fontFamily: '"Silkscreen", "Courier New", monospace',
-      fontSize: isBoss ? '16px' : '13px',
-      fontStyle: 'bold',
-      color: isBoss ? '#ff6d5a' : '#f2bc42',
-      stroke: '#2a1a14',
-      strokeThickness: 3,
-      resolution: 2,
-    }).setOrigin(0.5, 0.5).setDepth(920).setAlpha(0).setScale(0.8)
+    const label = scene.textures.exists('font_ui_title')
+      ? scene.add
+          .bitmapText(320, 62, 'font_ui_title', text, isBoss ? 16 : 13)
+          .setOrigin(0.5, 0.5)
+          .setTint(isBoss ? 0xff6d5a : 0xf2bc42)
+          .setDepth(920)
+          .setAlpha(0)
+          .setScale(0.8)
+      : scene.add
+          .text(320, 62, text, {
+            fontFamily: '"Silkscreen", "Courier New", monospace',
+            fontSize: isBoss ? '16px' : '13px',
+            fontStyle: 'bold',
+            color: isBoss ? '#ff6d5a' : '#f2bc42',
+            stroke: '#2a1a14',
+            strokeThickness: 3,
+            resolution: 2,
+          })
+          .setOrigin(0.5, 0.5)
+          .setDepth(920)
+          .setAlpha(0)
+          .setScale(0.8)
     scene.tweens.add({
       targets: label,
       alpha: 1,
@@ -169,16 +182,23 @@ export function attachJuice(
     })
   }
 
-  const number = (x: number, y: number, text: string, scale: number, color: string) => {
+  const number = (x: number, y: number, text: string, scale: number, color: string, crit = false) => {
     if (!readSettings().damageNumbers) return
-    const label = inkText(
-      scene,
-      x + Math.round(rng() * 8 - 4),
-      y,
-      text,
-      8,
-      Number.parseInt(color.slice(1), 16),
-    )
+    const tint = Number.parseInt(color.slice(1), 16)
+    const px = x + Math.round(rng() * 8 - 4)
+    // font_normal/crit are digit-focused; font_ui_bold covers mixed glyphs for banners/toasts.
+    const preferCrit = crit && scene.cache.bitmapFont.exists('font_crit')
+    const fontKey = preferCrit
+      ? 'font_crit'
+      : scene.cache.bitmapFont.exists('font_ui_bold')
+        ? 'font_ui_bold'
+        : scene.cache.bitmapFont.exists('font_normal')
+          ? 'font_normal'
+          : null
+    const safe = preferCrit ? text.replace(/[^0-9KMBx+.\-% ]/g, '') : text
+    const label = fontKey
+      ? scene.add.bitmapText(px, y, fontKey, safe || text, crit ? 10 : 8).setTint(tint).setOrigin(0.5, 1)
+      : inkText(scene, px, y, text, 8, tint)
     label.setDepth(500).setScale(scale * 0.4)
     world.add(label)
     floaters.push({
@@ -187,6 +207,24 @@ export function attachJuice(
       age: 0,
       vy: -juice.damageNumber.floatPx / (juice.damageNumber.durationMs / 1000),
       targetScale: scale,
+    })
+  }
+
+  /** Small squire/hand ping so auto-tap hits read on the field. */
+  const squirePing = (x: number, y: number) => {
+    if (readSettings().reducedMotion) return
+    const hand = scene.textures.exists('icons')
+      ? scene.add.image(x, y - 10, 'icons', 'icon_autotap').setDepth(470).setAlpha(0.95).setScale(0.85)
+      : scene.add.circle(x, y - 10, 4, 0xfff6dc, 0.9).setDepth(470)
+    world.add(hand)
+    scene.tweens.add({
+      targets: hand,
+      y: y - 22,
+      alpha: 0,
+      scale: 1.25,
+      duration: 280,
+      ease: 'Quad.easeOut',
+      onComplete: () => hand.destroy(),
     })
   }
 
@@ -216,13 +254,15 @@ export function attachJuice(
     if (toastActive || toastQueue.length === 0) return
     toastActive = true
     const msg = toastQueue.shift()!
-    const label = scene.add.text(0, 0, msg, {
-      fontFamily: '"Silkscreen", "Courier New", monospace',
-      fontSize: '8px',
-      fontStyle: 'bold',
-      color: '#4a2e22',
-      resolution: 2,
-    })
+    const label = scene.cache.bitmapFont.exists('font_ui_bold')
+      ? scene.add.bitmapText(0, 0, 'font_ui_bold', msg, 8).setTint(0x4a2e22)
+      : scene.add.text(0, 0, msg, {
+          fontFamily: '"Silkscreen", "Courier New", monospace',
+          fontSize: '8px',
+          fontStyle: 'bold',
+          color: '#4a2e22',
+          resolution: 2,
+        })
     const w = Math.max(160, Math.round(label.width) + 40)
     label.setOrigin(0.5, 0.5).setPosition(0, 0)
     const panel = scene.add.image(0, 0, nine(scene, 'modal', w, 26))
@@ -281,7 +321,8 @@ export function attachJuice(
               : juice.damageNumber.normalScale
         const color =
           event.source === 'lightning' ? juice.damageNumber.lightningColor : juice.damageNumber.normalColor
-        number(event.x, event.y - 20, event.damage.format(), scale, color)
+        number(event.x, event.y - 20, event.damage.format(), scale, color, false)
+        if (isAuto) squirePing(event.x, event.y)
         if (!isAuto) {
           burst(
             event.x,
@@ -299,7 +340,7 @@ export function attachJuice(
   )
   off.push(
     session.bus.on('onCrit', (event) => {
-      number(event.x, event.y - 24, `${event.damage.format()}!`, juice.damageNumber.critScale, juice.damageNumber.critColor)
+      number(event.x, event.y - 24, `${event.damage.format()}!`, juice.damageNumber.critScale, juice.damageNumber.critColor, true)
       spawnSlash(event.x, event.y - 16, true)
       burst(event.x, event.y - 12, juice.particles.crit, 0xffd35a)
       nudge(juice.shake.critPx ?? 2.5, 90)

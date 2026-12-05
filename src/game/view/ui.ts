@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { session } from '../session'
+import { announce } from './a11y'
 
 export type Control = {
   x: number
@@ -13,6 +14,8 @@ export type Control = {
   setHover?: (over: boolean) => void
   /** Swallows taps without a click sound (modal backdrops). */
   silent?: boolean
+  /** Screen-reader / focus name for shop rows, Crown Tree nodes, and buttons. */
+  label?: string
 }
 
 export class PointerUi {
@@ -54,6 +57,7 @@ export class PointerUi {
     if (!control) return false
     this.held.set(id, control)
     control.setDown?.(true)
+    if (control.label) announce(control.label)
     if (control.onDrag) control.onDrag(x, y)
     else {
       control.onPress?.()
@@ -70,6 +74,7 @@ export class PointerUi {
       if (this.hovered && this.controls.includes(this.hovered)) this.hovered.setHover?.(false)
       this.hovered = over
       over?.setHover?.(true)
+      if (over?.label) announce(over.label)
     }
   }
 
