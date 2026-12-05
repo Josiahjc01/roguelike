@@ -168,11 +168,19 @@ export function drawCrownTree(ctx: ScreenCtx): void {
       ring.lineStyle(1, C.gold, 1).strokeRect(p.x - 1.5, p.y - 1.5, CHIP + 3, CHIP + 3)
       root.add(ring)
     }
+    const a11y = [
+      node.name,
+      maxed ? 'fully upgraded' : open ? `rank ${rank} of ${node.maxRank}` : 'locked',
+      affordable ? `buy for ${node.costs[rank]} crowns` : open && !maxed ? 'cannot afford' : null,
+    ]
+      .filter(Boolean)
+      .join(', ')
     ui.add({
       x: p.x - 2,
       y: p.y - 2,
       w: CHIP + 4,
       h: CHIP + 6,
+      label: a11y,
       onPress: () => {
         if (selected === node.id) buy(node)
         else {

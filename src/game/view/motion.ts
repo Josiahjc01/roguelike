@@ -403,16 +403,24 @@ export function floatCoinText(
   const color = opts?.color ?? 0xeab544
   const duration = opts?.durationMs ?? (prefersReducedMotion() ? 200 : 700)
   const text = amount.startsWith('+') || amount.startsWith('-') ? amount : `+${amount}`
-  const label = scene.add.text(Math.round(x), Math.round(y), text, {
-    fontFamily: '"Silkscreen", "Courier New", monospace',
-    fontSize: '8px',
-    fontStyle: 'bold',
-    color: `#${color.toString(16).padStart(6, '0')}`,
-    stroke: '#2a1a14',
-    strokeThickness: 2,
-    resolution: 2,
-  })
-  label.setOrigin(0.5, 1).setDepth(500)
+  const label = scene.cache.bitmapFont.exists('font_ui_bold')
+    ? scene.add
+        .bitmapText(Math.round(x), Math.round(y), 'font_ui_bold', text, 8)
+        .setTint(color)
+        .setOrigin(0.5, 1)
+        .setDepth(500)
+    : scene.add
+        .text(Math.round(x), Math.round(y), text, {
+          fontFamily: '"Silkscreen", "Courier New", monospace',
+          fontSize: '8px',
+          fontStyle: 'bold',
+          color: `#${color.toString(16).padStart(6, '0')}`,
+          stroke: '#2a1a14',
+          strokeThickness: 2,
+          resolution: 2,
+        })
+        .setOrigin(0.5, 1)
+        .setDepth(500)
   parent.add(label)
   if (prefersReducedMotion()) {
     scene.time.delayedCall(duration, () => label.destroy())

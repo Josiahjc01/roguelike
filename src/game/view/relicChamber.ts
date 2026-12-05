@@ -4,6 +4,7 @@ import { RELICS, type HeldRelic, type RelicDef } from '../data/relics'
 import type { Derived } from '../sim/derive'
 import type { RunSim } from '../sim/sim'
 import { badge, Btn, C, closeButton, I, modal, nine, txt } from './kit3'
+import { addRelicFrame } from './relicFrames'
 import type { PointerUi } from './ui'
 
 /** Slot grid baked into chest_chamber_backdrop (chest_chamber.json meta.slots: 6x4, 32px, origin 164,104, step 56x50). */
@@ -78,17 +79,23 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
       ? opts.held.map((h) => ({ def: RELICS.find((r) => r.id === h.id)!, stacks: h.stacks, known: true })).filter((e) => e.def)
       : RELICS.map((def) => ({ def, stacks: 0, known: opts.discovered.includes(def.id) }))
 
-  const icons: Array<{ icon: Phaser.GameObjects.Image; frame: Phaser.GameObjects.Image | null; hover: Phaser.GameObjects.Image; baseY: number; x: number; y: number }> = []
+  const icons: Array<{
+    icon: Phaser.GameObjects.Image
+    frame: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite | null
+    hover: Phaser.GameObjects.Image
+    baseY: number
+    x: number
+    y: number
+  }> = []
   entries.slice(0, SLOT.cols * 4).forEach((entry, i) => {
     const sx = SLOT.x + (i % SLOT.cols) * SLOT.stepX
     const sy = SLOT.y + Math.floor(i / SLOT.cols) * SLOT.stepY
     root.add(scene.add.image(sx - 2, sy - 2, nine(scene, entry.known ? 'tile_norm' : 'tile_lock', SLOT.size + 4, SLOT.size + 4)).setOrigin(0, 0))
     const hover = scene.add.image(sx, sy, 'chest_chamber', 'slot_hover').setOrigin(0, 0).setVisible(false)
     root.add(hover)
-    let frame: Phaser.GameObjects.Image | null = null
+    let frame: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite | null = null
     if (entry.known) {
-      frame = scene.add.image(sx + 16, sy + 16, 'relic_frames', `frame_${entry.def.tier}`).setOrigin(0.5, 0.5)
-      root.add(frame)
+      frame = addRelicFrame(scene, root, sx + 16, sy + 16, entry.def.tier)
     }
     const icon = scene.add.image(sx + 16, sy + 16, 'relics', entry.def.iconKey).setOrigin(0.5, 0.5)
     if (!entry.known) icon.setTintFill(SILHOUETTE)
@@ -135,7 +142,7 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
     root.add(c)
     const f = modal(scene, c, ui, { w: 400, h: 190, title: entry.known ? entry.def.name : '???', onClose: () => closeInspect(), dim: 0.55 })
     c.add(scene.add.image(f.left, f.top, nine(scene, 'tile_norm', 72, 72)).setOrigin(0, 0))
-    if (entry.known) c.add(scene.add.image(f.left + 36, f.top + 36, 'relic_frames', `frame_${entry.def.tier}`).setOrigin(0.5).setScale(3))
+    if (entry.known) addRelicFrame(scene, c, f.left + 36, f.top + 36, entry.def.tier, 3)
     const art = scene.add.image(f.left + 36, f.top + 36, 'relics', entry.def.splashKey).setOrigin(0.5)
     if (!entry.known) art.setTintFill(SILHOUETTE)
     c.add(art)
@@ -202,6 +209,7 @@ export function drawRelicSplash(
   scene.tweens.add({ targets: halo, scale: 1.15, alpha: 0.32, duration: 750, yoyo: true, repeat: -1 })
 
   root.add(scene.add.image(cx - 40, f.top + 8, nine(scene, 'tile_gold', 80, 80)).setOrigin(0, 0))
+  addRelicFrame(scene, root, cx, cy, def.tier, 3.2)
   const art = scene.add.image(cx, cy, 'relics', def.splashKey)
   root.add(art)
   scene.tweens.add({

@@ -146,6 +146,8 @@ export function drawShop(
             : quote.totalCost!.format()
         const canPayBulk = Boolean(quote.totalCost && sim.gold.gte(quote.totalCost))
         const btnVariant: BtnVariant = r.maxed ? 'brown' : r.req || !canPayBulk ? 'grey' : r.variant
+        const favorites = session.save?.data.quickBuySlots ?? []
+        const pinned = favorites.includes(r.u.id)
         row(scene, c, ui, f.left, y, listW, {
           icon: iconForUpgrade(r.u.id, r.u.effects),
           name: r.u.name,
@@ -155,6 +157,12 @@ export function drawShop(
           badge: r.req ? `Need ${r.req}` : undefined,
           tile: r.maxed ? 'gold' : r.req ? 'lock' : 'norm',
           price: { text: priceText, icon: r.maxed ? null : r.req ? I.lock : I.gold, variant: btnVariant },
+          pinned,
+          onPin: () => {
+            session.save?.toggleQuickBuyFavorite(r.u.id)
+            ctx.redraw()
+          },
+          a11y: `${r.u.name}, level ${r.level} of ${r.u.maxLevel}, ${r.maxed ? 'maxed' : `costs ${priceText}`}`,
           onBuy: () => {
             const n = Math.max(1, quote.count)
             for (let k = 0; k < n; k++) {

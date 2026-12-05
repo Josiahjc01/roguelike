@@ -3,18 +3,24 @@ import juice from '../data/juice.json'
 import { enemyById } from '../data/enemies'
 import { CASTLE_X, CONTACT_X, GROUND_Y } from '../data/layout'
 import { RELICS, relicById } from '../data/relics'
+import { upgradeById, upgradeRequirementsMet } from '../data/upgrades'
 import type { RunEndPayload } from '../events/types'
 import { session } from '../session'
 import type { EnemyInst, RunSim } from '../sim/sim'
 import { AUTO_TAP_CAP } from '../balance'
+import { DEFAULT_QUICK_BUY } from '../save/save'
 import { desktopShell } from '../../modules/settings'
 import { atlases, type AtlasDef } from './assets'
+import { resolveEnvLook, type EnvLook } from './biome'
 import { attachJuice, type Juice } from './juice'
 import { Btn, C, I, nine, resetScroll, sqButton, txt, type HighResText } from './kit3'
+import { iconForEffects } from './labels'
 import { cloudDriftSpeed } from './motion'
+import { addRelicFrame } from './relicFrames'
 import { drawRelicChamber, drawRelicSplash } from './relicChamber'
 import { startNewRun } from './runLauncher'
 import type { ScreenCtx } from './screens/common'
+import { drawControls } from './screens/controls'
 import { drawGameOver } from './screens/gameOver'
 import { drawLab } from './screens/lab'
 import { drawPause } from './screens/pause'
@@ -37,9 +43,31 @@ type Actor = {
   squash: number
   dying: boolean
   recoil?: number
+  carrierMark?: Phaser.GameObjects.Image
 }
 
-type Overlay = 'none' | 'pause' | 'settings' | 'stats' | 'retreat' | 'tavern' | 'dice' | 'lab' | 'chamber' | 'quit'
+type Overlay =
+  | 'none'
+  | 'pause'
+  | 'controls'
+  | 'settings'
+  | 'stats'
+  | 'retreat'
+  | 'tavern'
+  | 'dice'
+  | 'lab'
+  | 'chamber'
+  | 'quit'
+
+type QuickSlot = {
+  id: string
+  bg: Phaser.GameObjects.Image
+  icon: Phaser.GameObjects.Image
+  cost: HighResText
+  coin: Phaser.GameObjects.Image
+  state: string
+  down: boolean
+}
 
 /** Held-relic strip in the bottom wood bar (Gemini still 03: five visible slots). */
 const RELIC_BAR_X = 486
@@ -62,6 +90,8 @@ const CASTLE_TIERS = [
 ]
 const HP_X = 236
 const HP_W = 168
+const QUICK_SLOT_W = 88
+const QUICK_SLOT_STEP = 92
 
 const ENEMY_SCALE = 1.35
 
@@ -95,8 +125,21 @@ export class GameScene extends Phaser.Scene {
   private shown = ''
   private fieldBg?: Phaser.GameObjects.Image
   private lastBiome = 'field'
+  private lastEnvSig = ''
+  private envLook: EnvLook | null = null
+  private fogOverlay?: Phaser.GameObjects.Rectangle
+  private rainDrops: Phaser.GameObjects.Rectangle[] = []
+  private thunderCooldownMs = 0
   private animsPaused = false
   private overlay: Overlay = 'none'
+  private quickSlots: QuickSlot[] = []
+  private combatStatIcons: Phaser.GameObjects.Image[] = []
+  private enemyBarkRoot?: Phaser.GameObjects.Container
+  private enemyBarkText?: HighResText
+  private enemyBarkTimer?: Phaser.Time.TimerEvent
+  private lastEnemyBarkAt = 0
+  private hintOverride = ''
+  private hintTimer: Phaser.Time.TimerEvent | null = null
   private resetConfirm = false
   private autoAcc = 0
   private castleFlash = 0
@@ -181,6 +224,15 @@ export class GameScene extends Phaser.Scene {
     this.world.add(this.briar)
     this.initAmbientMotes()
     this.initNibBubble()
+    this.initEnemyBark()
+    this.fogOverlay = this.add.rectangle(320, 180, 640, 360, 0xb8c8a0, 0).setDepth(130).setVisible(false)
+    this.world.add(this.fogOverlay)
+    this.rainDrops = []
+    for (let i = 0; i < 28; i++) {
+      const drop = this.add.rectangle(20 + ((i * 97) % 600), 40 + ((i * 53) % 220), 1, 6 + (i % 3), 0xa8c8e0, 0.55).setDepth(135).setVisible(false)
+      this.world.add(drop)
+      this.rainDrops.push(drop)
+    }
     this.bars = this.add.graphics()
     this.boxes = this.add.graphics()
     this.world.add(this.bars)
@@ -211,6 +263,7 @@ export class GameScene extends Phaser.Scene {
           this.spawnTowerArrow(event.x, event.y - 14)
           return
         }
+        this.maybeEnemyBark(event.defId, event.x, event.y, event.crit)
         if (event.source !== 'tap') return
         const actor = this.actors.get(event.uid)
         if (actor) actor.recoil = event.isBoss ? 2 : event.crit ? 9 : 5
@@ -239,6 +292,8 @@ export class GameScene extends Phaser.Scene {
       }),
       session.bus.on('onBossSpecial', (event) => {
         this.spawnBossSpecialFx(event.x, event.y - 10, event.kind)
+        const def = enemyById(event.defId)
+        if (def?.barks?.length) this.showEnemyBark(def.barks[Math.floor(Math.random() * def.barks.length)]!, event.x, event.y)
       }),
       session.bus.on('onWarHorn', () => {
         this.spawnWarHornFx()
@@ -248,9 +303,11 @@ export class GameScene extends Phaser.Scene {
         this.comboCount = 0
         this.comboTimerMs = 0
         this.waveHintWave = event.wave
-        this.waveHintTimerMs = this.bestAtStart < 12 ? 4800 : 0
+        this.waveHintTimerMs =
+          event.wave === 21 || this.bestAtStart < 12 || [3, 5, 7, 10, 11].includes(event.wave) ? 4800 : 0
         if (event.wave % 10 === 0) this.showNibBark("Eyes up! The big ugly's here!")
         else if (event.wave === 11) this.showNibBark('Spooky woods! Watch the sky!')
+        else if (event.wave === 21) this.showNibBark('Night Keep! Watch the shadows!')
       }),
       session.bus.on('onCastleDamaged', (event) => {
         this.castleFlash = juice.flash.durationMs
@@ -322,8 +379,14 @@ export class GameScene extends Phaser.Scene {
         if (sim.phase === 'ended') return
         if (this.overlay === 'none') this.setOverlay('pause')
         else if (this.overlay === 'dice') requestLeaveGamble()
-        else if (this.overlay === 'settings' || this.overlay === 'stats' || this.overlay === 'retreat' || this.overlay === 'quit')
-          this.setOverlay(sim.phase === 'combat' ? 'pause' : 'none')
+        else if (
+          this.overlay === 'settings' ||
+          this.overlay === 'controls' ||
+          this.overlay === 'stats' ||
+          this.overlay === 'retreat' ||
+          this.overlay === 'quit'
+        )
+          this.setOverlay(sim.phase === 'combat' || this.overlay === 'controls' ? 'pause' : 'none')
         else this.setOverlay('none')
         return
       }
@@ -409,12 +472,50 @@ export class GameScene extends Phaser.Scene {
       this.shown = signature
       this.layout(sim)
     }
-    const biome = sim.wave >= 11 && this.textures.exists('field_twilight') ? 'field_twilight' : 'field'
-    if (this.fieldBg && biome !== this.lastBiome) {
-      this.lastBiome = biome
-      this.fieldBg.setTexture(biome)
-    }
+    this.applyEnvLook(sim, delta)
     this.refreshHud(sim)
+  }
+
+  private applyEnvLook(sim: RunSim, delta: number): void {
+    const look = resolveEnvLook(sim, (key) => this.textures.exists(key))
+    this.envLook = look
+    const sig = `${look.biome}|${look.tint}|${look.rain}|${look.fog}|${look.thunder}|${look.moteColor}`
+    if (this.fieldBg && look.biome !== this.lastBiome) {
+      this.lastBiome = look.biome
+      this.fieldBg.setTexture(look.biome)
+    }
+    if (this.fieldBg) {
+      if (look.tint != null) this.fieldBg.setTint(look.tint)
+      else this.fieldBg.clearTint()
+    }
+    if (sig !== this.lastEnvSig) {
+      this.lastEnvSig = sig
+      if (this.fogOverlay) {
+        this.fogOverlay.setVisible(look.fog)
+        this.fogOverlay.setAlpha(look.fog ? 0.22 : 0)
+      }
+      for (const drop of this.rainDrops) drop.setVisible(look.rain)
+    }
+    if (look.rain) {
+      const dt = delta / 1000
+      for (let i = 0; i < this.rainDrops.length; i++) {
+        const d = this.rainDrops[i]!
+        d.y += (140 + (i % 5) * 30) * dt
+        d.x -= 25 * dt
+        if (d.y > 280) {
+          d.y = 40 + ((i * 37) % 80)
+          d.x = 20 + ((i * 97 + Math.floor(this.time.now / 16)) % 600)
+        }
+      }
+    }
+    if (look.thunder && !sim.paused && sim.phase === 'combat') {
+      this.thunderCooldownMs -= delta
+      if (this.thunderCooldownMs <= 0) {
+        this.thunderCooldownMs = 4200 + Math.floor(Math.random() * 3800)
+        const flash = this.add.rectangle(320, 180, 640, 360, 0xfff6dc, 0.28).setDepth(900)
+        this.tweens.add({ targets: flash, alpha: 0, duration: 180, onComplete: () => flash.destroy() })
+      }
+    }
   }
 
   // ------------------------------------------------------------------ HUD
@@ -446,7 +547,7 @@ export class GameScene extends Phaser.Scene {
     this.comboText = txt(this, 14, 34, '', 'bold', C.gold).setOrigin(0, 0)
     this.qaText = txt(this, 12, 312, '', 'light', C.gold)
     h.add([this.hintText, this.comboText, this.qaText])
-    // Bottom strip (Gemini still 03): combat readout + FEAT chip + relic slots.
+    // Bottom strip: combat readout (wave) / quick-buy favorites (shop) + FEAT/horn + relic slots.
     this.slotRoot = this.add.container(0, 0)
     h.add(this.slotRoot)
     const by = BOTTOM_Y + 6
@@ -456,12 +557,29 @@ export class GameScene extends Phaser.Scene {
       { icon: I.heart, x: 132 },
     ]
     this.combatStatTexts = []
+    this.combatStatIcons = []
     for (const row of combat) {
-      this.slotRoot.add(this.add.image(row.x, by, row.icon.key, row.icon.frame).setOrigin(0, 0))
+      const ic = this.add.image(row.x, by, row.icon.key, row.icon.frame).setOrigin(0, 0)
+      this.slotRoot.add(ic)
+      this.combatStatIcons.push(ic)
       const label = txt(this, row.x + 20, by + 3, '0', 'light')
       this.slotRoot.add(label)
       this.combatStatTexts.push(label)
     }
+    this.quickSlots = []
+    const favorites = session.save?.data.quickBuySlots ?? DEFAULT_QUICK_BUY
+    favorites.slice(0, 4).forEach((id, i) => {
+      const x = 8 + i * QUICK_SLOT_STEP
+      const y = BOTTOM_Y + 3
+      const def = upgradeById(id)
+      const bg = this.add.image(x, y, nine(this, 'slot_normal', QUICK_SLOT_W, 24)).setOrigin(0, 0).setVisible(false)
+      const ic = iconForEffects(def.effects)
+      const iconImg = this.add.image(x + 5, y + 4, ic.key, ic.frame).setOrigin(0, 0).setVisible(false)
+      const coin = this.add.image(x + 25, y + 4, 'icons', 'icon_gold').setOrigin(0, 0).setScale(0.75).setVisible(false)
+      const cost = txt(this, x + 39, y + 6, '', 'light').setVisible(false)
+      this.slotRoot.add([bg, iconImg, coin, cost])
+      this.quickSlots.push({ id, bg, icon: iconImg, cost, coin, state: '', down: false })
+    })
     const toastBox = this.add.container(0, 0).setVisible(false)
     toastBox.add(this.add.image(196, BOTTOM_Y + 3, nine(this, 'slot_normal', 170, 24)).setOrigin(0, 0))
     toastBox.add(this.add.image(202, by, 'icons', 'icon_crown').setOrigin(0, 0))
@@ -516,10 +634,27 @@ export class GameScene extends Phaser.Scene {
         y: BOTTOM_Y + 3,
         w: 102,
         h: 24,
+        label: 'Royal War Horn',
         onPress: () => {
           if (!this.hornPressEnabled) return
           sim.activateWarHorn()
         },
+      })
+    }
+    if (this.overlay === 'none' && sim.phase === 'intermission') {
+      this.quickSlots.forEach((slot, i) => {
+        this.ui.add({
+          x: 8 + i * QUICK_SLOT_STEP,
+          y: BOTTOM_Y + 3,
+          w: QUICK_SLOT_W,
+          h: 24,
+          label: `Quick-buy ${upgradeById(slot.id).name}`,
+          onPress: () => this.quickBuy(slot),
+          setDown: (d) => {
+            slot.down = d
+            slot.state = ''
+          },
+        })
       })
     }
     sqButton(this, pause, this.ui, 600, 3, 18, I.pause, () => this.setOverlay(this.overlay === 'pause' ? 'none' : 'pause'))
@@ -530,9 +665,30 @@ export class GameScene extends Phaser.Scene {
       y: BOTTOM_Y + 3,
       w: 8 + RELIC_SLOTS * RELIC_STEP,
       h: 24,
+      label: 'Relic chamber',
       onPress: () => {
         if (sim.phase === 'intermission' && this.overlay === 'none') this.setOverlay('chamber')
       },
+    })
+  }
+
+  private quickBuy(slot: QuickSlot): void {
+    const sim = session.sim
+    if (!sim) return
+    const x = 8 + this.quickSlots.indexOf(slot) * QUICK_SLOT_STEP + 44
+    if (sim.phase !== 'intermission') {
+      session.bus.emit('onPurchaseDenied', { id: slot.id, x, y: BOTTOM_Y })
+      this.flashHint('Spend gold between waves')
+      return
+    }
+    if (sim.buy(slot.id, x, BOTTOM_Y)) this.redrawTick += 1
+  }
+
+  private flashHint(text: string): void {
+    this.hintOverride = text
+    this.hintTimer?.remove()
+    this.hintTimer = this.time.delayedCall(1400, () => {
+      this.hintOverride = ''
     })
   }
 
@@ -552,7 +708,9 @@ export class GameScene extends Phaser.Scene {
       sim.warHornActive > 0 ? `a${sim.warHornActive.toFixed(1)}` : sim.warHornCd > 0 ? `c${Math.ceil(sim.warHornCd)}` : 'r'
     const showCombo = sim.phase === 'combat' && this.overlay === 'none' && this.comboCount >= 5
     let waveCallout = ''
-    if (sim.phase === 'combat' && this.overlay === 'none') {
+    if (this.hintOverride) {
+      waveCallout = this.hintOverride
+    } else if (sim.phase === 'combat' && this.overlay === 'none') {
       if (sim.wave === 1 && sim.kills < 3) {
         waveCallout = 'Tap the goblins to defend the gate!'
       } else if (this.waveHintTimerMs > 0 && this.waveHintWave === sim.wave) {
@@ -561,6 +719,7 @@ export class GameScene extends Phaser.Scene {
         else if (sim.wave === 7) waveCallout = 'Goblin Sappers explode on the gate — tap them first!'
         else if (sim.wave === 10) waveCallout = 'BOSS WAVE: Defeat the Goblin King for a Relic & Twilight Woods!'
         else if (sim.wave === 11) waveCallout = 'Welcome to Twilight Woods! Watch out for Cave Bats!'
+        else if (sim.wave === 21) waveCallout = 'Night Keep! The meadow has gone dark...'
       }
     }
     const qa =
@@ -568,7 +727,8 @@ export class GameScene extends Phaser.Scene {
       (sim.timeScale !== 1 && sim.timeScale !== 2 ? ` QA ${sim.timeScale}x` : '') +
       (sim.godMode ? ' QA god' : '')
     const featVisible = Boolean(this.featToastRoot?.visible)
-    const sig = `${goldJson}|${crownsJson}|${gems}|${hpJson}|${maxHpJson}|${sim.wave}|${sim.kills}|${waveCallout}|${showCombo ? this.comboCount : 0}|${qa}|${tapJson}|${critPct}|${hornState}|${sim.phase}|${this.overlay}|${featVisible}|${sim.stats.zoneSlow}|${session.save?.rank('longGrass') ?? 0}`
+    const favoritesSig = (session.save?.data.quickBuySlots ?? DEFAULT_QUICK_BUY).join(',')
+    const sig = `${goldJson}|${crownsJson}|${gems}|${hpJson}|${maxHpJson}|${sim.wave}|${sim.kills}|${waveCallout}|${showCombo ? this.comboCount : 0}|${qa}|${tapJson}|${critPct}|${hornState}|${sim.phase}|${this.overlay}|${featVisible}|${sim.stats.zoneSlow}|${session.save?.rank('longGrass') ?? 0}|${favoritesSig}`
     if (sig === this.hudSig) {
       if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
       return
@@ -607,10 +767,50 @@ export class GameScene extends Phaser.Scene {
     this.setTxt(this.qaText, qa.trim())
     this.briar.setVisible(sim.stats.zoneSlow > 0 || (session.save?.rank('longGrass') ?? 0) > 0)
     if (this.moatShimmer) this.moatShimmer.setVisible(sim.stats.zoneSlow > 0)
-    if (this.combatStatTexts.length >= 3) {
-      this.setTxt(this.combatStatTexts[0], sim.stats.tapDamage.format())
-      this.setTxt(this.combatStatTexts[1], `${critPct}`)
-      this.setTxt(this.combatStatTexts[2], sim.stats.maxHp.format())
+    const shopOpen = sim.phase === 'intermission' && this.overlay === 'none'
+    const showCombatStats = sim.phase === 'combat' || !shopOpen
+    for (const ic of this.combatStatIcons) ic.setVisible(showCombatStats)
+    for (const t of this.combatStatTexts) t.setVisible(showCombatStats)
+    if (showCombatStats && this.combatStatTexts.length >= 3) {
+      this.setTxt(this.combatStatTexts[0]!, sim.stats.tapDamage.format())
+      this.setTxt(this.combatStatTexts[1]!, `${critPct}`)
+      this.setTxt(this.combatStatTexts[2]!, sim.stats.maxHp.format())
+    }
+    const favorites = session.save?.data.quickBuySlots ?? DEFAULT_QUICK_BUY
+    for (let i = 0; i < this.quickSlots.length; i++) {
+      const slot = this.quickSlots[i]!
+      const nextId = favorites[i] ?? DEFAULT_QUICK_BUY[i]!
+      if (slot.id !== nextId) {
+        slot.id = nextId
+        const def = upgradeById(nextId)
+        const ic = iconForEffects(def.effects)
+        slot.icon.setTexture(ic.key, ic.frame)
+        slot.state = ''
+      }
+      slot.bg.setVisible(shopOpen)
+      slot.icon.setVisible(shopOpen)
+      slot.coin.setVisible(shopOpen)
+      slot.cost.setVisible(shopOpen)
+      if (!shopOpen) continue
+      const def = upgradeById(slot.id)
+      const level = sim.level(slot.id)
+      const cost = sim.cost(slot.id)
+      const maxed = level >= def.maxLevel || !cost
+      const levels: Record<string, number> = {}
+      for (const p of def.prereqs) levels[p.id] = sim.level(p.id)
+      const locked = !upgradeRequirementsMet(def, levels)
+      const can = !maxed && !locked && Boolean(cost && sim.gold.gte(cost))
+      const label = maxed ? 'MAX' : cost!.format()
+      const state = `${slot.down}:${can}:${label}:${slot.id}`
+      if (state === slot.state) continue
+      slot.state = state
+      slot.bg.setTexture(nine(this, slot.down ? 'slot_press' : can ? 'slot_ready' : 'slot_normal', QUICK_SLOT_W, 24))
+      this.setTxt(slot.cost, label)
+      slot.cost.setTint(can ? C.gold : 0xffffff)
+      const a = can || maxed ? 1 : 0.7
+      slot.icon.setAlpha(a)
+      slot.coin.setAlpha(a).setVisible(!maxed)
+      slot.cost.setAlpha(a)
     }
     if (this.hornRoot && this.hornLabel && this.hornBg) {
       const showHorn = sim.phase === 'combat' && this.overlay === 'none' && !featVisible
@@ -645,6 +845,7 @@ export class GameScene extends Phaser.Scene {
       if (!h) continue
       const def = relicById(h.id)
       if (!def) continue
+      addRelicFrame(this, this.relicBar, x + 12, 12, def.tier)
       this.relicBar.add(this.add.image(x + 12, 12, 'relics', def.iconKey).setOrigin(0.5, 0.5))
       if (h.stacks > 1) this.relicBar.add(txt(this, x + 16, 12, `${h.stacks}`, 'light'))
     }
@@ -670,7 +871,7 @@ export class GameScene extends Phaser.Scene {
       this.castle.clearTint()
       if (this.castle.frame.name !== frame) this.castle.setFrame(frame)
     }
-    this.tickAmbientMotes(delta, sim.wave >= 11)
+    this.tickAmbientMotes(delta, this.envLook ?? resolveEnvLook(sim, (k) => this.textures.exists(k)))
     if (this.autoNextWave && sim.phase === 'recap' && this.overlay === 'none' && this.splashQueue.length === 0 && sim.pendingRelicSplashes.length === 0) {
       if (this.autoNextTimerMs <= 0) this.autoNextTimerMs = 1400
       else {
@@ -792,7 +993,15 @@ export class GameScene extends Phaser.Scene {
         })
       }
       if (this.overlay === 'lab') return drawLab(ctx)
-      if (this.overlay === 'none' || this.overlay === 'pause' || this.overlay === 'settings' || this.overlay === 'stats' || this.overlay === 'retreat' || this.overlay === 'quit') {
+      if (
+        this.overlay === 'none' ||
+        this.overlay === 'pause' ||
+        this.overlay === 'controls' ||
+        this.overlay === 'settings' ||
+        this.overlay === 'stats' ||
+        this.overlay === 'retreat' ||
+        this.overlay === 'quit'
+      ) {
         drawShop(ctx, {
           tab: this.shopTab,
           setTab: (t) => {
@@ -820,12 +1029,16 @@ export class GameScene extends Phaser.Scene {
           { ...ctx, close: () => this.setOverlay('none') },
           {
             onResume: () => this.setOverlay('none'),
+            onControls: () => this.setOverlay('controls'),
             onSettings: () => this.setOverlay('settings'),
             onStats: () => this.setOverlay('stats'),
             onRetreat: () => this.setOverlay('retreat'),
             onQuit: () => this.setOverlay('quit'),
           },
         )
+        break
+      case 'controls':
+        drawControls({ ...ctx, close: () => this.setOverlay('pause') }, { onBack: () => this.setOverlay('pause') })
         break
       case 'settings':
         drawSettings(
@@ -980,11 +1193,12 @@ export class GameScene extends Phaser.Scene {
         session.bus.emit('onRequestEnterGamble', {})
         break
       case 'pause':
+      case 'controls':
       case 'settings':
       case 'stats':
       case 'retreat':
       case 'quit':
-        this.setOverlay(id)
+        this.setOverlay(id as Overlay)
         break
       default:
         return `Unknown screen ${id}`
@@ -1007,11 +1221,13 @@ export class GameScene extends Phaser.Scene {
     for (const enemy of sim.enemies) activeUids.add(enemy.uid)
     for (const [uid, actor] of this.actors.entries()) {
       if (!activeUids.has(uid) && !actor.dying) {
+        actor.carrierMark?.destroy()
         actor.sprite.destroy()
         this.actors.delete(uid)
       }
     }
     const arts = atlases(this)
+    const pulse = 0.55 + Math.sin(this.time.now / 220) * 0.35
     for (const enemy of sim.enemies) {
       let actor = this.actors.get(enemy.uid)
       if (!actor) {
@@ -1028,8 +1244,24 @@ export class GameScene extends Phaser.Scene {
       if (actor.recoil && actor.recoil > 0) {
         actor.recoil = Math.max(0, actor.recoil - delta * 0.065)
       }
-      actor.sprite.setPosition(Math.round(enemy.x + (actor.recoil ?? 0)), Math.round(enemy.y))
+      const sx = Math.round(enemy.x + (actor.recoil ?? 0))
+      const sy = Math.round(enemy.y)
+      actor.sprite.setPosition(sx, sy)
       actor.sprite.setDepth(180 + enemy.y)
+      // Relic carrier telegraph: soft sparkle above the chosen enemy.
+      if (enemy.carryingRelicId) {
+        if (!actor.carrierMark) {
+          actor.carrierMark = this.add
+            .image(sx, sy - 28, 'ui_kit3', 'sparkle')
+            .setDepth(400)
+            .setTint(0xffd35a)
+          this.world.add(actor.carrierMark)
+        }
+        actor.carrierMark.setPosition(sx, sy - (enemy.boss ? 48 : 30)).setAlpha(pulse).setVisible(true)
+      } else if (actor.carrierMark) {
+        actor.carrierMark.destroy()
+        actor.carrierMark = undefined
+      }
       if (actor.flash > 0) {
         actor.flash -= delta
         if (!actor.sprite.isTinted) actor.sprite.setTintFill(0xfff6dc)
@@ -1102,6 +1334,47 @@ export class GameScene extends Phaser.Scene {
     this.world.add(c)
     this.nibRoot = c
     this.nibText = label
+  }
+
+  private initEnemyBark(): void {
+    const c = this.add.container(0, 0).setDepth(496).setVisible(false)
+    const bg = this.add.rectangle(0, 0, 72, 16, 0xfff6dc, 0.92).setStrokeStyle(1, 0x2a1a14, 1).setOrigin(0.5, 0.5)
+    const label = txt(this, 0, 0, '', 'bold', C.woodDark).setOrigin(0.5, 0.5)
+    c.add([bg, label])
+    this.world.add(c)
+    this.enemyBarkRoot = c
+    this.enemyBarkText = label
+  }
+
+  private maybeEnemyBark(defId: string, x: number, y: number, crit: boolean): void {
+    const now = this.time.now
+    if (now - this.lastEnemyBarkAt < 1600) return
+    const chance = crit ? 0.28 : 0.12
+    if (Math.random() > chance) return
+    const def = enemyById(defId)
+    if (!def?.barks?.length) return
+    this.lastEnemyBarkAt = now
+    this.showEnemyBark(def.barks[Math.floor(Math.random() * def.barks.length)]!, x, y)
+  }
+
+  private showEnemyBark(line: string, x: number, y: number): void {
+    if (!this.enemyBarkRoot || !this.enemyBarkText || this.overlay !== 'none') return
+    this.enemyBarkText.setText(line)
+    const bg = this.enemyBarkRoot.list[0] as Phaser.GameObjects.Rectangle | undefined
+    if (bg) bg.setSize(Math.min(140, Math.max(48, Math.ceil(this.enemyBarkText.width) + 12)), 16)
+    this.enemyBarkRoot.setPosition(Math.round(x), Math.round(y - 36)).setVisible(true).setAlpha(0).setScale(0.85)
+    this.tweens.killTweensOf(this.enemyBarkRoot)
+    this.tweens.add({ targets: this.enemyBarkRoot, alpha: 1, scale: 1, duration: 120, ease: 'Back.easeOut' })
+    this.enemyBarkTimer?.remove(false)
+    this.enemyBarkTimer = this.time.delayedCall(1100, () => {
+      if (!this.enemyBarkRoot?.scene) return
+      this.tweens.add({
+        targets: this.enemyBarkRoot,
+        alpha: 0,
+        duration: 160,
+        onComplete: () => this.enemyBarkRoot?.setVisible(false),
+      })
+    })
   }
 
   private showNibBark(line: string): void {
@@ -1205,9 +1478,10 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private tickAmbientMotes(delta: number, twilight: boolean): void {
+  private tickAmbientMotes(delta: number, look: EnvLook): void {
     const dt = delta / 1000
-    const col = twilight ? 0x9ce4ff : 0xfff4c2
+    const col = look.moteColor
+    const baseA = look.moteAlpha
     for (const m of this.ambientMotes) {
       m.phase += dt * 2.2
       m.rect.x += m.vx * dt
@@ -1215,8 +1489,8 @@ export class GameScene extends Phaser.Scene {
       if (m.rect.x < 10) m.rect.x = 630
       if (m.rect.y < 52) m.rect.y = 240
       if (m.rect.y > 250) m.rect.y = 60
-      if (m.rect.fillColor !== col) m.rect.setFillStyle(col, twilight ? 0.72 : 0.35)
-      m.rect.setAlpha((twilight ? 0.55 : 0.28) + Math.sin(m.phase * 1.4) * 0.2)
+      if (m.rect.fillColor !== col) m.rect.setFillStyle(col, baseA)
+      m.rect.setAlpha(Math.max(0.12, baseA * 0.7) + Math.sin(m.phase * 1.4) * 0.2)
     }
   }
 

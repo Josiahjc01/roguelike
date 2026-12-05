@@ -61,6 +61,7 @@ export class BootScene extends Phaser.Scene {
       // Backgrounds — layered meadow (still 01) + tavern/dice hubs
       loader.image('field', 'assets/bg/field.png')
       loader.image('field_twilight', 'assets/bg/field_twilight.png')
+      loader.image('field_night', 'assets/bg/field_night.png')
       loader.image('cloud', 'assets/bg/cloud.png')
       loader.image('menu_sky', 'assets/bg/menu_sky.png')
       loader.image('menu_mountains', 'assets/bg/menu_mountains.png')
@@ -76,9 +77,12 @@ export class BootScene extends Phaser.Scene {
       loader.image('dice_table', 'assets/bg/dice_table.png')
       loader.image('dice_interior', 'assets/bg/dice_interior.png')
 
-      // Finished bitmap fonts
+      // Finished bitmap fonts (damage floaters + kit typography)
       loader.bitmapFont('font_normal', 'assets/ui/font.png', 'assets/ui/font_normal.xml')
       loader.bitmapFont('font_crit', 'assets/ui/font.png', 'assets/ui/font_crit.xml')
+      loader.bitmapFont('font_ui', 'assets/ui/font_ui.png', 'assets/ui/font_ui.xml')
+      loader.bitmapFont('font_ui_bold', 'assets/ui/font_ui.png', 'assets/ui/font_ui_bold.xml')
+      loader.bitmapFont('font_ui_title', 'assets/ui/font_ui.png', 'assets/ui/font_ui_title.xml')
     })
 
     // Build AtlasDef metadata and animations from loaded JSON Hash atlases
