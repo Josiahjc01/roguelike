@@ -16,6 +16,7 @@ const TACTIC_TIP: Record<string, string> = {
   ogre_brute: 'Armored elite bruiser — save Royal War Horn [Q] or crits to melt it.',
   goblin_king: 'Wave 10/30 Boss — drops a guaranteed Relic on your first victory!',
   mossy_siege_troll: 'Wave 20/40 Boss — heavy armored slammer; stack Giant\'s Bane & crits.',
+  mole_burrower: 'Digs under moat & briars — armored dirt clod; pierce or raw taps melt it.',
 }
 
 /** Bestiary: 3x3 cards with idle art (or a locked silhouette), name, title and lifetime kills. */
@@ -25,11 +26,11 @@ export function drawBestiary(ctx: ScreenCtx): void {
   const seen = new Set(save?.discovered ?? [])
   const f = modal(scene, root, ui, { w: 500, h: 300, title: 'Bestiary', onClose: ctx.close })
   root.add(txt(scene, f.right - 20, f.y + 14, `${ENEMIES.filter((e) => seen.has(e.id)).length}/${ENEMIES.length}`, 'bold').setOrigin(1, 0))
-  const cw = 156
-  const ch = 58
+  const cw = 116
+  const ch = 54
   ENEMIES.forEach((enemy, i) => {
-    const x = f.left + (i % 3) * (cw + 4)
-    const y = f.top + Math.floor(i / 3) * (ch + 4)
+    const x = f.left + (i % 4) * (cw + 4)
+    const y = f.top + Math.floor(i / 4) * (ch + 4)
     const known = seen.has(enemy.id)
     card(scene, root, x, y, cw, ch)
     if (enemy.id === selected) {
@@ -54,7 +55,7 @@ export function drawBestiary(ctx: ScreenCtx): void {
     ui.add({ x, y, w: cw, h: ch, onPress: () => { selected = enemy.id; ctx.redraw() } })
   })
   const sel = ENEMIES.find((e) => e.id === selected)
-  const by = f.top + 3 * (ch + 4)
+  const by = f.top + Math.ceil(ENEMIES.length / 4) * (ch + 4)
   divider(scene, root, f.left, by, f.w - 24)
   if (sel) {
     const known = seen.has(sel.id)

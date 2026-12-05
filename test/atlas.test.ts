@@ -9,6 +9,7 @@ const ENEMY_KEYS = [
   'goblin_king',
   'goblin_shieldbearer',
   'goblin_sprinter',
+  'mole_burrower',
   'mossy_siege_troll',
   'mushroom_shaman',
   'ogre_brute',

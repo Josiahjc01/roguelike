@@ -8,6 +8,7 @@ import {
 import { Big } from '../num/Big'
 import { CONTACT_X, GROUND_Y, SPAWN_X } from '../data/layout'
 import { enemyById, type EnemyDef } from '../data/enemies'
+import { META_NODES } from '../data/meta'
 import { upgradeById, upgradeNodeCost, upgradeRequirementsMet, UPGRADES } from '../data/upgrades'
 import { EventBus } from '../events/bus'
 import type { GameEventMap, HitSource } from '../events/types'
@@ -33,6 +34,7 @@ import {
   type TavernSpyState,
 } from '../../modules/tavern'
 import { spawnList } from '../data/waves'
+import envEffectsJson from '../data/json/environmental_effects.json'
 import { ENVIRONMENTAL_EFFECTS, envCost, envEffectById, type EnvironmentalEffectDef } from '../data/environment'
 import { effectValue } from '../data/effects'
 import { derive, type Derived, type Ranks, type StatOverrides } from './derive'
@@ -74,6 +76,9 @@ export type EnemyInst = {
   abilityT?: number
   /** Fractional Bramble Moat damage accumulator (avoids max(1)/frame DPS inflation). */
   moatAcc?: number
+  /** Temporary speed mult from Goblin King rally (expires at elapsed time). */
+  buffSpeedMult?: number
+  buffSpeedUntil?: number
   state: 'walk' | 'attack' | 'dead'
 }
 
@@ -105,6 +110,8 @@ export type ActiveRunSnapshot = {
   gems?: number
   warHornCd?: number
   damageBySource?: { tap: number; crit: number; tower: number }
+  relicDryWaves?: number
+  envRerollSalt?: number
 }
 
 export type RunOptions = {
@@ -154,11 +161,17 @@ export class RunSim {
   private towerT = 0
   warHornCd = 0
   warHornActive = 0
-  readonly warHornMaxCd = 28
-  readonly warHornDuration = 5.5
+  /** Base War Horn cooldown before crown/shop ranks. */
+  readonly warHornBaseCd = 28
+  /** Base War Horn duration before crown/shop ranks. */
+  readonly warHornBaseDuration = 5.5
   damageBySource = { tap: 0, crit: 0, tower: 0 }
   private tapTimestamps: number[] = []
   private forcedDropNext = false
+  /** Eligible waves since last relic drop (soft pity). */
+  relicDryWaves = 0
+  /** Extra entropy for environment offer rerolls this block. */
+  envRerollSalt = 0
 
   phase: 'combat' | 'recap' | 'intermission' | 'ended' = 'combat'
   wave = 1
@@ -413,6 +426,8 @@ export class RunSim {
       gems: this.gems,
       warHornCd: round2(this.warHornCd),
       damageBySource: { ...this.damageBySource },
+      relicDryWaves: this.relicDryWaves,
+      envRerollSalt: this.envRerollSalt,
     }
   }
 
@@ -451,8 +466,28 @@ export class RunSim {
         tower: Math.max(0, Number(snapshot.damageBySource.tower) || 0),
       }
     }
+    sim.relicDryWaves = Math.max(0, Math.floor(snapshot.relicDryWaves ?? 0))
+    sim.envRerollSalt = Math.max(0, Math.floor(snapshot.envRerollSalt ?? 0))
     sim.recompute(Big.fromJSON(snapshot.castleHp))
     return sim
+  }
+
+  /** Effective War Horn duration (base + crown/shop ranks). */
+  get warHornDuration(): number {
+    return this.warHornBaseDuration + this.stats.hornDuration
+  }
+
+  /** Effective War Horn cooldown (base minus ranks, floor 12s). */
+  get warHornMaxCd(): number {
+    return Math.max(12, this.warHornBaseCd - this.stats.hornCooldown)
+  }
+
+  /** Rhythm Drum uptime from recent tap rate (60% at 5 tps → 100% at 20 tps). */
+  comboUptime(): number {
+    const tps = this.tapTimestamps.length
+    if (tps <= 0 || this.stats.comboMax <= 0) return 0
+    if (tps <= 5) return clamp((tps / 5) * 0.6, 0, 0.6)
+    return clamp(0.6 + 0.4 * ((tps - 5) / 15), 0, 1)
   }
 
   private acceptPlayerTap(): boolean {
@@ -486,7 +521,10 @@ export class RunSim {
     const hornOn = this.warHornActive > 0
     const effCrit = hornOn ? Math.min(1, this.stats.critChance + 0.5) : this.stats.critChance
     const crit = this.rng() < effCrit
-    let base = hornOn ? this.stats.tapDamage.times(2) : this.stats.tapDamage
+    const hornMult = hornOn ? 2 * (1 + this.stats.hornPower) : 1
+    let base = this.stats.tapDamage.times(hornMult)
+    const comboBonus = 1 + this.stats.comboMax * this.comboUptime()
+    if (comboBonus > 1) base = base.times(comboBonus)
     if (enemy.boss) {
       base = base.plus(this.stats.bossTapFlat).times(this.stats.bossTapMult)
     }
@@ -528,9 +566,10 @@ export class RunSim {
 
   activateWarHorn(): boolean {
     if (this.paused || this.phase !== 'combat' || this.warHornCd > 0) return false
-    this.warHornActive = this.warHornDuration
+    const duration = this.warHornDuration
+    this.warHornActive = duration
     this.warHornCd = this.warHornMaxCd
-    this.bus.emit('onWarHorn', { duration: this.warHornDuration })
+    this.bus.emit('onWarHorn', { duration })
     return true
   }
 
@@ -621,12 +660,25 @@ export class RunSim {
     }
   }
 
-  /** Extra gems per 5th wave from the Gem Mine castle upgrade. */
+  /** Extra gems per 5th wave from Gem Mine / crown Weather Purse (gemBonus). */
   private gemMineBonus(): number {
-    const def = UPGRADES.find((u) => u.id === 'cas_gem_mine')
-    if (!def) return 0
-    const level = this.level(def.id)
-    return Math.floor(def.effects.reduce((sum, e) => sum + (e.kind === 'gemBonus' ? effectValue(e, level) : 0), 0))
+    let bonus = 0
+    for (const upgrade of UPGRADES) {
+      const level = this.level(upgrade.id)
+      if (level <= 0) continue
+      for (const e of upgrade.effects) {
+        if (e.kind === 'gemBonus') bonus += effectValue(e, level)
+      }
+    }
+    for (const [id, rank] of Object.entries(this.metaRanks)) {
+      if (!rank) continue
+      const node = META_NODES.find((n) => n.id === id)
+      if (!node) continue
+      for (const e of node.effects) {
+        if (e.kind === 'gemBonus') bonus += effectValue(e, rank)
+      }
+    }
+    return Math.floor(bonus)
   }
 
   envLevel(id: string): number {
@@ -641,14 +693,32 @@ export class RunSim {
   }
 
   /** Every 5 cleared waves, 3 seeded environmental effects are on offer (environmental_effects.json offer). Owned ones stay listed. */
-  envOffer(): { block: number; offered: EnvironmentalEffectDef[]; nextAt: number } {
+  envOffer(): { block: number; offered: EnvironmentalEffectDef[]; nextAt: number; rerollCost: number } {
     const every = 5
     const block = Math.floor(this.highestCleared / every)
-    const rng = mulberry32(hashSeed(this.seed, `env:${block}`))
+    const rng = mulberry32(hashSeed(this.seed, `env:${block}:${this.envRerollSalt}`))
     const pool = [...ENVIRONMENTAL_EFFECTS]
     const offered: EnvironmentalEffectDef[] = []
     while (offered.length < 3 && pool.length > 0) offered.push(pool.splice(Math.floor(rng() * pool.length), 1)[0])
-    return { block, offered, nextAt: (block + 1) * every }
+    const rerollCost = Math.max(1, Math.floor(envEffectsJson.offer?.rerolls?.cost ?? 1))
+    return {
+      block,
+      offered,
+      nextAt: (block + 1) * every,
+      rerollCost,
+    }
+  }
+
+  /** Spend gems to reshuffle the current environment 3-pack (environmental_effects.json offer.rerolls). */
+  rerollEnvOffer(): boolean {
+    if (this.phase !== 'intermission') return false
+    const offer = this.envOffer()
+    if (offer.block <= 0) return false
+    const cost = offer.rerollCost
+    if (this.gems < cost) return false
+    this.gems -= cost
+    this.envRerollSalt += 1
+    return true
   }
 
   buyEnv(id: string, x = 0, y = 0): boolean {
@@ -773,6 +843,7 @@ export class RunSim {
       this.relics,
       this.luckMult,
       force,
+      this.relicDryWaves,
     )
     const bossIndex = rawList.findIndex((entry) => enemyById(entry.id).boss)
     const carrierIndex =
@@ -781,6 +852,11 @@ export class RunSim {
           ? bossIndex
           : Math.floor(this.relicRng() * rawList.length)
         : -1
+
+    if (this.wave >= 10) {
+      if (roll.relic || roll.fallbackGoldMult > 0) this.relicDryWaves = 0
+      else this.relicDryWaves += 1
+    }
 
     this.spawnQueue = rawList.map((entry, idx) => ({
       ...entry,
@@ -928,19 +1004,63 @@ export class RunSim {
             if (healed > 0) this.bus.emit('onShamanHeal', { x: enemy.x, y: enemy.y, healed })
           } else if (enemy.boss) {
             enemy.abilityT = 8.5
+            const kind = enemy.defId === 'goblin_king' ? 'rally' : 'slam'
+            if (kind === 'rally') {
+              // Goblin King: whip nearby allies into a speed spike for a few seconds.
+              for (const ally of this.enemies) {
+                if (ally.state === 'dead' || ally.uid === enemy.uid || ally.boss) continue
+                if (Math.abs(ally.x - enemy.x) <= 140) {
+                  ally.buffSpeedMult = 1.45
+                  ally.buffSpeedUntil = this.elapsed + 3.2
+                }
+              }
+            } else {
+              // Siege Troll slam: gate smash + brief charge toward the wall.
+              enemy.buffSpeedMult = 2.2
+              enemy.buffSpeedUntil = this.elapsed + 1.4
+              if (!this.godMode) {
+                const slam = enemy.damage.times(1.6).times(1 - this.stats.armor).max(1).round()
+                this.castleHp = this.castleHp.minus(slam)
+                const stat = this.currentStat()
+                if (stat) stat.castleDamageTaken = stat.castleDamageTaken.plus(slam)
+                this.bus.emit('onCastleDamaged', {
+                  damage: slam,
+                  hp: this.castleHp.max(0),
+                  maxHp: this.stats.maxHp,
+                  x: enemy.x,
+                  y: enemy.y,
+                  sourceId: enemy.defId,
+                })
+                if (this.castleHp.lte(0)) {
+                  if (this.revivesLeft > 0) {
+                    this.revivesLeft -= 1
+                    this.castleHp = this.stats.maxHp.times(REVIVE_HP_FRAC).max(1).round()
+                  } else {
+                    this.castleHp = Big.zero
+                    this.endRun('death')
+                    return
+                  }
+                }
+              }
+            }
             this.bus.emit('onBossSpecial', {
               defId: enemy.defId,
               x: enemy.x,
               y: enemy.y,
-              kind: enemy.defId === 'goblin_king' ? 'rally' : 'slam',
+              kind,
             })
           }
         }
       }
+      if (enemy.buffSpeedUntil !== undefined && this.elapsed >= enemy.buffSpeedUntil) {
+        enemy.buffSpeedMult = undefined
+        enemy.buffSpeedUntil = undefined
+      }
       if (enemy.x > enemy.stopX) {
         const inZone = enemy.x <= CONTACT_X + this.stats.slowRadius
         const mul = slowMultiplier(enemy.slowResist, this.stats.globalSlow, this.stats.zoneSlow, inZone)
-        enemy.x -= enemy.speed * mul * dt
+        const haste = enemy.buffSpeedMult && enemy.buffSpeedUntil && this.elapsed < enemy.buffSpeedUntil ? enemy.buffSpeedMult : 1
+        enemy.x -= enemy.speed * mul * haste * dt
         if (!enemy.flying && this.stats.moatDps > 0 && inZone) {
           enemy.moatAcc = (enemy.moatAcc ?? 0) + this.stats.moatDps * dt
           if (enemy.moatAcc >= 1) {
@@ -997,7 +1117,16 @@ export class RunSim {
       .max(0)
       .round()
     if (bonus.gt(0)) this.addGold(bonus)
-    if (this.wave % 5 === 0) this.gems += economyJson.waves.gems.per_fifth_wave + this.gemMineBonus()
+    // Royal Treasury: interest on banked gold, capped at the wave-clear bonus.
+    if (this.stats.interest > 0 && this.gold.gt(0)) {
+      const interestPay = this.gold.times(this.stats.interest).round()
+      const capped = interestPay.gt(bonus) ? bonus : interestPay
+      if (capped.gt(0)) this.addGold(capped)
+    }
+    if (this.wave % 5 === 0) {
+      this.gems += economyJson.waves.gems.per_fifth_wave + this.gemMineBonus()
+      this.envRerollSalt = 0
+    }
     this.settleTavernOnWaveEnd()
     this.phase = 'recap'
     this.bus.emit('onWaveEnd', { wave: this.wave })

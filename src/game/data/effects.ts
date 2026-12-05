@@ -28,6 +28,9 @@ export type EffectKind =
   | 'bombResist'
   | 'flyingMult'
   | 'comboMax'
+  | 'hornDuration'
+  | 'hornCooldown'
+  | 'hornPower'
   | 'startGold'
   | 'startWaveFrac'
   | 'startGems'
@@ -91,6 +94,9 @@ const TAP_KINDS = new Set<EffectKind>([
   'bossTapFlat',
   'bossTapMult',
   'comboMax',
+  'hornDuration',
+  'hornCooldown',
+  'hornPower',
 ])
 
 const SUPPORT_KINDS = new Set<EffectKind>([
@@ -146,6 +152,9 @@ const STAT_TO_KIND: Record<string, { add?: EffectKind; mult?: EffectKind }> = {
   boss_damage_flat: { add: 'bossTapFlat' },
   boss_damage_mult: { add: 'bossTapMult', mult: 'bossTapMult' },
   combo_bonus_max: { add: 'comboMax' },
+  horn_duration: { add: 'hornDuration' },
+  horn_cooldown: { add: 'hornCooldown' },
+  horn_power: { add: 'hornPower', mult: 'hornPower' },
   castle_hp: { add: 'maxHp', mult: 'hpMult' },
   castle_hp_mult: { add: 'hpMult', mult: 'hpMult' },
   castle_armor_pct: { add: 'armor' },
@@ -252,6 +261,12 @@ export function effectLine(kind: EffectKind, amount: number): string {
       return `+${pct} vs fliers`
     case 'comboMax':
       return `+${pct} max combo`
+    case 'hornDuration':
+      return `+${n}s War Horn`
+    case 'hornCooldown':
+      return `-${n}s Horn CD`
+    case 'hornPower':
+      return `+${pct} Horn power`
     case 'startGold':
       return `+${n} starting gold`
     case 'startWaveFrac':

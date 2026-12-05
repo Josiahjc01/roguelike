@@ -24,7 +24,7 @@ import { Big } from '../num/Big'
 import { effectValue, type Effect } from '../data/effects'
 import { envEffectById } from '../data/environment'
 import { META_NODES } from '../data/meta'
-import { relicById, relicStackedScale, type HeldRelic } from '../data/relics'
+import { activeSetEffects, relicById, relicStackedScale, type HeldRelic } from '../data/relics'
 import { researchEffects } from '../../modules/researchLab'
 import type { TavernSpyState } from '../../modules/tavern'
 import { UPGRADES } from '../data/upgrades'
@@ -70,6 +70,11 @@ export type Derived = {
   batWeightMult: number
   lightningInterval: number
   lightningDamage: Big
+  comboMax: number
+  interest: number
+  hornDuration: number
+  hornCooldown: number
+  hornPower: number
 }
 
 export type StatOverrides = {
@@ -143,6 +148,11 @@ export function derive(
   let shamanWeightMult = 1
   let batWeightMult = 1
   let tapMultProduct = 1
+  let comboMax = 0
+  let interest = 0
+  let hornDuration = 0
+  let hornCooldown = 0
+  let hornPower = 0
 
   const applyBaseRelic = (effects: Effect[], scale: number) => {
     if (scale <= 0) return
@@ -321,6 +331,21 @@ export function derive(
         case 'batWeightMult':
           batWeightMult += value
           break
+        case 'comboMax':
+          comboMax += value
+          break
+        case 'interest':
+          interest += value
+          break
+        case 'hornDuration':
+          hornDuration += value
+          break
+        case 'hornCooldown':
+          hornCooldown += value
+          break
+        case 'hornPower':
+          hornPower += value
+          break
         default:
           break
       }
@@ -331,6 +356,10 @@ export function derive(
   for (const held of relics) {
     const relic = relicById(held.id)
     if (relic) applyBaseRelic(relic.effects, relicStackedScale(held.stacks))
+  }
+  // Relic set bonuses (flat adds into the same upgrade/meta bucket)
+  for (const effect of activeSetEffects(relics)) {
+    apply([effect], 1)
   }
 
   // Research applies base adds for this run
@@ -427,5 +456,10 @@ export function derive(
     batWeightMult: Math.max(0.25, batWeightMult),
     lightningInterval: lightningFraction > 0 ? LIGHTNING_INTERVAL : 0,
     lightningDamage: lightningFraction > 0 ? tapDamage.times(lightningFraction) : Big.zero,
+    comboMax: clamp(comboMax, 0, 0.4),
+    interest: clamp(interest, 0, economyJson.caps.interest_rate.hard_cap),
+    hornDuration: Math.max(0, hornDuration),
+    hornCooldown: Math.max(0, hornCooldown),
+    hornPower: Math.max(0, hornPower),
   }
 }

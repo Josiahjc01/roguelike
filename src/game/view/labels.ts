@@ -16,6 +16,10 @@ export function iconForKind(kind: EffectKind | undefined): IconRef {
       return I.autotap
     case 'comboMax':
       return I.note
+    case 'hornDuration':
+    case 'hornCooldown':
+    case 'hornPower':
+      return I.flag
     case 'splash':
       return I.accuracy
     case 'pierce':
@@ -70,6 +74,7 @@ const UPGRADE_ICON: Record<string, IconRef> = {
   tap_double_poke: I.multitap,
   tap_squire: I.autotap,
   tap_rhythm_drum: I.note,
+  tap_war_horn: I.flag,
   tap_ricochet: I.accuracy,
   tap_shield_cracker: I.shield,
   tap_giants_bane: I.skull,
@@ -112,6 +117,12 @@ export function shortEffect(kind: EffectKind, amount: number): string {
       return `+${num(amount)}/s Auto`
     case 'comboMax':
       return `${sign}${pct(amount)} Combo`
+    case 'hornDuration':
+      return `+${num(amount)}s Horn`
+    case 'hornCooldown':
+      return `-${num(amount)}s CD`
+    case 'hornPower':
+      return `${sign}${pct(amount)} Horn`
     case 'splash':
       return `${sign}${pct(amount)} Splash`
     case 'pierce':

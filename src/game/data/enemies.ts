@@ -131,6 +131,12 @@ export const ENEMIES: EnemyDef[] = [
     blurb: 'Ancient siege troll hauling a battering log.',
     barks: ['TIMBER.', 'CRUSH.', 'GRRR.'],
   }),
+  makeEnemy('mole_burrower', 'mole_burrower', {
+    title: 'Tunnel pest',
+    blurb: 'Digs under the moat and briars. Armored dirt clods soak taps.',
+    barks: ['Dig!', 'Dirt!', 'Squeak!'],
+    slowResist: 1,
+  }),
 ]
 
 const BY_ID = new Map(ENEMIES.map((enemy) => [enemy.id, enemy]))

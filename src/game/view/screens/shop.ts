@@ -1,10 +1,9 @@
 import { crownsFor } from '../../balance'
 import { ENVIRONMENTAL_EFFECTS, type EnvironmentalEffectDef } from '../../data/environment'
-import { CASTLE_UPGRADES, TAP_UPGRADES, upgradeRequirementsMet, type UpgradeDef } from '../../data/upgrades'
-import { RELICS } from '../../data/relics'
+import { CASTLE_UPGRADES, TAP_UPGRADES, upgradeNodeCost, upgradeRequirementsMet, type UpgradeDef } from '../../data/upgrades'
+import { RELIC_SETS, heldSetPieceCount, RELICS } from '../../data/relics'
 import { session } from '../../session'
 import type { RunSim } from '../../sim/sim'
-import { upgradeCost } from '../../balance'
 import { Big } from '../../num/Big'
 import { Btn, C, I, modal, row, ROW_H, scrollList, statCell, txt, type BtnVariant } from '../kit3'
 import { iconForEffects, iconForUpgrade, nextGain, shortEffect } from '../labels'
@@ -26,7 +25,7 @@ function bulkQuote(sim: RunSim, u: UpgradeDef, mode: BuyMode): { count: number; 
   let total = Big.zero
   let count = 0
   while (count < limit) {
-    const next = upgradeCost(u.baseCost, u.growth, level)
+    const next = upgradeNodeCost(u, level, sim.stats.costReduction)
     if (count > 0 && total.plus(next).gt(sim.gold)) break
     if (mode === 'max' && total.plus(next).gt(sim.gold)) break
     total = total.plus(next)
@@ -38,6 +37,26 @@ function bulkQuote(sim: RunSim, u: UpgradeDef, mode: BuyMode): { count: number; 
     return { count: 1, totalCost: c }
   }
   return { count, totalCost: total }
+}
+
+/** Roadmap Phase 2 build-identity cues from owned upgrades. */
+function buildLean(sim: RunSim): string | null {
+  const crit =
+    sim.level('tap_lucky_clover') + sim.level('tap_gnome_hammer') + sim.level('tap_giants_bane')
+  const briar =
+    sim.level('cas_moat') + sim.level('cas_bramble_moat') + (sim.stats.zoneSlow > 0 ? 1 : 0) + (sim.stats.moatDps > 0 ? 1 : 0)
+  const gate = sim.level('cas_stone_walls') + sim.level('cas_shingles') + sim.level('cas_masons') + sim.level('cas_mortar')
+  const horn = sim.level('tap_war_horn') + (sim.stats.hornPower > 0 || sim.stats.hornDuration > 0 || sim.stats.hornCooldown > 0 ? 1 : 0)
+  const scored: Array<[string, number]> = [
+    ['Crit lean', crit],
+    ['Briar lean', briar],
+    ['Gate lean', gate],
+    ['Horn lean', horn],
+  ]
+  scored.sort((a, b) => b[1] - a[1])
+  if (scored[0][1] < 2) return null
+  if (scored[0][1] === scored[1][1] && scored[1][1] >= 2) return `${scored[0][0]} + ${scored[1][0]}`
+  return scored[0][0]
 }
 
 export const SHOP_TABS: Array<{ id: ShopTab; icon: typeof I.sword; title: string }> = [
@@ -179,8 +198,11 @@ export function drawShop(
     drawRunStats(ctx, sim, f.left, listY)
   }
 
-  // Early-run onboarding tip when the player has unspent gold on Waves 1-2
-  if (sim.wave <= 2 && (o.tab === 'tap' || o.tab === 'castle') && sim.gold.gte(12)) {
+  // Build-identity cue + early-run tip
+  const lean = buildLean(sim)
+  if (lean && (o.tab === 'tap' || o.tab === 'castle')) {
+    root.add(txt(scene, f.x + f.w / 2, f.y + f.h - 42, `Build: ${lean}`, 'bold', C.goldDark).setOrigin(0.5, 0))
+  } else if (sim.wave <= 2 && (o.tab === 'tap' || o.tab === 'castle') && sim.gold.gte(12)) {
     root.add(
       txt(
         scene,
@@ -233,17 +255,30 @@ function drawEnvTab(ctx: ScreenCtx, sim: RunSim, x: number, y: number, w: number
       scene,
       x,
       y + ROW_H * visible + 2,
-      locked ? `Gems drop every 5th wave and from bosses. First weather offer after wave ${offer.nextAt}.` : `New offer after wave ${offer.nextAt}. Effects last this run.`,
+      locked
+        ? `Gems drop every 5th wave and from bosses. First weather offer after wave ${offer.nextAt}.`
+        : `New offer after wave ${offer.nextAt}. Effects last this run.`,
       'body',
       C.woodMid,
     ),
   )
+  if (!locked) {
+    const canReroll = sim.gems >= offer.rerollCost
+    new Btn(scene, root, ui, x + w - 96, y + ROW_H * visible - 1, 96, 16, {
+      label: `Reroll ${offer.rerollCost}`,
+      icon: I.gem,
+      variant: canReroll ? 'gold' : 'grey',
+      onPress: () => {
+        if (sim.rerollEnvOffer()) ctx.redraw()
+      },
+    })
+  }
   scrollList(scene, root, ui, {
     id: 'shop-env',
     x,
     y,
     w,
-    h: ROW_H * visible,
+    h: ROW_H * visible - (locked ? 0 : 2),
     rowH: ROW_H,
     count: list.length,
     render: (i, ry, c) => {
@@ -252,13 +287,14 @@ function drawEnvTab(ctx: ScreenCtx, sim: RunSim, x: number, y: number, w: number
       const cost = sim.envCost(def.id)
       const maxed = cost === null
       const canPay = cost !== null && sim.gems >= cost
+      const inOffer = offer.offered.some((o) => o.id === def.id)
       row(scene, c, ui, x, ry, w, {
         icon: iconForEffects(def.effects),
         name: def.name,
         level,
         max: def.maxLevel,
         effect: envLabel(def),
-        badge: locked ? `Wave ${offer.nextAt}` : undefined,
+        badge: locked ? `Wave ${offer.nextAt}` : inOffer ? 'Offer' : undefined,
         tile: maxed ? 'gold' : locked ? 'lock' : 'norm',
         price: { text: maxed ? 'Max' : String(cost), icon: maxed ? null : locked ? I.lock : I.gem, variant: maxed ? 'brown' : locked || !canPay ? 'grey' : 'gold' },
         onBuy: () => {
@@ -286,5 +322,26 @@ function drawRunStats(ctx: ScreenCtx, sim: RunSim, x: number, y: number): void {
   ]
   cells.forEach(([icon, label, value], i) => statCell(scene, root, x + (i % 2) * 220, y + Math.floor(i / 2) * 34, icon, label, value))
   const relics = sim.relics.reduce((n, r) => n + r.stacks, 0)
-  root.add(txt(scene, x, y + 4 * 34 + 2, `Relics held: ${relics} (${session.save?.data.discoveredRelics.length ?? 0}/${RELICS.length} found). Crowns are spent in the Crown Tree between runs.`, 'body', C.woodMid).setMaxWidth(430))
+  const setBits = RELIC_SETS.map((set) => {
+    const n = heldSetPieceCount(sim.relics, set)
+    return n > 0 ? `${set.name} ${n}/${set.pieces.length}` : null
+  }).filter(Boolean)
+  const lean = buildLean(sim)
+  root.add(
+    txt(
+      scene,
+      x,
+      y + 4 * 34 + 2,
+      [
+        `Relics held: ${relics} (${session.save?.data.discoveredRelics.length ?? 0}/${RELICS.length} found).`,
+        setBits.length ? `Sets: ${setBits.join(' · ')}` : null,
+        lean ? `Build: ${lean}` : null,
+        'Crowns are spent in the Crown Tree between runs.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+      'body',
+      C.woodMid,
+    ).setMaxWidth(430),
+  )
 }

@@ -176,7 +176,7 @@
         },
         {
           "from_wave": 11,
-          "growth": 1.066
+          "growth": 1.068
         },
         {
           "from_wave": 20,
@@ -399,6 +399,18 @@
       "unlock_wave": 20,
       "weight": 0,
       "boss": true
+    },
+    "mole_burrower": {
+      "name": "Mole Burrower",
+      "role": "burrower; ignores moat/briar, armored mid-wave digger",
+      "hp_mult": 1.25,
+      "speed_mult": 0.95,
+      "damage_mult": 1.15,
+      "gold_mult": 1.35,
+      "armor": 0.3,
+      "flying": false,
+      "unlock_wave": 22,
+      "weight": 8
     }
   },
   "prestige": {

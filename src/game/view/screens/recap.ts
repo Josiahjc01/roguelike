@@ -52,6 +52,23 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     root.add(scene.add.image(sx, sy + 4, ic.key, ic.frame).setOrigin(0, 0))
     root.add(txt(scene, sx + 19, sy + 12, label, 'bold', C.woodDark).setOrigin(0, 0.5))
   })
+  const bd = sim.damageBySource
+  const bdTotal = bd.tap + bd.crit + bd.tower
+  if (bdTotal > 0) {
+    const tapPct = Math.round((bd.tap / bdTotal) * 100)
+    const critPct = Math.round((bd.crit / bdTotal) * 100)
+    const twrPct = Math.max(0, 100 - tapPct - critPct)
+    root.add(
+      txt(
+        scene,
+        f.right - 8,
+        sy + 12,
+        `Split T${tapPct}/C${critPct}/W${twrPct}`,
+        'body',
+        C.woodMid,
+      ).setOrigin(1, 0.5),
+    )
+  }
 
   const ey = f.top + 110
   card(scene, root, f.left, ey, f.w - 24, 78)

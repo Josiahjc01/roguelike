@@ -10,7 +10,7 @@
     "heldShape": "{id, stacks}[] (Gemini HeldRelic). Cleared when the run is lost or forfeited (dissolve).",
     "pickupDelaySec": 3,
     "pickupFlow": "On kill drop: spawn world pickup with spin-and-bob idle. After pickupDelaySec (or earlier on click), fly to the relic bar at the top of the screen. After a won wave, before wave results, show one splash per newly picked-up relic (splashKey 48x48, name, description, effectSubtext/blurb). Relic Chamber between waves reads this catalog + held relics + live derived adds.",
-    "dropRoll": "ONE roll per wave at wave start (wave >= 10). chancePerWave = min(0.15, 0.05*(1+2*luck)*luck_mult). On hit: pick tier/item by weight among unlocked tiers, and assign it to one random enemy in the wave as carrier; it drops when that enemy dies. No per-kill rolls, no elite/boss bonus, no pity (pityWaves 0), no guaranteed wave-10 drop, maxPerRun 4. Luck only rises from player investment (crown node cr_tr_rabbits_foot); never from run count or prestige.",
+    "dropRoll": "ONE roll per wave at wave start (wave >= 10). chancePerWave = min(0.15, 0.05*(1+2*luck)*luck_mult). On hit: pick tier/item by weight among unlocked tiers, and assign it to one random enemy in the wave as carrier; it drops when that enemy dies. No per-kill rolls, no elite/boss bonus. Soft pity: after pityWaves consecutive eligible dry waves, the next eligible wave forces a drop. Wave 10 still guarantees a first-boss Relic when none held. maxPerRun 4. Luck only rises from player investment (crown node cr_tr_rabbits_foot); never from run count or prestige.",
     "statKindMap": {
       "tap_damage": "tapFlat",
       "crit_chance": "critChance",
@@ -90,7 +90,7 @@
     "luck_mult_default": 1.0,
     "formulaDoc": "luck is economy.json player.base_stats.luck after adds (Royal Rabbit's Foot +0.10/level, max 3) and caps (hard cap 1.0). luck_mult is any luck multiplier from the stat pipeline (none yet, default 1). Default luck 0 => 5% per wave. Rabbit's Foot x3 (luck 0.30, a typical luck build) => 8%. Luck hard cap 1.0 => 15% (hits chanceCap). The cap is applied last and cannot be exceeded.",
     "firstBossGuaranteed": false,
-    "pityWaves": 0,
+    "pityWaves": 5,
     "chancePerKill": null,
     "maxPerRun": 4,
     "maxPerRunDoc": "Kept. At the 15% cap a long run (about 40 eligible waves) expects ~6 relics; a lucky streak can go higher. maxPerRun 4 keeps stacked base-stat adds from blowing the +-15% best-wave luck limit and holds midgame expected relics in the 1-3 band even at the cap.",
@@ -1101,5 +1101,54 @@
       ]
     }
   ],
-  "sets": []
+  "sets": [
+    {
+      "id": "set_royal_finger",
+      "name": "Royal Finger",
+      "description": "Tap relics that reward a steady poke.",
+      "pieces": ["rustyCrown", "squeakyMallet", "rubberDuckOfRage", "doubleJointedGlove"],
+      "thresholds": [
+        {
+          "count": 2,
+          "effects": [{ "kind": "tapFlat", "amount": 2 }]
+        },
+        {
+          "count": 3,
+          "effects": [{ "kind": "critChance", "amount": 0.03 }]
+        }
+      ]
+    },
+    {
+      "id": "set_keep_guard",
+      "name": "Keep Guard",
+      "description": "Castle and moat relics that buy the gate time.",
+      "pieces": ["mossyBrick", "ironRivet", "briarHeart", "royalWaxSeal"],
+      "thresholds": [
+        {
+          "count": 2,
+          "effects": [{ "kind": "maxHp", "amount": 8 }]
+        },
+        {
+          "count": 3,
+          "effects": [{ "kind": "armor", "amount": 0.03 }]
+        }
+      ]
+    },
+    {
+      "id": "set_lucky_purse",
+      "name": "Lucky Purse",
+      "description": "Gold and luck finds that fatten the coffers.",
+      "pieces": ["goblinTooth", "pocketLintPouch", "goldenGooseEgg", "horseshoeOfFortune"],
+      "thresholds": [
+        {
+          "count": 2,
+          "effects": [{ "kind": "goldFlat", "amount": 1 }]
+        },
+        {
+          "count": 3,
+          "effects": [{ "kind": "waveGoldFlat", "amount": 4 }]
+        }
+      ]
+    }
+  ]
 }

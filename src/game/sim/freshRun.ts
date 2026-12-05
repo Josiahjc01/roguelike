@@ -34,7 +34,8 @@ export type FreshReport = {
   waves: FreshWave[]
 }
 
-const HANDS = UPGRADES.filter((upgrade) => upgrade.branch === 'hands')
+/** Skip War Horn Drill in the pacing harness (active ability; not part of the tap spine). */
+const HANDS = UPGRADES.filter((upgrade) => upgrade.branch === 'hands' && upgrade.id !== 'tap_war_horn')
 
 function buyNextHand(sim: RunSim): boolean {
   const affordable = HANDS.filter((upgrade) => {

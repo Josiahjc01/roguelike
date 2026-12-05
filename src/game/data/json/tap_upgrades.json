@@ -406,6 +406,44 @@
         "milestone",
         "multiplier"
       ]
+    },
+    {
+      "id": "tap_war_horn",
+      "name": "War Horn Drill",
+      "category": "tap",
+      "description": "+12% War Horn roar power per level while the horn is active (stacks with the base x2).",
+      "currency": "gold",
+      "base_cost": 180,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.35
+        }
+      },
+      "max_level": 5,
+      "effect": {
+        "stat": "horn_power",
+        "op": "add",
+        "base": 0.12,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.12
+          }
+        },
+        "source": "upgrade"
+      },
+      "prereqs": [
+        {
+          "id": "tap_iron_thimble",
+          "level": 4
+        }
+      ],
+      "tags": [
+        "damage",
+        "active",
+        "horn"
+      ]
     }
   ]
 }
