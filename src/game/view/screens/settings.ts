@@ -60,7 +60,13 @@ function controlIcon(scene: Phaser.Scene, id: SettingsControl['id']): IconRef {
 
 export function drawSettings(
   ctx: ScreenCtx,
-  opts: { onReset: () => void; confirming: boolean; setConfirming: (v: boolean) => void },
+  opts: {
+    onReset: () => void
+    confirming: boolean
+    setConfirming: (v: boolean) => void
+    /** Optional: open the Controls help sheet (main menu / pause). */
+    onControls?: () => void
+  },
 ): void {
   const { scene, root, ui } = ctx
   const s = readSettings()
@@ -154,7 +160,25 @@ export function drawSettings(
     }
   }
 
-  new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 28, 140, 22, { label: COPY.close, variant: 'brown', onPress: ctx.close })
+  if (opts.onControls) {
+    new Btn(scene, root, ui, f.left, f.y + f.h - 28, 120, 22, {
+      label: 'Controls',
+      icon: I.scroll,
+      variant: 'brown',
+      onPress: opts.onControls,
+    })
+    new Btn(scene, root, ui, f.right - 140, f.y + f.h - 28, 140, 22, {
+      label: COPY.close,
+      variant: 'brown',
+      onPress: ctx.close,
+    })
+  } else {
+    new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 28, 140, 22, {
+      label: COPY.close,
+      variant: 'brown',
+      onPress: ctx.close,
+    })
+  }
   if (desktopShell()) root.add(txt(scene, f.left, f.y + f.h - 14, 'Desktop build', 'body', C.woodMid))
 
   if (opts.confirming) {

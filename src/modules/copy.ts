@@ -34,8 +34,8 @@ export const COPY = {
     needsParent: 'Needs parent',
     buyParentFirst: 'Buy the parent node first',
     fullyUpgraded: 'Fully upgraded',
-    tapAgain: 'Tap the node again',
-    moreCrowns: (shortfall: string) => `${shortfall} more Crowns`,
+    tapAgain: 'Buy with the button →',
+    moreCrowns: (shortfall: string) => `Need ${shortfall} more Crowns`,
   },
 
   wave: {

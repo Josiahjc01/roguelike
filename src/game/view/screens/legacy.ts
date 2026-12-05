@@ -258,7 +258,18 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
       : nextT.affordable
         ? `Next: ${nextT.node.name} (${nextT.cost})`
         : `Need ${nextT.shortfall} more for ${nextT.node.name}`
-  root.add(txt(scene, 12, 34, `${nextLine} · Prestiges ${save.data.legacyPrestiges} · Spent ${save.data.legacyEssenceSpent}`, 'body', 0xc9dff5).setOrigin(0, 0))
+  const nextShort =
+    nextLine.length > 42 ? `${nextLine.slice(0, 40)}…` : nextLine
+  root.add(
+    txt(
+      scene,
+      12,
+      34,
+      `${nextShort} · Prestiges ${save.data.legacyPrestiges}`,
+      'body',
+      0xc9dff5,
+    ).setOrigin(0, 0),
+  )
 
   // Prestige trigger button
   const projParts = projectedLegacyEssenceParts({
@@ -500,7 +511,7 @@ function drawLegacyIntroSplash(ctx: ScreenCtx): void {
   const { scene, root, ui } = ctx
   const save = session.save
   if (!save) return
-  const f = modal(scene, root, ui, { y: 26, w: 460, h: 304, title: LEGACY_DATA.introTitle, dim: 0.78 })
+  const f = modal(scene, root, ui, { y: 26, w: 460, h: 304, title: LEGACY_DATA.introTitle, dim: 0.9 })
   const cx = f.x + f.w / 2
   const orbY = f.top + 42
 
