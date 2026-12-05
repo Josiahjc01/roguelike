@@ -44,6 +44,13 @@ type Actor = {
   dying: boolean
   recoil?: number
   carrierMark?: Phaser.GameObjects.Image
+  /** Blocks walk/idle overwrite while a boss special wind-up plays. */
+  specialLockMs?: number
+  /** Jab phase for gate-bite pose (0..1 loop while attacking). */
+  attackPhase?: number
+  /** Mole dig telegraph: surface → diving → under → rising. */
+  burrow?: 'surface' | 'diving' | 'under' | 'rising'
+  burrowMs?: number
 }
 
 type Overlay =
@@ -311,6 +318,7 @@ export class GameScene extends Phaser.Scene {
       }),
       session.bus.on('onBossSpecial', (event) => {
         this.spawnBossSpecialFx(event.x, event.y - 10, event.kind)
+        this.playBossSpecialAnim(event.defId, event.x, event.y, event.kind)
         const def = enemyById(event.defId)
         if (def?.barks?.length) this.showEnemyBark(def.barks[Math.floor(Math.random() * def.barks.length)]!, event.x, event.y)
       }),
@@ -1326,8 +1334,17 @@ export class GameScene extends Phaser.Scene {
       if (actor.recoil && actor.recoil > 0) {
         actor.recoil = Math.max(0, actor.recoil - delta * 0.065)
       }
-      const sx = Math.round(enemy.x + (actor.recoil ?? 0))
-      const sy = Math.round(enemy.y)
+      if (actor.specialLockMs && actor.specialLockMs > 0) {
+        actor.specialLockMs = Math.max(0, actor.specialLockMs - delta)
+      }
+      this.tickMoleBurrow(actor, enemy, delta)
+      const burrowY = actor.burrow === 'diving' || actor.burrow === 'under' || actor.burrow === 'rising'
+        ? this.moleBurrowOffset(actor)
+        : 0
+      const jabX = enemy.state === 'attack' && !actor.specialLockMs ? this.gateBiteOffset(actor, delta) : 0
+      if (enemy.state !== 'attack') actor.attackPhase = 0
+      const sx = Math.round(enemy.x + (actor.recoil ?? 0) + jabX)
+      const sy = Math.round(enemy.y + burrowY)
       actor.sprite.setPosition(sx, sy)
       actor.sprite.setDepth(180 + enemy.y)
       // Relic carrier telegraph: soft sparkle above the chosen enemy.
@@ -1354,8 +1371,19 @@ export class GameScene extends Phaser.Scene {
         } else if (actor.sprite.isTinted) {
           actor.sprite.clearTint()
         }
-        const key = `${actor.art.key}:${enemy.state === 'attack' ? 'idle' : 'walk'}`
-        if (actor.sprite.anims.currentAnim?.key !== key) actor.sprite.play(key)
+        if (!(actor.specialLockMs && actor.specialLockMs > 0) && actor.burrow !== 'under' && actor.burrow !== 'diving') {
+          const preferAttack =
+            enemy.state === 'attack' && this.anims.exists(`${actor.art.key}:attack`)
+          const animName = preferAttack ? 'attack' : enemy.state === 'attack' ? 'idle' : 'walk'
+          const key = `${actor.art.key}:${animName}`
+          if (actor.sprite.anims.currentAnim?.key !== key) actor.sprite.play(key)
+        }
+      }
+      if (actor.burrow === 'diving' || actor.burrow === 'under' || actor.burrow === 'rising') {
+        const a = actor.burrow === 'under' ? 0.15 : actor.burrow === 'diving' ? 0.45 : 0.7
+        actor.sprite.setAlpha(a)
+      } else if (actor.sprite.alpha !== 1) {
+        actor.sprite.setAlpha(1)
       }
       if (actor.squash > 0) {
         actor.squash -= delta
@@ -1363,6 +1391,14 @@ export class GameScene extends Phaser.Scene {
         actor.sprite.setScale(
           ENEMY_SCALE * (1 + (juice.squash.scaleX - 1) * k),
           ENEMY_SCALE * (1 + (juice.squash.scaleY - 1) * k),
+        )
+      } else if (enemy.state === 'attack' && !(actor.specialLockMs && actor.specialLockMs > 0)) {
+        // Gate bite: looping squash-forward jab when no dedicated attack strip.
+        const phase = actor.attackPhase ?? 0
+        const jab = Math.sin(phase * Math.PI * 2)
+        actor.sprite.setScale(
+          ENEMY_SCALE * (1.08 + jab * 0.1),
+          ENEMY_SCALE * (0.88 - jab * 0.06),
         )
       } else if (actor.sprite.scaleX !== ENEMY_SCALE || actor.sprite.scaleY !== ENEMY_SCALE) {
         actor.sprite.setScale(ENEMY_SCALE, ENEMY_SCALE)
@@ -1616,7 +1652,137 @@ export class GameScene extends Phaser.Scene {
       ease: 'Cubic.Out',
       onComplete: () => ring.destroy(),
     })
-    this.cameras.main.shake(180, kind === 'slam' ? 0.006 : 0.0035)
+    if (!readSettings().reducedMotion) {
+      this.juiceRig?.nudge(kind === 'slam' ? 3 : 1.8, kind === 'slam' ? 200 : 140)
+    }
+  }
+
+  /** Staged wind-up on the boss sprite so specials read as attacks, not only FX rings. */
+  private playBossSpecialAnim(defId: string, x: number, y: number, kind: 'rally' | 'slam'): void {
+    let actor: Actor | undefined
+    let best = 1e9
+    for (const [uid, a] of this.actors) {
+      const enemy = session.sim?.enemies.find((e) => e.uid === uid)
+      if (!enemy || enemy.defId !== defId) continue
+      const d = Math.abs(enemy.x - x) + Math.abs(enemy.y - y)
+      if (d < best) {
+        best = d
+        actor = a
+      }
+    }
+    if (!actor || actor.dying) return
+    const reduced = readSettings().reducedMotion
+    actor.specialLockMs = reduced ? 280 : kind === 'slam' ? 620 : 480
+    this.tweens.killTweensOf(actor.sprite)
+    if (kind === 'rally') {
+      // King: rise + gold flash, then settle.
+      actor.sprite.setTint(0xffd35a)
+      this.tweens.add({
+        targets: actor.sprite,
+        scaleX: ENEMY_SCALE * 1.18,
+        scaleY: ENEMY_SCALE * 1.22,
+        duration: reduced ? 120 : 220,
+        yoyo: true,
+        ease: 'Back.easeOut',
+        onComplete: () => {
+          if (actor && !actor.dying) {
+            actor.sprite.clearTint()
+            actor.sprite.setScale(ENEMY_SCALE, ENEMY_SCALE)
+          }
+        },
+      })
+      this.juiceRig?.burst(x, y - 24, reduced ? 2 : 10, 0xffd35a)
+    } else {
+      // Troll: wind-up raise → slam squash.
+      this.tweens.add({
+        targets: actor.sprite,
+        scaleX: ENEMY_SCALE * 0.92,
+        scaleY: ENEMY_SCALE * 1.28,
+        duration: reduced ? 100 : 240,
+        ease: 'Quad.easeOut',
+        onComplete: () => {
+          if (!actor || actor.dying) return
+          this.tweens.add({
+            targets: actor.sprite,
+            scaleX: ENEMY_SCALE * 1.28,
+            scaleY: ENEMY_SCALE * 0.72,
+            duration: reduced ? 80 : 160,
+            ease: 'Bounce.easeOut',
+            yoyo: true,
+            onComplete: () => {
+              if (actor && !actor.dying) actor.sprite.setScale(ENEMY_SCALE, ENEMY_SCALE)
+            },
+          })
+          this.juiceRig?.burst(x, y - 8, reduced ? 2 : 8, 0xff7a45)
+        },
+      })
+    }
+  }
+
+  private gateBiteOffset(actor: Actor, delta: number): number {
+    actor.attackPhase = ((actor.attackPhase ?? 0) + delta / 420) % 1
+    return -Math.sin((actor.attackPhase ?? 0) * Math.PI * 2) * 4
+  }
+
+  private moleBurrowOffset(actor: Actor): number {
+    const t = Math.max(0, Math.min(1, (actor.burrowMs ?? 0) / 480))
+    if (actor.burrow === 'diving') return t * 10
+    if (actor.burrow === 'under') return 12
+    if (actor.burrow === 'rising') return (1 - t) * 10
+    return 0
+  }
+
+  private tickMoleBurrow(actor: Actor, enemy: EnemyInst, delta: number): void {
+    if (enemy.defId !== 'mole_burrower' || enemy.state === 'dead' || enemy.state === 'attack') {
+      if (actor.burrow && actor.burrow !== 'surface') {
+        actor.burrow = 'surface'
+        actor.burrowMs = 0
+        actor.sprite.setAlpha(1)
+      }
+      return
+    }
+    const inMoatBand = enemy.x <= CONTACT_X + 110 && enemy.x > enemy.stopX + 4
+    if (!actor.burrow) actor.burrow = 'surface'
+    if (actor.burrow === 'surface' && inMoatBand) {
+      actor.burrow = 'diving'
+      actor.burrowMs = 0
+      this.spawnMoleDirtPuff(enemy.x, enemy.y)
+    } else if (actor.burrow === 'diving') {
+      actor.burrowMs = (actor.burrowMs ?? 0) + delta
+      if ((actor.burrowMs ?? 0) >= 480) {
+        actor.burrow = 'under'
+        actor.burrowMs = 0
+      }
+    } else if (actor.burrow === 'under') {
+      actor.burrowMs = (actor.burrowMs ?? 0) + delta
+      if ((actor.burrowMs ?? 0) >= 700 || enemy.x <= enemy.stopX + 18) {
+        actor.burrow = 'rising'
+        actor.burrowMs = 0
+        this.spawnMoleDirtPuff(enemy.x, enemy.y)
+      }
+    } else if (actor.burrow === 'rising') {
+      actor.burrowMs = (actor.burrowMs ?? 0) + delta
+      if ((actor.burrowMs ?? 0) >= 420) {
+        actor.burrow = 'surface'
+        actor.burrowMs = 0
+      }
+    }
+  }
+
+  private spawnMoleDirtPuff(x: number, y: number): void {
+    if (readSettings().reducedMotion) return
+    for (let i = 0; i < 5; i++) {
+      const speck = this.add.rectangle(x + (i - 2) * 3, y - 2, 3, 3, 0x6b4a2e, 0.9).setDepth(450)
+      this.world.add(speck)
+      this.tweens.add({
+        targets: speck,
+        x: speck.x + (i - 2) * 8,
+        y: speck.y - 10 - (i % 3) * 4,
+        alpha: 0,
+        duration: 280 + i * 30,
+        onComplete: () => speck.destroy(),
+      })
+    }
   }
 
   private initAmbientMotes(): void {
