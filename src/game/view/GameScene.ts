@@ -10,7 +10,7 @@ import { AUTO_TAP_CAP } from '../balance'
 import { desktopShell } from '../../modules/settings'
 import { atlases, type AtlasDef } from './assets'
 import { attachJuice, type Juice } from './juice'
-import { C, I, nine, resetScroll, sqButton, txt, type HighResText } from './kit3'
+import { Btn, C, I, nine, resetScroll, sqButton, txt, type HighResText } from './kit3'
 import { cloudDriftSpeed } from './motion'
 import { drawRelicChamber, drawRelicSplash } from './relicChamber'
 import { startNewRun } from './runLauncher'
@@ -36,6 +36,7 @@ type Actor = {
   flash: number
   squash: number
   dying: boolean
+  recoil?: number
 }
 
 type Overlay = 'none' | 'pause' | 'settings' | 'stats' | 'retreat' | 'tavern' | 'dice' | 'lab' | 'chamber' | 'quit'
@@ -118,6 +119,13 @@ export class GameScene extends Phaser.Scene {
   private featToastRoot?: Phaser.GameObjects.Container
   private featToastTimer?: Phaser.Time.TimerEvent
   private combatStatTexts: HighResText[] = []
+  private nibRoot?: Phaser.GameObjects.Container
+  private nibText?: HighResText
+  private nibTimer?: Phaser.Time.TimerEvent
+  private lowHpBarkedWave = 0
+  private comboBarkedWave = 0
+  private moatShimmer?: Phaser.GameObjects.Rectangle
+  private ambientMotes: Array<{ rect: Phaser.GameObjects.Rectangle; vx: number; vy: number; phase: number }> = []
   private slotRoot!: Phaser.GameObjects.Container
   private ambientStop: Array<() => void> = []
 
@@ -159,8 +167,12 @@ export class GameScene extends Phaser.Scene {
     })
     this.castle = this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', 'tier_01_palisade_pristine').setOrigin(0.5, 1)
     this.world.add(this.castle)
+    this.moatShimmer = this.add.rectangle(CONTACT_X + 36, GROUND_Y - 2, 76, 6, 0x4ca8d8, 0.55).setOrigin(0.5, 1).setVisible(false)
+    this.world.add(this.moatShimmer)
     this.briar = this.add.image(CONTACT_X + 36, GROUND_Y, 'briar').setOrigin(0.5, 1)
     this.world.add(this.briar)
+    this.initAmbientMotes()
+    this.initNibBubble()
     this.bars = this.add.graphics()
     this.boxes = this.add.graphics()
     this.world.add(this.bars)
@@ -187,7 +199,13 @@ export class GameScene extends Phaser.Scene {
     session.openScreen = (id) => this.openScreen(id)
     this.off.push(
       session.bus.on('onHit', (event) => {
+        if (event.source === 'tower') {
+          this.spawnTowerArrow(event.x, event.y - 14)
+          return
+        }
         if (event.source !== 'tap') return
+        const actor = this.actors.get(event.uid)
+        if (actor) actor.recoil = event.isBoss ? 2 : event.crit ? 9 : 5
         this.comboCount += 1
         this.comboTimerMs = 1150
         if (this.comboText && this.comboCount >= 5 && this.comboCount % 5 === 0) {
@@ -195,15 +213,42 @@ export class GameScene extends Phaser.Scene {
           this.comboText.setScale(1.22)
           this.tweens.add({ targets: this.comboText, scale: 1, duration: 150, ease: 'Back.easeOut' })
         }
+        if (this.comboCount === 25 && session.sim && this.comboBarkedWave !== session.sim.wave) {
+          this.comboBarkedWave = session.sim.wave
+          this.showNibBark("Now THAT'S a royal finger!")
+        }
+      }),
+      session.bus.on('onKill', (event) => {
+        if (event.isBoss) this.showNibBark('Huzzah! Grab that shiny loot!')
+      }),
+      session.bus.on('onPurchase', (event) => {
+        if (event.id === 'cas_archer_tower' && event.level === 1) {
+          this.showNibBark('Archers on the wall! Jolly good!')
+        }
+      }),
+      session.bus.on('onShamanHeal', (event) => {
+        this.spawnShamanHealFx(event.x, event.y - 12)
+      }),
+      session.bus.on('onBossSpecial', (event) => {
+        this.spawnBossSpecialFx(event.x, event.y - 10, event.kind)
       }),
       session.bus.on('onWaveStart', (event) => {
         this.comboCount = 0
         this.comboTimerMs = 0
         this.waveHintWave = event.wave
         this.waveHintTimerMs = this.bestAtStart < 12 ? 4800 : 0
+        if (event.wave % 10 === 0) this.showNibBark("Eyes up! The big ugly's here!")
+        else if (event.wave === 11) this.showNibBark('Spooky woods! Watch the sky!')
       }),
-      session.bus.on('onCastleDamaged', () => {
+      session.bus.on('onCastleDamaged', (event) => {
         this.castleFlash = juice.flash.durationMs
+        if (session.sim && this.lowHpBarkedWave !== session.sim.wave) {
+          const ratio = event.hp.div(event.maxHp.max(1)).toNumber()
+          if (ratio > 0 && ratio <= 0.25) {
+            this.lowHpBarkedWave = session.sim.wave
+            this.showNibBark('Hold the gate! Tap like mad!')
+          }
+        }
       }),
       session.bus.on('onWaveEnd', () => {
         if (session.sim) session.save?.saveActiveRun(session.sim.exportRunState())
@@ -390,6 +435,18 @@ export class GameScene extends Phaser.Scene {
     if (sim.phase === 'ended') return
     const pause = this.add.container(0, 0)
     this.shopRoot.add(pause)
+    const speedUnlocked = (session.save?.data.runs ?? 0) >= 1 || (session.save?.data.bestWave ?? 0) >= 10 || sim.wave >= 10
+    if (speedUnlocked && this.overlay === 'none' && sim.phase === 'combat') {
+      const fast = sim.timeScale >= 2
+      new Btn(this, pause, this.ui, 562, 3, 34, 18, {
+        label: fast ? '2x' : '1x',
+        variant: fast ? 'gold' : 'brown',
+        onPress: () => {
+          sim.timeScale = sim.timeScale >= 2 ? 1 : 2
+          this.redrawTick += 1
+        },
+      })
+    }
     sqButton(this, pause, this.ui, 600, 3, 18, I.pause, () => this.setOverlay(this.overlay === 'pause' ? 'none' : 'pause'))
     if (this.overlay === 'tavern' || this.overlay === 'dice') return
     // Relic strip opens the chamber between waves.
@@ -461,6 +518,7 @@ export class GameScene extends Phaser.Scene {
     if (sim.godMode) notes.push('QA god')
     this.setTxt(this.qaText, notes.join('  '))
     this.briar.setVisible(sim.stats.zoneSlow > 0 || (session.save?.rank('longGrass') ?? 0) > 0)
+    if (this.moatShimmer) this.moatShimmer.setVisible(sim.stats.zoneSlow > 0)
     if (this.combatStatTexts.length >= 3) {
       this.setTxt(this.combatStatTexts[0], sim.stats.tapDamage.format())
       this.setTxt(this.combatStatTexts[1], `${Math.round(sim.stats.critChance * 100)}`)
@@ -505,6 +563,7 @@ export class GameScene extends Phaser.Scene {
       this.castle.clearTint()
       if (this.castle.frame.name !== frame) this.castle.setFrame(frame)
     }
+    this.tickAmbientMotes(delta, sim.wave >= 11)
   }
 
   // ------------------------------------------------------------------ overlays
@@ -844,7 +903,10 @@ export class GameScene extends Phaser.Scene {
         this.actors.set(enemy.uid, actor)
         session.save?.discover(def.id)
       }
-      actor.sprite.setPosition(Math.round(enemy.x), Math.round(enemy.y))
+      if (actor.recoil && actor.recoil > 0) {
+        actor.recoil = Math.max(0, actor.recoil - delta * 0.065)
+      }
+      actor.sprite.setPosition(Math.round(enemy.x + (actor.recoil ?? 0)), Math.round(enemy.y))
       actor.sprite.setDepth(180 + enemy.y)
       if (actor.flash > 0) {
         actor.flash -= delta
@@ -893,6 +955,127 @@ export class GameScene extends Phaser.Scene {
       for (let i = 0; i < enemy.siegeStacks; i++) {
         this.bars.fillRect(x + i * 3, y - 3, 2, 2)
       }
+    }
+    if (enemy.explodesOnContact && enemy.x < CONTACT_X + 165) {
+      const pulse = Math.floor(this.time.now / 120) % 2 === 0
+      const wx = Math.round(enemy.x)
+      const wy = y - 10
+      this.bars.fillStyle(pulse ? 0xff4a3d : 0xffd35a, 1)
+      this.bars.fillRect(wx - 1, wy, 2, 5)
+      this.bars.fillRect(wx - 1, wy + 6, 2, 2)
+      // Sparking fuse dot
+      this.bars.fillStyle(pulse ? 0xfff0a0 : 0xff8a2b, 1)
+      this.bars.fillRect(wx + 5, y + 6, 2, 2)
+    }
+  }
+
+  private initNibBubble(): void {
+    const c = this.add.container(98, GROUND_Y - 102).setDepth(495).setVisible(false)
+    const bg = this.add.rectangle(0, 0, 176, 20, 0xfff6dc, 0.94).setStrokeStyle(1, 0x2a1a14, 1).setOrigin(0.5, 0.5)
+    const tail = this.add.rectangle(-16, 11, 5, 4, 0xfff6dc, 0.94).setStrokeStyle(1, 0x2a1a14, 1).setOrigin(0.5, 0.5)
+    const label = txt(this, 0, 0, '', 'bold', C.woodDark).setOrigin(0.5, 0.5)
+    c.add([tail, bg, label])
+    this.world.add(c)
+    this.nibRoot = c
+    this.nibText = label
+  }
+
+  private showNibBark(line: string): void {
+    if (!this.nibRoot || !this.nibText || this.overlay !== 'none') return
+    this.nibText.setText(line)
+    const bg = this.nibRoot.list[1] as Phaser.GameObjects.Rectangle | undefined
+    if (bg) bg.setSize(Math.min(230, Math.max(120, Math.ceil(this.nibText.width) + 16)), 20)
+    this.nibRoot.setVisible(true).setAlpha(0).setScale(0.9)
+    this.tweens.killTweensOf(this.nibRoot)
+    this.tweens.add({ targets: this.nibRoot, alpha: 1, scale: 1, duration: 160, ease: 'Back.easeOut' })
+    this.nibTimer?.remove(false)
+    this.nibTimer = this.time.delayedCall(3200, () => {
+      if (!this.nibRoot?.scene) return
+      this.tweens.add({
+        targets: this.nibRoot,
+        alpha: 0,
+        duration: 240,
+        onComplete: () => this.nibRoot?.setVisible(false),
+      })
+    })
+  }
+
+  private spawnTowerArrow(tx: number, ty: number): void {
+    const sx = CASTLE_X + 22
+    const sy = GROUND_Y - 62
+    const arrow = this.add.rectangle(sx, sy, 7, 2, 0xf6e6c2, 1).setStrokeStyle(1, 0x2a1a14, 0.8).setDepth(460)
+    this.world.add(arrow)
+    const state = { t: 0 }
+    this.tweens.add({
+      targets: state,
+      t: 1,
+      duration: 220,
+      ease: 'Linear',
+      onUpdate: () => {
+        if (!arrow.scene) return
+        const u = state.t
+        const x = sx + (tx - sx) * u
+        const y = sy + (ty - sy) * u - Math.sin(u * Math.PI) * 28
+        arrow.setPosition(x, y)
+        const dx = tx - sx
+        const dy = ty - sy - Math.cos(u * Math.PI) * 28 * Math.PI
+        arrow.setRotation(Math.atan2(dy, dx))
+      },
+      onComplete: () => arrow.destroy(),
+    })
+  }
+
+  private spawnShamanHealFx(x: number, y: number): void {
+    const ring = this.add.circle(x, y, 10, 0x5fe87a, 0.22).setStrokeStyle(2, 0x7eff96, 0.9).setDepth(455)
+    this.world.add(ring)
+    this.tweens.add({
+      targets: ring,
+      scale: 4.5,
+      alpha: 0,
+      duration: 480,
+      ease: 'Cubic.Out',
+      onComplete: () => ring.destroy(),
+    })
+  }
+
+  private spawnBossSpecialFx(x: number, y: number, kind: 'rally' | 'slam'): void {
+    const col = kind === 'rally' ? 0xffd35a : 0xff7a45
+    const ring = this.add.circle(x, y, 14, col, 0.25).setStrokeStyle(2, col, 0.95).setDepth(456)
+    this.world.add(ring)
+    this.tweens.add({
+      targets: ring,
+      scale: 4.2,
+      alpha: 0,
+      duration: 520,
+      ease: 'Cubic.Out',
+      onComplete: () => ring.destroy(),
+    })
+    this.cameras.main.shake(180, kind === 'slam' ? 0.006 : 0.0035)
+  }
+
+  private initAmbientMotes(): void {
+    this.ambientMotes = []
+    for (let i = 0; i < 10; i++) {
+      const x = 40 + ((i * 61) % 560)
+      const y = 70 + ((i * 37) % 190)
+      const rect = this.add.rectangle(x, y, 2, 2, 0xfff5c0, 0.45).setDepth(140)
+      this.world.add(rect)
+      this.ambientMotes.push({ rect, vx: -6 - (i % 4) * 2.5, vy: (i % 2 === 0 ? 1 : -1) * 4, phase: i * 0.9 })
+    }
+  }
+
+  private tickAmbientMotes(delta: number, twilight: boolean): void {
+    const dt = delta / 1000
+    const col = twilight ? 0x9ce4ff : 0xfff4c2
+    for (const m of this.ambientMotes) {
+      m.phase += dt * 2.2
+      m.rect.x += m.vx * dt
+      m.rect.y += Math.sin(m.phase) * m.vy * dt
+      if (m.rect.x < 10) m.rect.x = 630
+      if (m.rect.y < 52) m.rect.y = 240
+      if (m.rect.y > 250) m.rect.y = 60
+      if (m.rect.fillColor !== col) m.rect.setFillStyle(col, twilight ? 0.72 : 0.35)
+      m.rect.setAlpha((twilight ? 0.55 : 0.28) + Math.sin(m.phase * 1.4) * 0.2)
     }
   }
 

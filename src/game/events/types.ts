@@ -111,4 +111,6 @@ export type GameEventMap = {
   onRelicDropped: RelicDropPayload
   onRelicPickedUp: RelicPickupPayload
   onMenu: { screen: MenuScreenId; open?: boolean }
+  onShamanHeal: { x: number; y: number; healed: number }
+  onBossSpecial: { defId: string; x: number; y: number; kind: 'rally' | 'slam' }
 }
