@@ -162,6 +162,11 @@ export class GameScene extends Phaser.Scene {
   private featToastRoot?: Phaser.GameObjects.Container
   private featToastTimer?: Phaser.Time.TimerEvent
   private combatStatTexts: HighResText[] = []
+  private damageSplitText?: HighResText
+  private damageSplitBar?: Phaser.GameObjects.Rectangle
+  private damageSplitTap?: Phaser.GameObjects.Rectangle
+  private damageSplitCrit?: Phaser.GameObjects.Rectangle
+  private damageSplitTower?: Phaser.GameObjects.Rectangle
   private nibRoot?: Phaser.GameObjects.Container
   private nibText?: HighResText
   private nibTimer?: Phaser.Time.TimerEvent
@@ -546,7 +551,22 @@ export class GameScene extends Phaser.Scene {
     this.hintText = txt(this, 320, 40, '', 'light').setOrigin(0.5, 0)
     this.comboText = txt(this, 14, 34, '', 'bold', C.gold).setOrigin(0, 0)
     this.qaText = txt(this, 12, 312, '', 'light', C.gold)
-    h.add([this.hintText, this.comboText, this.qaText])
+    // Live damage-split strip (tap / crit / tower) during combat
+    this.damageSplitText = txt(this, 470, 34, '', 'body', C.gold).setOrigin(1, 0)
+    this.damageSplitBar = this.add.rectangle(470, 48, 90, 5, 0x2a1a14, 0.9).setOrigin(1, 0)
+    this.damageSplitTap = this.add.rectangle(381, 49, 0, 3, 0xeab544, 1).setOrigin(0, 0)
+    this.damageSplitCrit = this.add.rectangle(381, 49, 0, 3, 0xe05a47, 1).setOrigin(0, 0)
+    this.damageSplitTower = this.add.rectangle(381, 49, 0, 3, 0x5aa8e6, 1).setOrigin(0, 0)
+    h.add([
+      this.hintText,
+      this.comboText,
+      this.qaText,
+      this.damageSplitText,
+      this.damageSplitBar,
+      this.damageSplitTap,
+      this.damageSplitCrit,
+      this.damageSplitTower,
+    ])
     // Bottom strip: combat readout (wave) / quick-buy favorites (shop) + FEAT/horn + relic slots.
     this.slotRoot = this.add.container(0, 0)
     h.add(this.slotRoot)
@@ -728,7 +748,13 @@ export class GameScene extends Phaser.Scene {
       (sim.godMode ? ' QA god' : '')
     const featVisible = Boolean(this.featToastRoot?.visible)
     const favoritesSig = (session.save?.data.quickBuySlots ?? DEFAULT_QUICK_BUY).join(',')
-    const sig = `${goldJson}|${crownsJson}|${gems}|${hpJson}|${maxHpJson}|${sim.wave}|${sim.kills}|${waveCallout}|${showCombo ? this.comboCount : 0}|${qa}|${tapJson}|${critPct}|${hornState}|${sim.phase}|${this.overlay}|${featVisible}|${sim.stats.zoneSlow}|${session.save?.rank('longGrass') ?? 0}|${favoritesSig}`
+    const bd = sim.damageBySource
+    const bdTotal = bd.tap + bd.crit + bd.tower
+    const splitSig =
+      bdTotal > 0
+        ? `${Math.round((bd.tap / bdTotal) * 100)}-${Math.round((bd.crit / bdTotal) * 100)}-${Math.round((bd.tower / bdTotal) * 100)}`
+        : '0'
+    const sig = `${goldJson}|${crownsJson}|${gems}|${hpJson}|${maxHpJson}|${sim.wave}|${sim.kills}|${waveCallout}|${showCombo ? this.comboCount : 0}|${qa}|${tapJson}|${critPct}|${hornState}|${sim.phase}|${this.overlay}|${featVisible}|${sim.stats.zoneSlow}|${session.save?.rank('longGrass') ?? 0}|${favoritesSig}|${splitSig}`
     if (sig === this.hudSig) {
       if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
       return
@@ -811,6 +837,28 @@ export class GameScene extends Phaser.Scene {
       slot.icon.setAlpha(a)
       slot.coin.setAlpha(a).setVisible(!maxed)
       slot.cost.setAlpha(a)
+    }
+    if (this.damageSplitText && this.damageSplitBar && this.damageSplitTap && this.damageSplitCrit && this.damageSplitTower) {
+      const showSplit = sim.phase === 'combat' && this.overlay === 'none' && bdTotal > 0
+      this.damageSplitText.setVisible(showSplit)
+      this.damageSplitBar.setVisible(showSplit)
+      this.damageSplitTap.setVisible(showSplit)
+      this.damageSplitCrit.setVisible(showSplit)
+      this.damageSplitTower.setVisible(showSplit)
+      if (showSplit) {
+        const tapPct = Math.round((bd.tap / bdTotal) * 100)
+        const critShare = Math.round((bd.crit / bdTotal) * 100)
+        const towerPct = Math.max(0, 100 - tapPct - critShare)
+        this.setTxt(this.damageSplitText, `T${tapPct} C${critShare} W${towerPct}`)
+        const barW = 88
+        const wTap = Math.round((barW * tapPct) / 100)
+        const wCrit = Math.round((barW * critShare) / 100)
+        const wTwr = Math.max(0, barW - wTap - wCrit)
+        const x0 = 381
+        this.damageSplitTap.setPosition(x0, 49).setSize(Math.max(0, wTap), 3)
+        this.damageSplitCrit.setPosition(x0 + wTap, 49).setSize(Math.max(0, wCrit), 3)
+        this.damageSplitTower.setPosition(x0 + wTap + wCrit, 49).setSize(Math.max(0, wTwr), 3)
+      }
     }
     if (this.hornRoot && this.hornLabel && this.hornBg) {
       const showHorn = sim.phase === 'combat' && this.overlay === 'none' && !featVisible

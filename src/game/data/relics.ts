@@ -32,6 +32,14 @@ export type RelicTierRule = {
   maxStacks: number
 }
 
+export type RelicSetDef = {
+  id: string
+  name: string
+  description: string
+  pieces: string[]
+  thresholds: Array<{ count: number; effects: Effect[] }>
+}
+
 type RawRelicJson = {
   tiers: Record<RelicTier, RelicTierRule>
   drops: {
@@ -41,10 +49,18 @@ type RawRelicJson = {
     chanceCap: number
     luck_mult_default: number
     maxPerRun: number
+    pityWaves?: number
   }
   stacking: {
     copyFalloff: number
   }
+  sets?: Array<{
+    id: string
+    name: string
+    description: string
+    pieces: string[]
+    thresholds: Array<{ count: number; effects: Array<{ kind: string; amount: number }> }>
+  }>
   items: Array<{
     id: string
     name: string
@@ -66,6 +82,36 @@ const RAW = relicsJson as unknown as RawRelicJson
 export const RELIC_TIERS = RAW.tiers
 export const RELIC_DROP_RULES = RAW.drops
 export const RELIC_COPY_FALLOFF = RAW.stacking.copyFalloff
+export const RELIC_PITY_WAVES = Math.max(0, Math.floor(RAW.drops.pityWaves ?? 0))
+
+export const RELIC_SETS: RelicSetDef[] = (RAW.sets ?? []).map((set) => ({
+  id: set.id,
+  name: set.name,
+  description: set.description,
+  pieces: set.pieces,
+  thresholds: set.thresholds.map((t) => ({
+    count: t.count,
+    effects: t.effects.map((e) => ({ kind: e.kind as EffectKind, amount: e.amount })),
+  })),
+}))
+
+/** Distinct set pieces held (stacks count as one piece). */
+export function heldSetPieceCount(held: HeldRelic[], set: RelicSetDef): number {
+  const ids = new Set(held.map((h) => h.id))
+  return set.pieces.filter((id) => ids.has(id)).length
+}
+
+/** All active set-bonus effects for the current held relics. */
+export function activeSetEffects(held: HeldRelic[]): Effect[] {
+  const out: Effect[] = []
+  for (const set of RELIC_SETS) {
+    const count = heldSetPieceCount(held, set)
+    for (const thr of set.thresholds) {
+      if (count >= thr.count) out.push(...thr.effects)
+    }
+  }
+  return out
+}
 
 export const RELICS: RelicDef[] = RAW.items.map((item) => ({
   id: item.id,
@@ -122,13 +168,15 @@ export function rollWaveRelic(
   held: HeldRelic[],
   luckMult = RELIC_DROP_RULES.luck_mult_default,
   forceDrop = false,
+  dryWaves = 0,
 ): RelicRollResult {
   const totalHeld = held.reduce((sum, h) => sum + h.stacks, 0)
   if (RELICS.length === 0 || wave < RELIC_DROP_RULES.minWave || totalHeld >= RELIC_DROP_RULES.maxPerRun) {
     return { relic: null, fallbackGoldMult: 0 }
   }
 
-  if (!forceDrop) {
+  const pityHit = RELIC_PITY_WAVES > 0 && dryWaves >= RELIC_PITY_WAVES
+  if (!forceDrop && !pityHit) {
     const chance = relicDropChance(luck, luckMult)
     if (rng() >= chance) return { relic: null, fallbackGoldMult: 0 }
   }
