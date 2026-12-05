@@ -1,8 +1,6 @@
 import type { HighResText } from './kit3'
 import { nine } from './kit3'
 import Phaser from 'phaser'
-import { ACHIEVEMENTS } from '../../modules/achievements'
-import { COPY } from '../../modules/copy'
 import { screenshakeIntensity, readSettings } from '../../modules/settings'
 import juice from '../data/juice.json'
 import { session } from '../session'
@@ -209,15 +207,7 @@ export function attachJuice(
     if (scene.anims.exists(`${view.art.key}:hit`)) {
       view.sprite.play(`${view.art.key}:hit`)
     }
-    if (!readSettings().reducedMotion) {
-      view.sprite.x += juice.knockback.px
-      scene.tweens.add({
-        targets: view.sprite,
-        x: view.sprite.x - juice.knockback.px,
-        duration: juice.knockback.durationMs,
-        ease: 'Quad.easeOut',
-      })
-    }
+    // Knockback tween omitted: GameScene.syncActors owns hit recoil via actor.recoil.
   }
 
   const toastQueue: string[] = []
@@ -301,8 +291,8 @@ export function attachJuice(
           )
         }
       }
-      if (event.source === 'tap') {
-        spawnSlash(event.x, event.y - 16, event.crit)
+      if (event.source === 'tap' && !event.crit) {
+        spawnSlash(event.x, event.y - 16, false)
         sim()?.requestHitstop(juice.hitstop.hitMs)
       }
     }),
@@ -364,12 +354,7 @@ export function attachJuice(
       if (event.x || event.y) burst(event.x, event.y, juice.particles.purchase, 0xffc857)
     }),
   )
-  off.push(
-    session.bus.on('onAchievement', (event) => {
-      const def = ACHIEVEMENTS.find((a) => a.id === event.id)
-      toast(COPY.featToast(def?.name ?? event.id))
-    }),
-  )
+  // Feat unlock toast lives on GameScene's bottom HUD chip (avoids duplicate slide-up toast).
   off.push(
     session.bus.on('onTavernLoan', (event) => {
       if (event.gold.gt(0)) {

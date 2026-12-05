@@ -133,6 +133,9 @@ export class GameScene extends Phaser.Scene {
   private autoNextTimerMs = 0
   private slotRoot!: Phaser.GameObjects.Container
   private ambientStop: Array<() => void> = []
+  private readonly liveActorUids = new Set<number>()
+  private hudSig = ''
+  private hornPressEnabled = false
 
   constructor() {
     super('game')
@@ -514,6 +517,7 @@ export class GameScene extends Phaser.Scene {
         w: 102,
         h: 24,
         onPress: () => {
+          if (!this.hornPressEnabled) return
           sim.activateWarHorn()
         },
       })
@@ -532,30 +536,21 @@ export class GameScene extends Phaser.Scene {
     })
   }
 
-  private hintOverride = ''
-
   private setTxt(obj: HighResText, next: string): void {
     if (obj.text !== next) obj.setText(next)
   }
 
   private refreshHud(sim: RunSim): void {
-    this.setTxt(this.goldText, sim.gold.format())
-    this.setTxt(this.crownText, session.save?.data.crowns.format() ?? '0')
     const gems = sim.gems ?? 0
-    this.gemIcon.setVisible(gems > 0)
-    this.gemText.setVisible(gems > 0)
-    if (gems > 0) this.setTxt(this.gemText, String(gems))
-    const max = sim.stats.maxHp.max(1)
-    const ratio = Math.max(0, Math.min(1, sim.castleHp.div(max).toNumber()))
-    const fw = Math.round((HP_W - 4) * ratio)
-    if (fw !== this.hpFillW) {
-      this.hpFillW = fw
-      this.hpFill.setVisible(fw >= 3)
-      if (fw >= 3) this.hpFill.setTexture(nine(this, 'bar_fill_red', fw, 8))
-    }
-    this.setTxt(this.hpText, `${sim.castleHp.format()}/${max.format()}`)
-    this.setTxt(this.waveText, `Wave ${sim.wave}`)
-    this.setTxt(this.killText, String(sim.kills))
+    const maxHpJson = sim.stats.maxHp.toJSON()
+    const hpJson = sim.castleHp.toJSON()
+    const goldJson = sim.gold.toJSON()
+    const crownsJson = session.save?.data.crowns.toJSON() ?? '0'
+    const tapJson = sim.stats.tapDamage.toJSON()
+    const critPct = Math.round(sim.stats.critChance * 100)
+    const hornState =
+      sim.warHornActive > 0 ? `a${sim.warHornActive.toFixed(1)}` : sim.warHornCd > 0 ? `c${Math.ceil(sim.warHornCd)}` : 'r'
+    const showCombo = sim.phase === 'combat' && this.overlay === 'none' && this.comboCount >= 5
     let waveCallout = ''
     if (sim.phase === 'combat' && this.overlay === 'none') {
       if (sim.wave === 1 && sim.kills < 3) {
@@ -568,9 +563,35 @@ export class GameScene extends Phaser.Scene {
         else if (sim.wave === 11) waveCallout = 'Welcome to Twilight Woods! Watch out for Cave Bats!'
       }
     }
-    const hint = this.hintOverride || waveCallout
-    this.setTxt(this.hintText, hint)
-    const showCombo = sim.phase === 'combat' && this.overlay === 'none' && this.comboCount >= 5
+    const qa =
+      (session.autoTapRate > 0 ? `QA auto ${session.autoTapRate}/s` : '') +
+      (sim.timeScale !== 1 && sim.timeScale !== 2 ? ` QA ${sim.timeScale}x` : '') +
+      (sim.godMode ? ' QA god' : '')
+    const featVisible = Boolean(this.featToastRoot?.visible)
+    const sig = `${goldJson}|${crownsJson}|${gems}|${hpJson}|${maxHpJson}|${sim.wave}|${sim.kills}|${waveCallout}|${showCombo ? this.comboCount : 0}|${qa}|${tapJson}|${critPct}|${hornState}|${sim.phase}|${this.overlay}|${featVisible}|${sim.stats.zoneSlow}|${session.save?.rank('longGrass') ?? 0}`
+    if (sig === this.hudSig) {
+      if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
+      return
+    }
+    this.hudSig = sig
+
+    this.setTxt(this.goldText, sim.gold.format())
+    this.setTxt(this.crownText, session.save?.data.crowns.format() ?? '0')
+    this.gemIcon.setVisible(gems > 0)
+    this.gemText.setVisible(gems > 0)
+    if (gems > 0) this.setTxt(this.gemText, String(gems))
+    const maxN = Math.max(1, sim.stats.maxHp.toNumber())
+    const ratio = Math.max(0, Math.min(1, sim.castleHp.toNumber() / maxN))
+    const fw = Math.round((HP_W - 4) * ratio)
+    if (fw !== this.hpFillW) {
+      this.hpFillW = fw
+      this.hpFill.setVisible(fw >= 3)
+      if (fw >= 3) this.hpFill.setTexture(nine(this, 'bar_fill_red', fw, 8))
+    }
+    this.setTxt(this.hpText, `${sim.castleHp.format()}/${sim.stats.maxHp.format()}`)
+    this.setTxt(this.waveText, `Wave ${sim.wave}`)
+    this.setTxt(this.killText, String(sim.kills))
+    this.setTxt(this.hintText, waveCallout)
     const comboLabel = !showCombo
       ? ''
       : this.comboCount >= 30
@@ -583,20 +604,17 @@ export class GameScene extends Phaser.Scene {
       const col = this.comboCount >= 30 ? '#ff6a3d' : this.comboCount >= 15 ? '#ffb830' : '#f4cf52'
       if (this.comboText.style.color !== col) this.comboText.setColor(col)
     }
-    const notes = []
-    if (session.autoTapRate > 0) notes.push(`QA auto ${session.autoTapRate}/s`)
-    if (sim.timeScale !== 1 && sim.timeScale !== 2) notes.push(`QA ${sim.timeScale}x`)
-    if (sim.godMode) notes.push('QA god')
-    this.setTxt(this.qaText, notes.join('  '))
+    this.setTxt(this.qaText, qa.trim())
     this.briar.setVisible(sim.stats.zoneSlow > 0 || (session.save?.rank('longGrass') ?? 0) > 0)
     if (this.moatShimmer) this.moatShimmer.setVisible(sim.stats.zoneSlow > 0)
     if (this.combatStatTexts.length >= 3) {
       this.setTxt(this.combatStatTexts[0], sim.stats.tapDamage.format())
-      this.setTxt(this.combatStatTexts[1], `${Math.round(sim.stats.critChance * 100)}`)
+      this.setTxt(this.combatStatTexts[1], `${critPct}`)
       this.setTxt(this.combatStatTexts[2], sim.stats.maxHp.format())
     }
     if (this.hornRoot && this.hornLabel && this.hornBg) {
-      const showHorn = sim.phase === 'combat' && this.overlay === 'none' && !this.featToastRoot?.visible
+      const showHorn = sim.phase === 'combat' && this.overlay === 'none' && !featVisible
+      this.hornPressEnabled = showHorn
       this.hornRoot.setVisible(showHorn)
       if (showHorn) {
         if (sim.warHornActive > 0) {
@@ -610,6 +628,8 @@ export class GameScene extends Phaser.Scene {
           if (this.hornBg.fillColor !== 0x3b2518) this.hornBg.setFillStyle(0x3b2518, 0.94).setStrokeStyle(1, 0xeab544, 0.95)
         }
       }
+    } else {
+      this.hornPressEnabled = false
     }
     if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
   }
@@ -634,7 +654,7 @@ export class GameScene extends Phaser.Scene {
   private syncCastle(delta: number): void {
     const sim = session.sim
     if (!sim) return
-    const ratio = sim.castleHp.div(sim.stats.maxHp.max(1)).toNumber()
+    const ratio = sim.castleHp.toNumber() / Math.max(1, sim.stats.maxHp.toNumber())
     const state = ratio <= 0 ? 'rubble' : ratio < 0.4 ? 'damaged' : ratio < 0.75 ? 'cracked' : 'pristine'
     const tier = CASTLE_TIERS[Math.max(0, Math.min(CASTLE_TIERS.length - 1, sim.castleTier()))]
     const frame = `${tier}_${state}`
@@ -658,6 +678,7 @@ export class GameScene extends Phaser.Scene {
         if (this.autoNextTimerMs <= 0) {
           sim.openShop()
           sim.beginNextWave()
+          session.save?.saveActiveRun(sim.exportRunState())
         }
       }
     } else if (sim.phase !== 'recap') {
@@ -981,7 +1002,9 @@ export class GameScene extends Phaser.Scene {
   private syncActors(delta: number): void {
     const sim = session.sim
     if (!sim) return
-    const activeUids = new Set(sim.enemies.map((e) => e.uid))
+    const activeUids = this.liveActorUids
+    activeUids.clear()
+    for (const enemy of sim.enemies) activeUids.add(enemy.uid)
     for (const [uid, actor] of this.actors.entries()) {
       if (!activeUids.has(uid) && !actor.dying) {
         actor.sprite.destroy()
@@ -1033,14 +1056,16 @@ export class GameScene extends Phaser.Scene {
     if (session.showHitboxes) {
       this.boxes.lineStyle(1, 0xff44aa, 1)
       for (const enemy of sim.enemies) {
-        const size = Math.round((enemyById(enemy.defId).size === 'boss' ? 44 : enemyById(enemy.defId).size === 'elite' ? 30 : 22) * ENEMY_SCALE)
+        const sizeKey = enemyById(enemy.defId).size
+        const size = Math.round((sizeKey === 'boss' ? 44 : sizeKey === 'elite' ? 30 : 22) * ENEMY_SCALE)
         this.boxes.strokeRect(Math.round(enemy.x - size / 2), Math.round(enemy.y - size), size, size)
       }
     }
   }
 
   private drawBar(enemy: EnemyInst): void {
-    const ratio = Math.max(0, Math.min(1, enemy.hp.div(enemy.maxHp.max(1)).toNumber()))
+    const maxHp = Math.max(1, enemy.maxHp.toNumber())
+    const ratio = Math.max(0, Math.min(1, enemy.hp.toNumber() / maxHp))
     const width = enemy.boss ? 36 : 16
     const height = enemy.boss ? 40 : enemyById(enemy.defId).size === 'elite' ? 28 : 20
     const x = Math.round(enemy.x - width / 2)
@@ -1310,7 +1335,8 @@ function pickEnemy(sim: RunSim, x: number, y: number): EnemyInst | null {
   let bestD = Infinity
   for (const enemy of sim.enemies) {
     if (enemy.state === 'dead') continue
-    const baseSz = enemyById(enemy.defId).size === 'boss' ? 48 : enemyById(enemy.defId).size === 'elite' ? 32 : 24
+    const sizeKey = enemyById(enemy.defId).size
+    const baseSz = sizeKey === 'boss' ? 48 : sizeKey === 'elite' ? 32 : 24
     const size = Math.round(baseSz * ENEMY_SCALE)
     const cx = enemy.x
     const cy = enemy.y - size * 0.45

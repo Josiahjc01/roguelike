@@ -72,6 +72,8 @@ export type EnemyInst = {
   carryingRelicId: string | null
   carryingRelicFallbackGold: number
   abilityT?: number
+  /** Fractional Bramble Moat damage accumulator (avoids max(1)/frame DPS inflation). */
+  moatAcc?: number
   state: 'walk' | 'attack' | 'dead'
 }
 
@@ -341,9 +343,22 @@ export class RunSim {
     this.tickLightning(dt)
     this.tickTower(dt)
     this.tickEnemies(dt)
-    this.enemies = this.enemies.filter((enemy) => enemy.state !== 'dead')
+    this.compactEnemies()
     if (this.phase !== 'combat') return
     this.tickClear(dt)
+  }
+
+  /** Drop dead enemies in place (no per-tick array alloc). */
+  private compactEnemies(): void {
+    const list = this.enemies
+    let write = 0
+    for (let i = 0; i < list.length; i++) {
+      const enemy = list[i]
+      if (enemy.state === 'dead') continue
+      if (write !== i) list[write] = enemy
+      write += 1
+    }
+    if (write < list.length) list.length = write
   }
 
   nextRandom(): number {
@@ -772,20 +787,7 @@ export class RunSim {
       relicId: idx === carrierIndex ? (roll.relic?.id ?? null) : null,
       relicFallbackGold: idx === carrierIndex ? roll.fallbackGoldMult : 0,
     }))
-    this.spawnWait = this.spawnQueue.shift()?.delay ?? 0.5
-    if (this.spawnQueue.length > 0 || rawList.length > 0) {
-      const firstId = rawList[0]?.id
-      if (firstId) {
-        const firstQueued = {
-          id: firstId,
-          delay: this.spawnWait,
-          relicId: carrierIndex === 0 ? (roll.relic?.id ?? null) : null,
-          relicFallbackGold: carrierIndex === 0 ? roll.fallbackGoldMult : 0,
-        }
-        this.spawnQueue.unshift(firstQueued)
-        this.spawnWait = firstQueued.delay
-      }
-    }
+    this.spawnWait = this.spawnQueue[0]?.delay ?? 0.5
 
     this.waveStats.push({
       wave: this.wave,
@@ -870,9 +872,22 @@ export class RunSim {
     this.lightningT -= dt
     if (this.lightningT > 0) return
     this.lightningT = this.stats.lightningInterval
-    const living = this.enemies.filter((enemy) => enemy.state !== 'dead')
-    if (living.length === 0) return
-    const target = living[Math.floor(this.rng() * living.length)]
+    let living = 0
+    for (const enemy of this.enemies) {
+      if (enemy.state !== 'dead') living += 1
+    }
+    if (living === 0) return
+    let pick = Math.floor(this.rng() * living)
+    let target: EnemyInst | null = null
+    for (const enemy of this.enemies) {
+      if (enemy.state === 'dead') continue
+      if (pick === 0) {
+        target = enemy
+        break
+      }
+      pick -= 1
+    }
+    if (!target) return
     const damage = this.stats.lightningDamage.max(1).round()
     this.applyHit(target, damage, false, 'lightning')
   }
@@ -927,11 +942,17 @@ export class RunSim {
         const mul = slowMultiplier(enemy.slowResist, this.stats.globalSlow, this.stats.zoneSlow, inZone)
         enemy.x -= enemy.speed * mul * dt
         if (!enemy.flying && this.stats.moatDps > 0 && inZone) {
-          const moatDmg = Big.from(this.stats.moatDps * dt).max(1).round()
-          enemy.hp = enemy.hp.minus(moatDmg)
-          if (enemy.hp.lte(0)) {
-            this.applyHit(enemy, Big.from(1), false, 'tower')
-            continue
+          enemy.moatAcc = (enemy.moatAcc ?? 0) + this.stats.moatDps * dt
+          if (enemy.moatAcc >= 1) {
+            const dealt = Math.floor(enemy.moatAcc)
+            enemy.moatAcc -= dealt
+            const moatDmg = Big.from(dealt)
+            if (enemy.hp.lte(moatDmg)) {
+              this.applyHit(enemy, moatDmg, false, 'tower')
+              continue
+            }
+            enemy.hp = enemy.hp.minus(moatDmg)
+            this.damageBySource.tower += dealt
           }
         }
         if (enemy.x <= enemy.stopX) {
@@ -944,7 +965,8 @@ export class RunSim {
         if (enemy.attackT <= 0) {
           enemy.attackT = enemy.attackInterval
           this.damageCastle(enemy)
-          if (enemy.explodesOnContact && (enemy.state as string) !== 'dead') {
+          if (enemy.explodesOnContact) {
+            // Sacrifice without kill rewards (intentional — don't farm gold from gate detonations).
             enemy.hp = Big.zero
             enemy.state = 'dead'
             enemy.siegeStacks = 0
