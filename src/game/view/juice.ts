@@ -59,6 +59,10 @@ export function attachJuice(
   let shakeAmp = 0
   const off: Array<() => void> = []
   const rng = mulberry32(sim()?.seed ?? 4242)
+  /** Persistent Phantom Hand companion (Legacy might capstone / auto-tap). */
+  let phantomHand: Phaser.GameObjects.Image | Phaser.GameObjects.Arc | null = null
+  let phantomBob = 0
+  let phantomStrikeMs = 0
 
   const spawnSlash = (x: number, y: number, crit: boolean) => {
     if (readSettings().reducedMotion) return
@@ -211,21 +215,57 @@ export function attachJuice(
     })
   }
 
-  /** Small squire/hand ping so auto-tap hits read on the field. */
+  const ensurePhantomHand = () => {
+    if (phantomHand?.scene) return phantomHand
+    const hasLegacy =
+      scene.textures.exists('legacy_icons') && scene.textures.get('legacy_icons').has('leg_mgt_4')
+    phantomHand = hasLegacy
+      ? scene.add.image(CASTLE_X + 40, GROUND_Y - 40, 'legacy_icons', 'leg_mgt_4').setDepth(472).setAlpha(0.55).setScale(1.1)
+      : scene.textures.exists('icons')
+        ? scene.add.image(CASTLE_X + 40, GROUND_Y - 40, 'icons', 'icon_autotap').setDepth(472).setAlpha(0.55).setScale(1.05)
+        : scene.add.circle(CASTLE_X + 40, GROUND_Y - 40, 6, 0xc8e8ff, 0.55).setDepth(472)
+    if ('setTint' in phantomHand) (phantomHand as Phaser.GameObjects.Image).setTint(0xb8d8ff)
+    world.add(phantomHand)
+    return phantomHand
+  }
+
+  const destroyPhantomHand = () => {
+    phantomHand?.destroy()
+    phantomHand = null
+  }
+
+  /** Strike the ethereal hand at the hit; fall back to a brief ping if Reduced Motion. */
   const squirePing = (x: number, y: number) => {
     if (readSettings().reducedMotion) return
-    const hand = scene.textures.exists('icons')
-      ? scene.add.image(x, y - 10, 'icons', 'icon_autotap').setDepth(470).setAlpha(0.95).setScale(0.85)
-      : scene.add.circle(x, y - 10, 4, 0xfff6dc, 0.9).setDepth(470)
-    world.add(hand)
+    const hand = ensurePhantomHand()
+    phantomStrikeMs = 180
+    scene.tweens.killTweensOf(hand)
     scene.tweens.add({
       targets: hand,
+      x,
+      y: y - 14,
+      alpha: 0.95,
+      scale: 1.35,
+      duration: 90,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (hand.scene) hand.setAlpha(0.55).setScale(1.1)
+      },
+    })
+    // Soft afterimage so each auto-tap still pops.
+    const ghost = scene.textures.exists('icons')
+      ? scene.add.image(x, y - 10, 'icons', 'icon_autotap').setDepth(471).setAlpha(0.5).setScale(0.7)
+      : scene.add.circle(x, y - 10, 3, 0xfff6dc, 0.5).setDepth(471)
+    world.add(ghost)
+    scene.tweens.add({
+      targets: ghost,
       y: y - 22,
       alpha: 0,
-      scale: 1.25,
-      duration: 280,
+      scale: 1.2,
+      duration: 220,
       ease: 'Quad.easeOut',
-      onComplete: () => hand.destroy(),
+      onComplete: () => ghost.destroy(),
     })
   }
 
@@ -452,6 +492,32 @@ export function attachJuice(
     nudge,
     burst,
     update(ms) {
+      // Phantom Hand companion: float near the front enemy while auto-tap is live.
+      const run = sim()
+      const autoOn = (run?.stats.autoTapRate ?? 0) > 0 && run?.phase === 'combat'
+      if (autoOn && run && !readSettings().reducedMotion) {
+        const hand = ensurePhantomHand()
+        phantomBob += ms / 1000
+        if (phantomStrikeMs > 0) phantomStrikeMs -= ms
+        let frontX = CASTLE_X + 80
+        let frontY = GROUND_Y - 20
+        let bestX = 1e9
+        for (const e of run.enemies) {
+          if (e.state === 'dead') continue
+          if (e.x < bestX) {
+            bestX = e.x
+            frontX = e.x - 18
+            frontY = e.y - 28
+          }
+        }
+        if (phantomStrikeMs <= 0) {
+          hand.x += (frontX - hand.x) * Math.min(1, ms / 180)
+          hand.y += (frontY + Math.sin(phantomBob * 3.2) * 4 - hand.y) * Math.min(1, ms / 180)
+          hand.setAlpha(0.5 + Math.sin(phantomBob * 2.4) * 0.12)
+        }
+      } else if (phantomHand) {
+        destroyPhantomHand()
+      }
       if (shakeT > 0) {
         shakeT -= ms
         const mag = shakeAmp * Math.max(0, shakeT / Math.max(1, shakeDuration))
@@ -502,6 +568,7 @@ export function attachJuice(
       for (const unsub of off) unsub()
       for (const floater of floaters) floater.text.destroy()
       for (const bit of bits) bit.image.destroy()
+      destroyPhantomHand()
     },
   }
 }
