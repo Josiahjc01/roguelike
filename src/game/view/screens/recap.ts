@@ -1,4 +1,5 @@
 import { ENEMIES } from '../../data/enemies'
+import { nextThreatScout } from '../../data/scout'
 import { latestWaveClear, type WaveClearTileId } from '../../../modules/waveClear'
 import { session } from '../../session'
 import { atlases } from '../assets'
@@ -87,6 +88,11 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
   })
   if (defeated.length === 0) root.add(txt(scene, f.left + 8, ey + 34, 'Nothing defeated.', 'body'))
   if (isBest) root.add(txt(scene, f.right - 8, f.top - 4, `NEW BEST: WAVE ${Math.max(best, sim.wave)}!`, 'bold', C.goldDark).setOrigin(1, 0))
+
+  const scout = nextThreatScout(sim.wave)
+  if (scout) {
+    root.add(txt(scene, f.x + f.w / 2, f.y + f.h - 52, scout, 'body', C.woodMid).setOrigin(0.5, 0.5).setMaxWidth(f.w - 36))
+  }
 
   new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 32, 180, LAYOUT.btn.primaryH, {
     label: summary.toTheShop,

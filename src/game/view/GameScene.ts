@@ -349,10 +349,20 @@ export class GameScene extends Phaser.Scene {
         this.comboCelebrated = 0
         this.waveHintWave = event.wave
         this.waveHintTimerMs =
-          event.wave === 21 || this.bestAtStart < 12 || [3, 5, 7, 10, 11].includes(event.wave) ? 4800 : 0
+          event.wave === 21 ||
+          event.wave === 16 ||
+          event.wave === 22 ||
+          event.wave === 36 ||
+          this.bestAtStart < 12 ||
+          [3, 5, 7, 10, 11, 20, 30].includes(event.wave)
+            ? 4800
+            : 0
         if (event.wave % 10 === 0) this.showNibBark("Eyes up! The big ugly's here!")
         else if (event.wave === 11) this.showNibBark('Spooky woods! Watch the sky!')
+        else if (event.wave === 16) this.showNibBark('Swamp ahead — boots get sticky!')
         else if (event.wave === 21) this.showNibBark('Night Keep! Watch the shadows!')
+        else if (event.wave === 22) this.showNibBark('Moles under the moat!')
+        else if (event.wave === 36) this.showNibBark('Iron Wardens in the sky!')
       }),
       session.bus.on('onCastleDamaged', (event) => {
         this.castleFlash = juice.flash.durationMs
@@ -797,7 +807,12 @@ export class GameScene extends Phaser.Scene {
         else if (sim.wave === 7) waveCallout = 'Goblin Sappers explode on the gate — tap them first!'
         else if (sim.wave === 10) waveCallout = 'BOSS WAVE: Defeat the Goblin King for a Relic & Twilight Woods!'
         else if (sim.wave === 11) waveCallout = 'Welcome to Twilight Woods! Watch out for Cave Bats!'
+        else if (sim.wave === 16) waveCallout = 'Swamp stretch — murky ground between twilight and night.'
+        else if (sim.wave === 20) waveCallout = 'BOSS WAVE: Mossy Siege Troll — slam hits the gate hard!'
         else if (sim.wave === 21) waveCallout = 'Night Keep! The meadow has gone dark...'
+        else if (sim.wave === 22) waveCallout = 'Mole Burrowers dig under moats — retarget pierce/crit!'
+        else if (sim.wave === 30) waveCallout = 'BOSS WAVE: Wraith Queen silences the War Horn!'
+        else if (sim.wave === 36) waveCallout = 'Iron Wardens — armored fliers over the moat!'
       }
     }
     const qa =
@@ -959,7 +974,11 @@ export class GameScene extends Phaser.Scene {
       this.hornPressEnabled = showHorn
       this.hornRoot.setVisible(showHorn)
       if (showHorn) {
-        if (sim.warHornActive > 0) {
+        if (sim.hornSilenced) {
+          const left = Math.max(0, sim.hornSilenceUntil - sim.elapsed)
+          this.setTxt(this.hornLabel, `MUTE ${left.toFixed(1)}s`)
+          if (this.hornBg.fillColor !== 0x2a1a38) this.hornBg.setFillStyle(0x2a1a38, 0.96).setStrokeStyle(1, 0xb48cff, 1)
+        } else if (sim.warHornActive > 0) {
           this.setTxt(this.hornLabel, `ROAR ${sim.warHornActive.toFixed(1)}s`)
           if (this.hornBg.fillColor !== 0x6b2f16) this.hornBg.setFillStyle(0x6b2f16, 0.96).setStrokeStyle(1, 0xffd35a, 1)
         } else if (sim.warHornCd > 0) {
@@ -1702,8 +1721,8 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private spawnBossSpecialFx(x: number, y: number, kind: 'rally' | 'slam'): void {
-    const col = kind === 'rally' ? 0xffd35a : 0xff7a45
+  private spawnBossSpecialFx(x: number, y: number, kind: 'rally' | 'slam' | 'silence'): void {
+    const col = kind === 'rally' ? 0xffd35a : kind === 'silence' ? 0xb48cff : 0xff7a45
     const ring = this.add.circle(x, y, 14, col, 0.25).setStrokeStyle(2, col, 0.95).setDepth(456)
     this.world.add(ring)
     this.tweens.add({
@@ -1714,13 +1733,27 @@ export class GameScene extends Phaser.Scene {
       ease: 'Cubic.Out',
       onComplete: () => ring.destroy(),
     })
+    if (kind === 'silence' && !readSettings().reducedMotion) {
+      for (let i = 0; i < 3; i++) {
+        const halo = this.add.circle(x, y - 8, 8 + i * 4, 0xb48cff, 0.12).setStrokeStyle(1, 0xd4b8ff, 0.8).setDepth(457)
+        this.world.add(halo)
+        this.tweens.add({
+          targets: halo,
+          scale: 3.2,
+          alpha: 0,
+          delay: i * 70,
+          duration: 480,
+          onComplete: () => halo.destroy(),
+        })
+      }
+    }
     if (!readSettings().reducedMotion) {
-      this.juiceRig?.nudge(kind === 'slam' ? 3 : 1.8, kind === 'slam' ? 200 : 140)
+      this.juiceRig?.nudge(kind === 'slam' ? 3 : kind === 'silence' ? 2.2 : 1.8, kind === 'slam' ? 200 : 140)
     }
   }
 
   /** Staged wind-up on the boss sprite so specials read as attacks, not only FX rings. */
-  private playBossSpecialAnim(defId: string, x: number, y: number, kind: 'rally' | 'slam'): void {
+  private playBossSpecialAnim(defId: string, x: number, y: number, kind: 'rally' | 'slam' | 'silence'): void {
     let actor: Actor | undefined
     let best = 1e9
     for (const [uid, a] of this.actors) {
@@ -1754,6 +1787,26 @@ export class GameScene extends Phaser.Scene {
         },
       })
       this.juiceRig?.burst(x, y - 24, reduced ? 2 : 10, 0xffd35a)
+    } else if (kind === 'silence') {
+      actor.sprite.setTint(0xb48cff)
+      this.tweens.add({
+        targets: actor.sprite,
+        scaleX: ENEMY_SCALE * 1.12,
+        scaleY: ENEMY_SCALE * 1.16,
+        alpha: 0.7,
+        duration: reduced ? 120 : 260,
+        yoyo: true,
+        ease: 'Sine.easeInOut',
+        onComplete: () => {
+          if (actor && !actor.dying) {
+            actor.sprite.clearTint()
+            actor.sprite.setAlpha(1)
+            actor.sprite.setScale(ENEMY_SCALE, ENEMY_SCALE)
+          }
+        },
+      })
+      this.juiceRig?.burst(x, y - 24, reduced ? 2 : 12, 0xb48cff)
+      this.showNibBark('The horn went quiet!')
     } else {
       // Troll: wind-up raise → slam squash.
       this.tweens.add({

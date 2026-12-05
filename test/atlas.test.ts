@@ -9,10 +9,12 @@ const ENEMY_KEYS = [
   'goblin_king',
   'goblin_shieldbearer',
   'goblin_sprinter',
+  'iron_warden',
   'mole_burrower',
   'mossy_siege_troll',
   'mushroom_shaman',
   'ogre_brute',
+  'wraith_queen',
 ]
 
 describe('atlases', () => {

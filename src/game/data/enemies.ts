@@ -122,12 +122,12 @@ export const ENEMIES: EnemyDef[] = [
     barks: ['SMASH.', 'CRUNCH.', 'BIG!'],
   }),
   makeEnemy('goblin_king', 'goblin_king', {
-    title: 'Boss (waves 10, 30...)',
+    title: 'Boss (waves 10, 40...)',
     blurb: 'Sovereign of the horde. Brings a crown and a deep health bar.',
     barks: ['KNEEL.', 'MINE.', 'TAXES!'],
   }),
   makeEnemy('mossy_siege_troll', 'mossy_siege_troll', {
-    title: 'Boss (waves 20, 40...)',
+    title: 'Boss (waves 20, 50...)',
     blurb: 'Ancient siege troll hauling a battering log.',
     barks: ['TIMBER.', 'CRUSH.', 'GRRR.'],
   }),
@@ -136,6 +136,18 @@ export const ENEMIES: EnemyDef[] = [
     blurb: 'Digs under the moat and briars. Armored dirt clods soak taps.',
     barks: ['Dig!', 'Dirt!', 'Squeak!'],
     slowResist: 1,
+  }),
+  makeEnemy('iron_warden', 'iron_warden', {
+    title: 'Sky plate',
+    blurb: 'Armored flier that sails over moat and briar. Pierce or raw taps crack the plating.',
+    barks: ['Clang!', 'Hold!', 'Fall!'],
+    hover: 52,
+    slowResist: 1,
+  }),
+  makeEnemy('wraith_queen', 'wraith_queen', {
+    title: 'Boss (waves 30, 60...)',
+    blurb: 'Spectral sovereign. Her silence aura mutes the War Horn mid-roar.',
+    barks: ['HUSH.', 'KNEEL.', 'FADE.'],
   }),
 ]
 

@@ -1,5 +1,6 @@
 import { crownsFor } from '../../balance'
 import { ENVIRONMENTAL_EFFECTS, type EnvironmentalEffectDef } from '../../data/environment'
+import { nextThreatScout } from '../../data/scout'
 import { CASTLE_UPGRADES, TAP_UPGRADES, upgradeNodeCost, upgradeRequirementsMet, type UpgradeDef } from '../../data/upgrades'
 import { RELIC_SETS, heldSetPieceCount, RELICS } from '../../data/relics'
 import { session } from '../../session'
@@ -219,6 +220,10 @@ export function drawShop(
 
   // Bottom row: tavern / lab / relics, wide Next wave
   const by = f.y + f.h - 30
+  const scout = nextThreatScout(sim.wave)
+  if (scout) {
+    root.add(txt(scene, f.x + f.w / 2, by - 14, scout, 'body', C.woodMid).setOrigin(0.5, 0.5).setMaxWidth(f.w - 28))
+  }
   const relicCount = sim.relics.reduce((n, r) => n + r.stacks, 0)
   const tavernReady = sim.wave >= 3 && sim.gold.gte(20) && sim.tavernGamblesThisVisit === 0
   new Btn(scene, root, ui, f.left, by, 74, 22, {

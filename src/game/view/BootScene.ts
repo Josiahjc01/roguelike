@@ -61,6 +61,7 @@ export class BootScene extends Phaser.Scene {
       // Backgrounds — layered meadow (still 01) + tavern/dice hubs
       loader.image('field', 'assets/bg/field.png')
       loader.image('field_twilight', 'assets/bg/field_twilight.png')
+      loader.image('field_swamp', 'assets/bg/field_swamp.png')
       loader.image('field_night', 'assets/bg/field_night.png')
       loader.image('cloud', 'assets/bg/cloud.png')
       loader.image('menu_sky', 'assets/bg/menu_sky.png')

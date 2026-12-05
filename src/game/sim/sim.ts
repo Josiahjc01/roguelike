@@ -172,6 +172,8 @@ export class RunSim {
   private towerT = 0
   warHornCd = 0
   warHornActive = 0
+  /** Wraith Queen silence: blocks War Horn until this elapsed time. */
+  hornSilenceUntil = 0
   /** Base War Horn cooldown before crown/shop ranks. */
   readonly warHornBaseCd = 28
   /** Base War Horn duration before crown/shop ranks. */
@@ -601,12 +603,17 @@ export class RunSim {
   activateWarHorn(): boolean {
     if (this.paused || this.phase !== 'combat' || this.warHornCd > 0) return false
     if (ascensionBlocksHorn(this.ascensionMods)) return false
+    if (this.elapsed < this.hornSilenceUntil) return false
     const duration = this.warHornDuration
     if (duration <= 0) return false
     this.warHornActive = duration
     this.warHornCd = this.warHornMaxCd
     this.bus.emit('onWarHorn', { duration })
     return true
+  }
+
+  get hornSilenced(): boolean {
+    return this.elapsed < this.hornSilenceUntil
   }
 
   tapFront(): boolean {
@@ -1038,7 +1045,8 @@ export class RunSim {
             if (healed > 0) this.bus.emit('onShamanHeal', { x: enemy.x, y: enemy.y, healed })
           } else if (enemy.boss) {
             enemy.abilityT = 8.5
-            const kind = enemy.defId === 'goblin_king' ? 'rally' : 'slam'
+            const kind: 'rally' | 'slam' | 'silence' =
+              enemy.defId === 'goblin_king' ? 'rally' : enemy.defId === 'wraith_queen' ? 'silence' : 'slam'
             if (kind === 'rally') {
               // Goblin King: whip nearby allies into a speed spike for a few seconds.
               for (const ally of this.enemies) {
@@ -1048,6 +1056,11 @@ export class RunSim {
                   ally.buffSpeedUntil = this.elapsed + 3.2
                 }
               }
+            } else if (kind === 'silence') {
+              // Wraith Queen: snuff the War Horn and mute Q for a few seconds.
+              this.warHornActive = 0
+              this.hornSilenceUntil = this.elapsed + 4.5
+              this.warHornCd = Math.max(this.warHornCd, 3)
             } else {
               // Siege Troll slam: gate smash + brief charge toward the wall.
               enemy.buffSpeedMult = 2.2

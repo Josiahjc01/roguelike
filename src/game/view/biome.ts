@@ -1,6 +1,6 @@
 import type { RunSim } from '../sim/sim'
 
-export type BiomeKey = 'field' | 'field_twilight' | 'field_night'
+export type BiomeKey = 'field' | 'field_twilight' | 'field_swamp' | 'field_night'
 
 export type EnvLook = {
   biome: BiomeKey
@@ -33,7 +33,7 @@ export function resolveEnvLook(sim: RunSim, texturesExist: (key: string) => bool
 
   let look: EnvLook = { ...DEFAULT }
 
-  // Wave-band plates when nothing stronger is owned.
+  // Wave-band plates when nothing stronger is owned: field → twilight (≥11) → swamp (≥16) → night (≥21).
   if (sim.wave >= 21 && texturesExist('field_night')) {
     look = {
       ...look,
@@ -41,6 +41,15 @@ export function resolveEnvLook(sim: RunSim, texturesExist: (key: string) => bool
       moteColor: 0xa8c8ff,
       moteAlpha: 0.55,
       tint: 0xb8c8e8,
+    }
+  } else if (sim.wave >= 16 && texturesExist('field_swamp')) {
+    look = {
+      ...look,
+      biome: 'field_swamp',
+      moteColor: 0xb8e090,
+      moteAlpha: 0.55,
+      tint: 0xb8c898,
+      fog: true,
     }
   } else if (sim.wave >= 11 && texturesExist('field_twilight')) {
     look = {
