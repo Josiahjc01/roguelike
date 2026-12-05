@@ -188,15 +188,38 @@ function drawInterior(
   attachTavernFire(scene, camLayer, top, midH, painted, tab)
 
   const spy = sim.tavernSpyState
-  const quip = sim.tavernLoanDefaulted
-    ? QUIPS.defaulted
-    : spy
-      ? spy.succeeded
-        ? QUIPS.spyWin
-        : QUIPS.spyLose
-      : sim.tavernDebt.gt(0)
-        ? QUIPS.debt
-        : QUIPS.idle
+  const quip =
+    tab === 'borrow'
+      ? sim.tavernLoanDefaulted
+        ? 'Heh! 250% cap hit — half your wave gold is mine till we are even!'
+        : sim.tavernDebt.gt(0)
+          ? 'Tick-tock, Your Majesty. Interest climbs every wave you dodge me.'
+          : sim.gold.lt(25)
+            ? 'Pockets jingling with lint? I can float you a royal tab.'
+            : 'Need quick coin for the shop? My rates are... mostly legal.'
+      : tab === 'spy'
+        ? spy
+          ? spy.succeeded
+            ? QUIPS.spyWin
+            : QUIPS.spyLose
+          : sim.wave >= 10
+            ? 'Twilight goblins travel in packs. Pay my fee and I will mark their weak spots.'
+            : 'Slip me a few coins and I will scout the next wave for you.'
+        : sim.tavernLoanDefaulted
+          ? QUIPS.defaulted
+          : spy
+            ? spy.succeeded
+              ? QUIPS.spyWin
+              : QUIPS.spyLose
+            : sim.tavernDebt.gt(0)
+              ? QUIPS.debt
+              : sim.tavernGamblesThisVisit > 0
+                ? 'Hot dice tonight! Care to press your luck or save the coin?'
+                : sim.wave >= 11
+                  ? 'Made it to the Twilight Woods, eh? Pull up a stool, Your Majesty.'
+                  : sim.gold.gte(150)
+                    ? 'Heavy coin purse! The dice table is calling your name.'
+                    : QUIPS.idle
   root.add(scene.add.rectangle(120, top + 16, 400, 18, C.outline, 0.65).setOrigin(0, 0))
   root.add(txt(scene, 320, top + 25, `"${quip}"`, 'bold', C.cream).setOrigin(0.5, 0.5).setMaxWidth(380))
 }

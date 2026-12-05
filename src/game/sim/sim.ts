@@ -70,6 +70,7 @@ export type EnemyInst = {
   siegeStacks: number
   carryingRelicId: string | null
   carryingRelicFallbackGold: number
+  abilityT?: number
   state: 'walk' | 'attack' | 'dead'
 }
 
@@ -826,6 +827,7 @@ export class RunSim {
       siegeStacks: 0,
       carryingRelicId,
       carryingRelicFallbackGold,
+      abilityT: def.id === 'mushroom_shaman' ? 4.2 : boss ? 7.0 : undefined,
       state: 'walk',
     }
     enemy.hp = enemy.maxHp
@@ -864,6 +866,32 @@ export class RunSim {
     for (const enemy of this.enemies) {
       if (this.phase !== 'combat') return
       if (enemy.state === 'dead') continue
+      if (enemy.abilityT !== undefined) {
+        enemy.abilityT -= dt
+        if (enemy.abilityT <= 0) {
+          if (enemy.defId === 'mushroom_shaman') {
+            enemy.abilityT = 4.5
+            let healed = 0
+            for (const ally of this.enemies) {
+              if (ally.state === 'dead' || ally.uid === enemy.uid) continue
+              if (ally.x > CONTACT_X + 180 && Math.abs(ally.x - enemy.x) <= 85 && ally.hp.lt(ally.maxHp)) {
+                const amt = ally.maxHp.times(0.015).max(1).round()
+                ally.hp = ally.hp.plus(amt).min(ally.maxHp)
+                healed += 1
+              }
+            }
+            if (healed > 0) this.bus.emit('onShamanHeal', { x: enemy.x, y: enemy.y, healed })
+          } else if (enemy.boss) {
+            enemy.abilityT = 8.5
+            this.bus.emit('onBossSpecial', {
+              defId: enemy.defId,
+              x: enemy.x,
+              y: enemy.y,
+              kind: enemy.defId === 'goblin_king' ? 'rally' : 'slam',
+            })
+          }
+        }
+      }
       if (enemy.x > enemy.stopX) {
         const inZone = enemy.x <= CONTACT_X + this.stats.slowRadius
         const mul = slowMultiplier(enemy.slowResist, this.stats.globalSlow, this.stats.zoneSlow, inZone)
