@@ -205,7 +205,7 @@ export class MetaScene extends Phaser.Scene {
     const save = session.save!
     const root = this.root
     // Still 01: TAPKEEP wordmark with crown + critter (logo_still when Art shipped it).
-    const logoKey = this.textures.exists('logo_still') ? 'logo_still' : 'logo'
+    const logoKey = this.textures.exists('logo_still') ? 'logo_still' : this.textures.exists('logo') ? 'logo' : 'logo_still'
     const logo = this.add.image(320, 48, logoKey).setOrigin(0.5, 0.5)
     root.add(logo)
     this.ambientStop.push(attachLogoCritter(this, logo))
