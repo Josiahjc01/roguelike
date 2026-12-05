@@ -18,6 +18,7 @@ import { drawCrownTree } from './screens/crownTree'
 import { drawLegacyScreen } from './screens/legacy'
 import { drawAscensionScreen } from './screens/ascension'
 import { drawFeats } from './screens/feats'
+import { drawControls } from './screens/controls'
 import { drawConfirm, drawSettings } from './screens/settings'
 import { drawStats } from './screens/stats'
 import { PointerUi } from './ui'
@@ -198,7 +199,11 @@ export class MetaScene extends Phaser.Scene {
             session.sim = null
             void save.wipe().then(() => this.scene.restart({ screen: 'main' }))
           },
+          onControls: () => this.go('controls'),
         })
+        return
+      case 'controls':
+        drawControls(ctx, { onBack: () => this.go('settings') })
         return
       default:
         this.drawMain()

@@ -60,11 +60,11 @@ function buildLean(sim: RunSim): string | null {
   return scored[0][0]
 }
 
-export const SHOP_TABS: Array<{ id: ShopTab; icon: typeof I.sword; title: string }> = [
-  { id: 'tap', icon: I.sword, title: 'Tap' },
-  { id: 'castle', icon: I.shield, title: 'Castle' },
-  { id: 'env', icon: I.weather, title: 'Environment' },
-  { id: 'stats', icon: I.crown, title: 'Crowns' },
+export const SHOP_TABS: Array<{ id: ShopTab; icon: typeof I.sword; title: string; short: string }> = [
+  { id: 'tap', icon: I.sword, title: 'Tap', short: 'Tap' },
+  { id: 'castle', icon: I.shield, title: 'Castle', short: 'Keep' },
+  { id: 'env', icon: I.weather, title: 'Environment', short: 'Env' },
+  { id: 'stats', icon: I.crown, title: 'Stats', short: 'Info' },
 ]
 
 function reqLabel(def: UpgradeDef, sim: RunSim): string | null {
@@ -110,8 +110,8 @@ export function drawShop(
     y: 46,
     w: 470,
     h: 268,
-    title: meta.title === 'Crowns' ? 'Run Stats' : `${meta.title} Upgrades`.replace('Environment Upgrades', 'Environment'),
-    tabs: SHOP_TABS.map((t) => ({ id: t.id, icon: t.icon })),
+    title: meta.id === 'stats' ? 'Run Stats' : meta.id === 'env' ? 'Environment' : `${meta.title} Upgrades`,
+    tabs: SHOP_TABS.map((t) => ({ id: t.id, icon: t.icon, label: t.short })),
     activeTab: o.tab,
     onTab: (id) => o.setTab(id as ShopTab),
     dim: 0.25,
@@ -119,7 +119,7 @@ export function drawShop(
   // Top info row: wave flag, kills, (gems), gold total right-aligned
   const iy = f.top - 2
   root.add(scene.add.image(f.left, iy, 'icons', 'icon_wave_flag').setOrigin(0, 0))
-  root.add(txt(scene, f.left + 18, iy + 3, `Wave ${sim.wave} cleared`, 'bold'))
+  root.add(txt(scene, f.left + 18, iy + 3, `After wave ${sim.wave}`, 'bold'))
   root.add(scene.add.image(f.left + 150, iy, 'icons', 'icon_skull').setOrigin(0, 0))
   root.add(txt(scene, f.left + 168, iy + 3, `${sim.kills}`, 'bold'))
   if (o.tab === 'env') {
@@ -132,9 +132,10 @@ export function drawShop(
   if (o.tab === 'tap' || o.tab === 'castle') {
     const modes: BuyMode[] = [1, 5, 'max']
     const nextMode = modes[(modes.indexOf(buyMode) + 1) % modes.length]
-    new Btn(scene, root, ui, f.left + 218, iy - 1, 52, 16, {
-      label: buyMode === 'max' ? 'Buy Max' : `Buy x${buyMode}`,
+    new Btn(scene, root, ui, f.left + 218, iy - 1, 58, 16, {
+      label: buyMode === 'max' ? 'Qty Max' : `Qty ×${buyMode}`,
       variant: buyMode === 1 ? 'brown' : 'gold',
+      a11y: 'Cycle bulk buy quantity',
       onPress: () => {
         buyMode = nextMode
         ctx.redraw()
@@ -209,9 +210,7 @@ export function drawShop(
         scene,
         f.x + f.w / 2,
         f.y + f.h - 42,
-        sim.wave === 1
-          ? 'Tip: Buy Pointy Finger to boost every tap, or save for Stone Walls & Archer Tower!'
-          : 'Tip: Try Castle tab for Archer Tower auto-fire, or stack Tap upgrades!',
+        sim.wave === 1 ? 'Tip: Pointy Finger boosts every tap.' : 'Tip: Castle tab → Archer Tower auto-fire.',
         'body',
         C.goldDark,
       ).setOrigin(0.5, 0),
@@ -226,6 +225,10 @@ export function drawShop(
   }
   const relicCount = sim.relics.reduce((n, r) => n + r.stacks, 0)
   const tavernReady = sim.wave >= 3 && sim.gold.gte(20) && sim.tavernGamblesThisVisit === 0
+  const favorites = session.save?.data.quickBuySlots ?? []
+  if (!scout && favorites.length > 0 && (o.tab === 'tap' || o.tab === 'castle')) {
+    root.add(txt(scene, f.left, by - 14, '★ pin → bottom quick-buy', 'body', C.woodMid).setOrigin(0, 0.5))
+  }
   new Btn(scene, root, ui, f.left, by, 74, 22, {
     label: 'Tavern',
     icon: I.mug,

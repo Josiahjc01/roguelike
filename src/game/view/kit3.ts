@@ -331,23 +331,38 @@ export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, u
   const start = root.length
   if (o.dim !== 0) root.add(scene.add.rectangle(0, 0, 640, 360, C.night, o.dim ?? 0.45).setOrigin(0, 0))
   ui.add({ x: 0, y: 0, w: 640, h: 360, silent: true })
-  const tabW = 34
-  const drawTab = (tab: { id: string; icon: IconRef }, i: number, active: boolean) => {
+  const labeled = Boolean(o.tabs?.some((t) => t.label))
+  const tabW = labeled ? 56 : 34
+  const tabH = labeled ? 28 : 18
+  const drawTab = (tab: { id: string; icon: IconRef; label?: string }, i: number, active: boolean) => {
     const tx = x + 8 + i * (tabW + 2)
-    const ty = y - (active ? 17 : 15)
-    const img = scene.add.image(tx, ty, nine(scene, active ? 'tab_on' : 'tab_off', tabW, active ? 20 : 18)).setOrigin(0, 0)
-    const ic = scene.add.image(tx + tabW / 2 - 8, ty + 2, tab.icon.key, tab.icon.frame).setOrigin(0, 0)
+    const ty = y - (active ? tabH - 1 : tabH - 3)
+    const img = scene.add.image(tx, ty, nine(scene, active ? 'tab_on' : 'tab_off', tabW, active ? tabH + 2 : tabH)).setOrigin(0, 0)
+    const ic = scene.add.image(tx + 4, ty + 2, tab.icon.key, tab.icon.frame).setOrigin(0, 0)
     if (!active) ic.setAlpha(0.8)
     root.add([img, ic])
-    ui.add({ x: tx, y: ty, w: tabW, h: 18, onPress: () => o.onTab?.(tab.id) })
+    if (tab.label) {
+      // tab_on is parchment (dark ink); tab_off is dark wood (cream ink).
+      const cap = txt(scene, tx + 22, ty + 7, tab.label, 'bold', active ? C.woodDark : C.cream)
+      root.add(cap)
+    }
+    ui.add({
+      x: tx,
+      y: ty,
+      w: tabW,
+      h: tabH + 2,
+      label: tab.label ?? tab.id,
+      onPress: () => o.onTab?.(tab.id),
+    })
   }
-  o.tabs?.forEach((tab, i) => {
-    if (tab.id !== o.activeTab) drawTab(tab, i, false)
-  })
+  // Panel first, then ALL tabs on top so inactive labels are not buried under parchment.
   root.add(scene.add.rectangle(x + 3, y + 3, o.w, o.h, C.outline, 0.35).setOrigin(0, 0))
   // Design LAYOUT.modal.border ~8 / Art frame_riveted 12-slice when available
   root.add(scene.add.image(x, y, chromeNine(scene, 'modal', o.w, o.h)).setOrigin(0, 0))
   ui.add({ x, y, w: o.w, h: o.h, silent: true })
+  o.tabs?.forEach((tab, i) => {
+    if (tab.id !== o.activeTab) drawTab(tab, i, false)
+  })
   o.tabs?.forEach((tab, i) => {
     if (tab.id === o.activeTab) drawTab(tab, i, true)
   })
@@ -517,10 +532,12 @@ export function row(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui:
     bw.destroy()
     badge(scene, root, priceX - pinW - badgeW - 6, y + 8, spec.badge)
   }
-  if (spec.effect) {
+  // Skip effect text when a lock/need badge is present — avoids colliding with "Need …" pills.
+  if (spec.effect && !spec.badge) {
     const fx = x + 30 + 158
-    const ew = priceX - pinW - (spec.badge ? badgeW + 10 : 6) - fx
-    const eff = txt(scene, fx + Math.max(0, ew) / 2, y + 10, spec.effect, 'bold', C.woodMid).setOrigin(0.5, 0)
+    const ew = Math.max(40, priceX - pinW - 6 - fx)
+    const eff = txt(scene, fx + ew / 2, y + 10, spec.effect, 'bold', C.woodMid).setOrigin(0.5, 0)
+    if (eff.width > ew) eff.setMaxWidth(ew)
     root.add(eff)
   }
   if (spec.onPin) {

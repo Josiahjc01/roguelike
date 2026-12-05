@@ -121,8 +121,16 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
     ui.add({ x: sx, y: sy, w: SLOT.size, h: SLOT.size, onPress: () => openInspect(entry) })
   })
   if (entries.length === 0) {
-    root.add(scene.add.image(170, 300, nine(scene, 'modal', 300, 26)).setOrigin(0, 0))
-    root.add(txt(scene, 320, 308, opts.mode === 'run' ? 'No relics yet. Rare enemies carry them from wave 10.' : 'Nothing found yet.', 'body').setOrigin(0.5, 0))
+    root.add(scene.add.image(170, 278, nine(scene, 'modal', 300, 26)).setOrigin(0, 0))
+    root.add(
+      txt(
+        scene,
+        320,
+        286,
+        opts.mode === 'run' ? 'No relics yet — rare foes carry them from wave 10.' : 'Nothing found yet.',
+        'body',
+      ).setOrigin(0.5, 0),
+    )
   }
 
   ui.hover = (x, y) => {
@@ -135,17 +143,17 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
     }
   }
 
-  // High-contrast footer plaque: tier legend + hint
+  // High-contrast footer plaque: tier legend (left) + inspect hint (right), spaced apart
   root.add(scene.add.image(112, 318, nine(scene, 'modal', 428, 32)).setOrigin(0, 0))
   let lx = 126
   for (const tier of ['common', 'rare', 'epic', 'legendary']) {
     root.add(scene.add.rectangle(lx, 331, 8, 8, TIER_COLOR[tier]).setOrigin(0, 0).setStrokeStyle(1, C.outline))
-    const label = tier.charAt(0).toUpperCase() + tier.slice(1)
-    const t = txt(scene, lx + 12, 329, label, 'bold', C.outline)
+    const short = tier === 'legendary' ? 'Legend' : tier.charAt(0).toUpperCase() + tier.slice(1)
+    const t = txt(scene, lx + 12, 329, short, 'bold', C.outline)
     root.add(t)
-    lx += Math.ceil(t.width) + 22
+    lx += Math.ceil(t.width) + 16
   }
-  root.add(txt(scene, 526, 329, 'Hover to lift · Tap to inspect', 'bold', C.woodDark).setOrigin(1, 0))
+  root.add(txt(scene, 526, 329, 'Tap to inspect', 'bold', C.woodDark).setOrigin(1, 0))
   new Btn(scene, root, ui, 14, 326, 84, 22, { label: 'Back', icon: I.back, onPress: opts.onClose })
 
   let inspect: Phaser.GameObjects.Container | null = null

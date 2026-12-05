@@ -143,6 +143,7 @@ export class GameScene extends Phaser.Scene {
   private overlay: Overlay = 'none'
   private quickSlots: QuickSlot[] = []
   private combatStatIcons: Phaser.GameObjects.Image[] = []
+  private combatStatTags: Phaser.GameObjects.GameObject[] = []
   private enemyBarkRoot?: Phaser.GameObjects.Container
   private enemyBarkText?: HighResText
   private enemyBarkTimer?: Phaser.Time.TimerEvent
@@ -274,6 +275,16 @@ export class GameScene extends Phaser.Scene {
     this.relicBar = this.add.container(RELIC_BAR_X, RELIC_BAR_Y).setDepth(852)
     this.refreshRelicBar()
     this.shopRoot = this.add.container(0, 0).setDepth(900)
+    // Soft-land / first-wave coaching
+    if (session.sim.wave > 1 && session.sim.kills === 0) {
+      this.flashHint(`Soft-land: starting at wave ${session.sim.wave}`)
+    } else if (session.sim.wave === 1 && session.sim.kills === 0) {
+      this.time.delayedCall(400, () => {
+        if (session.sim?.wave === 1 && (session.sim?.kills ?? 0) < 3) {
+          this.flashHint('Tap goblins · Pause for Controls')
+        }
+      })
+    }
     session.pointer = (pointer, phase) => {
       if (phase === 'down') this.onDown(pointer)
       if (phase === 'move') this.ui.move(pointer.id, pointer.x, pointer.y)
@@ -603,7 +614,8 @@ export class GameScene extends Phaser.Scene {
     icon(524, I.skull)
     this.killText = txt(this, 543, 7, '0', 'light')
     h.add([this.goldText, this.crownText, this.gemIcon, this.gemText, this.hpFill, this.hpText, this.waveText, this.killText])
-    this.hintText = txt(this, 320, 40, '', 'light').setOrigin(0.5, 0)
+    // Hints sit below the top HUD + damage-split strip so banners stay readable.
+    this.hintText = txt(this, 320, 56, '', 'light').setOrigin(0.5, 0)
     this.comboText = txt(this, 14, 34, '', 'bold', C.gold).setOrigin(0, 0)
     this.qaText = txt(this, 12, 312, '', 'light', C.gold)
     // Live damage-split strip (tap / crit / tower) during combat
@@ -636,13 +648,14 @@ export class GameScene extends Phaser.Scene {
     this.slotRoot = this.add.container(0, 0)
     h.add(this.slotRoot)
     const by = BOTTOM_Y + 6
-    const combat: Array<{ icon: typeof I.sword; x: number }> = [
-      { icon: I.sword, x: 8 },
-      { icon: I.crit, x: 70 },
-      { icon: I.heart, x: 132 },
+    const combat: Array<{ icon: typeof I.sword; x: number; tag: string }> = [
+      { icon: I.sword, x: 8, tag: 'Tap' },
+      { icon: I.crit, x: 70, tag: 'Crit' },
+      { icon: I.heart, x: 132, tag: 'HP' },
     ]
     this.combatStatTexts = []
     this.combatStatIcons = []
+    this.combatStatTags = []
     for (const row of combat) {
       const ic = this.add.image(row.x, by, row.icon.key, row.icon.frame).setOrigin(0, 0)
       this.slotRoot.add(ic)
@@ -650,6 +663,9 @@ export class GameScene extends Phaser.Scene {
       const label = txt(this, row.x + 20, by + 3, '0', 'light')
       this.slotRoot.add(label)
       this.combatStatTexts.push(label)
+      const tag = txt(this, row.x + 20, by + 14, row.tag, 'bold', C.cream).setOrigin(0, 0)
+      this.slotRoot.add(tag)
+      this.combatStatTags.push(tag)
     }
     this.quickSlots = []
     const favorites = session.save?.data.quickBuySlots ?? DEFAULT_QUICK_BUY
@@ -665,13 +681,14 @@ export class GameScene extends Phaser.Scene {
       this.slotRoot.add([bg, iconImg, coin, cost])
       this.quickSlots.push({ id, bg, icon: iconImg, cost, coin, state: '', down: false })
     })
-    const toastBox = this.add.container(0, 0).setVisible(false)
-    toastBox.add(this.add.image(196, BOTTOM_Y + 3, nine(this, 'slot_normal', 170, 24)).setOrigin(0, 0))
-    toastBox.add(this.add.image(202, by, 'icons', 'icon_crown').setOrigin(0, 0))
-    this.featLabel = txt(this, 222, BOTTOM_Y + 15, '', 'light').setOrigin(0, 0.5)
+    // Feat toast floats under the top HUD — never covers the War Horn chip.
+    const toastBox = this.add.container(220, TOP_H + 4).setVisible(false)
+    toastBox.add(this.add.image(0, 0, nine(this, 'slot_normal', 200, 22)).setOrigin(0, 0))
+    toastBox.add(this.add.image(6, 3, 'icons', 'icon_crown').setOrigin(0, 0))
+    this.featLabel = txt(this, 26, 11, '', 'light').setOrigin(0, 0.5)
     toastBox.add(this.featLabel)
     this.featToastRoot = toastBox
-    this.slotRoot.add(toastBox)
+    this.hudRoot.add(toastBox)
     // Royal War Horn active ability chip (bottom HUD, left of relic slots)
     const hornBox = this.add.container(204, BOTTOM_Y + 3).setVisible(false)
     const hornBg = this.add.rectangle(0, 0, 102, 24, 0x3b2518, 0.94).setStrokeStyle(1, 0xeab544, 0.95).setOrigin(0, 0)
@@ -695,9 +712,10 @@ export class GameScene extends Phaser.Scene {
     const speedUnlocked = (session.save?.data.runs ?? 0) >= 1 || (session.save?.data.bestWave ?? 0) >= 10 || sim.wave >= 10
     if (speedUnlocked && this.overlay === 'none' && (sim.phase === 'combat' || sim.phase === 'recap')) {
       const fast = sim.timeScale >= 2
-      new Btn(this, pause, this.ui, 312, BOTTOM_Y + 4, 36, 22, {
-        label: fast ? '2x' : '1x',
+      new Btn(this, pause, this.ui, 300, BOTTOM_Y + 4, 48, 22, {
+        label: fast ? '2×[F]' : '1×[F]',
         variant: fast ? 'gold' : 'brown',
+        a11y: 'Toggle double speed',
         onPress: () => {
           sim.timeScale = sim.timeScale >= 2 ? 1 : 2
           this.redrawTick += 1
@@ -705,9 +723,10 @@ export class GameScene extends Phaser.Scene {
       })
       const manualOnly = ascensionBlocksAutoNext(sim.ascensionMods)
       if (manualOnly) this.autoNextWave = false
-      new Btn(this, pause, this.ui, 352, BOTTOM_Y + 4, 52, 22, {
-        label: manualOnly ? 'Manual' : this.autoNextWave ? 'AUTO' : 'Auto',
+      new Btn(this, pause, this.ui, 352, BOTTOM_Y + 4, 58, 22, {
+        label: manualOnly ? 'Manual' : this.autoNextWave ? 'Auto[A]' : 'Next[A]',
         variant: this.autoNextWave ? 'gold' : 'brown',
+        a11y: 'Toggle auto-next wave',
         onPress: () => {
           if (manualOnly) return
           this.autoNextWave = !this.autoNextWave
@@ -874,10 +893,13 @@ export class GameScene extends Phaser.Scene {
     const showCombatStats = sim.phase === 'combat' || !shopOpen
     for (const ic of this.combatStatIcons) ic.setVisible(showCombatStats)
     for (const t of this.combatStatTexts) t.setVisible(showCombatStats)
+    for (const t of this.combatStatTags) {
+      if ('setVisible' in t) (t as Phaser.GameObjects.Image).setVisible(showCombatStats)
+    }
     if (showCombatStats && this.combatStatTexts.length >= 3) {
       this.setTxt(this.combatStatTexts[0]!, sim.stats.tapDamage.format())
-      this.setTxt(this.combatStatTexts[1]!, `${critPct}`)
-      this.setTxt(this.combatStatTexts[2]!, sim.stats.maxHp.format())
+      this.setTxt(this.combatStatTexts[1]!, `${critPct}%`)
+      this.setTxt(this.combatStatTexts[2]!, sim.castleHp.format())
     }
     const favorites = session.save?.data.quickBuySlots ?? DEFAULT_QUICK_BUY
     for (let i = 0; i < this.quickSlots.length; i++) {
@@ -970,7 +992,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (this.hornRoot && this.hornLabel && this.hornBg) {
-      const showHorn = sim.phase === 'combat' && this.overlay === 'none' && !featVisible
+      const showHorn = sim.phase === 'combat' && this.overlay === 'none'
       this.hornPressEnabled = showHorn
       this.hornRoot.setVisible(showHorn)
       if (showHorn) {
@@ -1225,6 +1247,7 @@ export class GameScene extends Phaser.Scene {
               session.sim = null
               void save?.wipe().then(() => this.scene.start('meta'))
             },
+            onControls: () => this.setOverlay('controls'),
           },
         )
         break

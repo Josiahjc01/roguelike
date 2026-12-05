@@ -469,10 +469,12 @@ export class RunSim {
       seed: snapshot.seed ?? options.seed ?? 1,
       ascensionMods: snapshot.ascensionMods ?? options.ascensionMods,
     })
-    sim.wave = Math.max(1, snapshot.wave)
-    sim.phase = snapshot.phase === 'combat' ? 'intermission' : snapshot.phase
+    // Drop the constructor's fresh wave start — we rebuild from the snapshot below.
     sim.enemies = []
     sim.spawnQueue = []
+    sim.waveStats = []
+    sim.waveEnding = false
+    sim.wave = Math.max(1, snapshot.wave)
     sim.gold = Big.fromJSON(snapshot.gold)
     sim.goldEarnedThisRun = Big.fromJSON(snapshot.goldEarnedThisRun ?? snapshot.gold)
     sim.levels = { ...snapshot.levels }
@@ -505,6 +507,14 @@ export class RunSim {
     sim.relicDryWaves = Math.max(0, Math.floor(snapshot.relicDryWaves ?? 0))
     sim.envRerollSalt = Math.max(0, Math.floor(snapshot.envRerollSalt ?? 0))
     sim.recompute(Big.fromJSON(snapshot.castleHp))
+    // Quit copy promises "saved at the start of this wave" — restart combat, never gift a free shop.
+    if (snapshot.phase === 'combat') {
+      sim.startWave()
+    } else if (snapshot.phase === 'recap') {
+      sim.phase = 'recap'
+    } else {
+      sim.phase = 'intermission'
+    }
     return sim
   }
 

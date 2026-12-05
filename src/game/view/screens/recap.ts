@@ -39,35 +39,28 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     }, { durationMs: 520, delayMs: 120 + i * 90 })
   })
 
-  // Useful Run Status strip: Gate HP, Gold Pouch, Total Kills, Gems
+  // Useful Run Status strip: Gate HP, Gold, Kills, Gems — damage split sits under gems when present
   const sy = f.top + 80
-  card(scene, root, f.left, sy, f.w - 24, 24)
+  const bd = sim.damageBySource
+  const bdTotal = bd.tap + bd.crit + bd.tower
+  card(scene, root, f.left, sy, f.w - 24, bdTotal > 0 ? 34 : 24)
   const statusItems: Array<[IconRef, string]> = [
     [I.heart, `${sim.castleHp.format()}/${sim.stats.maxHp.format()}`],
-    [I.gold, `${sim.gold.format()} gold`],
-    [I.skull, `${summary.kills} kills`],
-    [I.gem, `${sim.gems} gems`],
+    [I.gold, `${sim.gold.format()}g`],
+    [I.skull, `${summary.kills}`],
+    [I.gem, `${sim.gems}`],
   ]
   statusItems.forEach(([ic, label], idx) => {
-    const sx = f.left + 8 + idx * 102
+    const sx = f.left + 8 + idx * 100
     root.add(scene.add.image(sx, sy + 4, ic.key, ic.frame).setOrigin(0, 0))
     root.add(txt(scene, sx + 19, sy + 12, label, 'bold', C.woodDark).setOrigin(0, 0.5))
   })
-  const bd = sim.damageBySource
-  const bdTotal = bd.tap + bd.crit + bd.tower
   if (bdTotal > 0) {
     const tapPct = Math.round((bd.tap / bdTotal) * 100)
     const critPct = Math.round((bd.crit / bdTotal) * 100)
     const twrPct = Math.max(0, 100 - tapPct - critPct)
     root.add(
-      txt(
-        scene,
-        f.right - 8,
-        sy + 12,
-        `Split T${tapPct}/C${critPct}/W${twrPct}`,
-        'body',
-        C.woodMid,
-      ).setOrigin(1, 0.5),
+      txt(scene, f.left + 8, sy + 22, `Damage split  Tap ${tapPct}% · Crit ${critPct}% · Tower ${twrPct}%`, 'body', C.woodMid),
     )
   }
 
@@ -87,7 +80,11 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     badge(scene, root, x + 8, ey + 46, countLabel)
   })
   if (defeated.length === 0) root.add(txt(scene, f.left + 8, ey + 34, 'Nothing defeated.', 'body'))
-  if (isBest) root.add(txt(scene, f.right - 8, f.top - 4, `NEW BEST: WAVE ${Math.max(best, sim.wave)}!`, 'bold', C.goldDark).setOrigin(1, 0))
+  if (isBest) {
+    root.add(
+      txt(scene, f.right - 8, f.top + 2, `NEW BEST · Wave ${Math.max(best, sim.wave)}`, 'bold', C.goldDark).setOrigin(1, 0),
+    )
+  }
 
   const scout = nextThreatScout(sim.wave)
   if (scout) {

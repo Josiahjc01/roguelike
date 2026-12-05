@@ -11,7 +11,7 @@ export function drawStats(ctx: ScreenCtx): void {
   const save = session.save?.data
   if (!save) return
   const stats = sim?.stats ?? derive(save.ranks, {}, {}, [], undefined)
-  const f = modal(scene, root, ui, { w: 460, h: 282, title: 'Stats', onClose: ctx.close })
+  const f = modal(scene, root, ui, { w: 460, h: 292, title: 'Stats', onClose: ctx.close })
   const crit = `${Math.round(stats.critChance * 1000) / 10}%`
   const left: Array<[typeof I.sword, string, string]> = [
     [I.sword, 'Tap Damage', stats.tapDamage.format()],
@@ -40,19 +40,29 @@ export function drawStats(ctx: ScreenCtx): void {
   })
   const fy = f.top + 4 * 36 + 4
   divider(scene, root, f.left, fy, f.w - 24)
-  card(scene, root, f.left, fy + 6, f.w - 24, sim ? 34 : 22)
-  const life = [
-    `Runs: ${save.runs}`,
-    `Bosses: ${save.bossKills}`,
-    `Relics: ${save.discoveredRelics.length}/${RELICS.length}`,
-    `Feats: ${save.achievements.length}/${ACHIEVEMENTS.length}`,
-    `Streak: ${save.playStreakDays}d`,
-    `Played: ${fmtTime(save.playSeconds)}`,
+  card(scene, root, f.left, fy + 6, f.w - 24, sim ? 40 : 34)
+  const lifeTop = [
+    `Runs ${save.runs}`,
+    `Bosses ${save.bossKills}`,
+    `Relics ${save.discoveredRelics.length}/${RELICS.length}`,
   ]
-  root.add(txt(scene, f.x + f.w / 2, fy + 11, life.join('   ·   '), 'bold', C.woodDark).setOrigin(0.5, 0))
+  const lifeBot = [
+    `Feats ${save.achievements.length}/${ACHIEVEMENTS.length}`,
+    `Streak ${save.playStreakDays}d`,
+    `Played ${fmtTime(save.playSeconds)}`,
+  ]
+  root.add(txt(scene, f.x + f.w / 2, fy + 10, lifeTop.join(' · '), 'bold', C.woodDark).setOrigin(0.5, 0))
+  root.add(txt(scene, f.x + f.w / 2, fy + 22, lifeBot.join(' · '), 'bold', C.woodDark).setOrigin(0.5, 0))
   if (sim) {
     root.add(
-      txt(scene, f.x + f.w / 2, fy + 24, `Current Run: Wave ${sim.wave}  ·  ${sim.kills} kills  ·  ${sim.goldEarnedThisRun.format()} gold`, 'body', C.woodMid).setOrigin(0.5, 0),
+      txt(
+        scene,
+        f.x + f.w / 2,
+        fy + 34,
+        `Run: Wave ${sim.wave} · ${sim.kills} kills · ${sim.goldEarnedThisRun.format()} gold`,
+        'body',
+        C.woodMid,
+      ).setOrigin(0.5, 0),
     )
   }
   new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 30, 180, 22, { label: 'Close', variant: 'brown', onPress: ctx.close })
