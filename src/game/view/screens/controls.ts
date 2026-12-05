@@ -13,7 +13,7 @@ const ROWS: Array<[string, string]> = [
   ['Space / Enter', 'To the shop / Next wave'],
   ['Tap goblins', 'Deal tap damage'],
   ['Quick-buy slots', 'Buy pinned upgrades between waves'],
-  ['★ in shop', 'Pin / unpin a quick-buy favorite'],
+  ['Pin (*)', 'Pin / unpin a quick-buy favorite in the shop'],
 ]
 
 /** Pause/settings Controls sheet — teaches Warhorn QoL shortcuts without changing systems. */
