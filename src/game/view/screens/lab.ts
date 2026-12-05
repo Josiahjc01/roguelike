@@ -1,4 +1,6 @@
+import { activeLegacyBonuses } from '../../../modules/legacyPrestige'
 import { RESEARCH, researchCost, researchRequirementsMet } from '../../../modules/researchLab'
+import { prefersReducedMotion } from '../motion'
 import { session } from '../../session'
 import { bar, Btn, C, I, modal, row, ROW_H, scrollList, txt, type BtnVariant } from '../kit3'
 import { iconForKind, nextGain } from '../labels'
@@ -17,7 +19,12 @@ export function drawLab(ctx: ScreenCtx): void {
   const goldLabel = txt(scene, f.right, f.top + 1, sim.gold.format(), 'bold').setOrigin(1, 0)
   root.add(goldLabel)
   root.add(scene.add.image(goldLabel.x - goldLabel.width - 18, f.top - 2, 'icons', 'icon_gold').setOrigin(0, 0))
-  root.add(txt(scene, f.left, f.top + 2, 'Studies last this run and add to base stats.', 'body', C.woodMid))
+  const leg = activeLegacyBonuses()
+  const labNote =
+    leg.labSpeedMult > 0 || leg.labEffectMult > 0
+      ? `Arcane Scholars active: +${Math.round(leg.labSpeedMult * 100)}% speed, +${Math.round(leg.labEffectMult * 100)}% power`
+      : 'Studies last this run and add to base stats.'
+  root.add(txt(scene, f.left, f.top + 2, labNote, 'body', leg.labSpeedMult > 0 ? 0x1b6a7a : C.woodMid))
   const listW = f.w - 34
   const affordable = RESEARCH.filter((d) => {
     const r = ranks[d.id] ?? 0
@@ -59,7 +66,15 @@ export function drawLab(ctx: ScreenCtx): void {
   new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 28, 180, 22, { label: 'Back to shop', icon: I.back, onPress: ctx.close })
   // Decorations: potions, a stack of books and a brass astrolabe resting on the frame corners.
   root.add(scene.add.image(f.x - 6, f.y + f.h + 2, 'ui_kit3', 'prop_books').setOrigin(0, 1))
-  root.add(scene.add.image(f.x + 18, f.y + f.h - 12, 'ui_kit3', 'prop_potion').setOrigin(0, 1))
-  root.add(scene.add.image(f.x + f.w - 30, f.y + f.h + 2, 'ui_kit3', 'prop_potion_green').setOrigin(0, 1))
-  root.add(scene.add.image(f.x + f.w - 4, f.y + f.h + 4, 'ui_kit3', 'prop_astrolabe').setOrigin(1, 1))
+  const pot1 = scene.add.image(f.x + 18, f.y + f.h - 12, 'ui_kit3', 'prop_potion').setOrigin(0, 1)
+  const pot2 = scene.add.image(f.x + f.w - 30, f.y + f.h + 2, 'ui_kit3', 'prop_potion_green').setOrigin(0, 1)
+  const astro = scene.add.image(f.x + f.w - 4, f.y + f.h + 4, 'ui_kit3', 'prop_astrolabe').setOrigin(1, 1)
+  root.add([pot1, pot2, astro])
+  if (!prefersReducedMotion()) {
+    scene.tweens.add({ targets: pot1, y: pot1.y - 2, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+    scene.tweens.add({ targets: pot2, y: pot2.y - 2, duration: 1100, delay: 300, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+    const spark = scene.add.image(astro.x - 14, astro.y - 24, 'ui_kit3', 'sparkle').setOrigin(0.5, 0.5).setScale(0.85)
+    root.add(spark)
+    scene.tweens.add({ targets: spark, alpha: 0.2, scale: 1.15, duration: 750, yoyo: true, repeat: -1 })
+  }
 }

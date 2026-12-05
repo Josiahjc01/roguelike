@@ -39,6 +39,7 @@ export class BootScene extends Phaser.Scene {
       loader.atlas('ui_kit2', 'assets/ui/ui_kit2.png', 'assets/ui/ui_kit2.json')
       loader.atlas('ui_kit3', 'assets/ui/ui_kit3.png', 'assets/ui/ui_kit3.json')
       loader.atlas('dice_sprites', 'assets/ui/dice_sprites.png', 'assets/ui/dice_sprites.json')
+      loader.image('war_horn', 'assets/ui/war_horn.png')
       loader.image('legacy_sanctum', 'assets/legacy/legacy_sanctum.png')
       loader.image('legacy_essence', 'assets/legacy/legacy_essence.png')
       loader.image('legacy_essence_lg', 'assets/legacy/legacy_essence_lg.png')
