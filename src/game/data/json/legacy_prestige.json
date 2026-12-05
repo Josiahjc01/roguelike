@@ -3,7 +3,7 @@
   "title": "Legacy Prestige Tree",
   "minWaveToPrestige": 10,
   "introTitle": "The Legacy Sanctum",
-  "introBody": "Beyond the Crown Tree lies Legacy Prestige. By offering your entire kingdom\u2014runs, crowns, Crown Tree ranks, and relics\u2014you distill your conquest into Legacy Essence, a luminous astral smoke.\n\nEach Legacy blessing can be claimed once, permanently empowering every future age and illuminating golden paths to deeper powers across four royal pillars.",
+  "introBody": "Beyond the Crown Tree lies Legacy Prestige. By offering your entire kingdom\u2014runs, crowns, and Crown Tree ranks\u2014you distill your conquest into Legacy Essence, a luminous astral smoke.\n\nEach Legacy blessing permanently empowers every future age. Relic discoveries stay in the chamber as trophies; held power still dissolves with the wipe.",
   "branches": {
     "center": {
       "label": "Heart of Legacy",
@@ -24,6 +24,10 @@
     "tower": {
       "label": "Tower Damage",
       "color": "#7c9cc0"
+    },
+    "age": {
+      "label": "Age of Legacy",
+      "color": "#d4a0ff"
     }
   },
   "nodes": [
@@ -323,6 +327,81 @@
       "bonuses": {
         "towerDpsFlat": 8,
         "bossDamageMult": 0.4
+      }
+    },
+    {
+      "id": "leg_age_dawn",
+      "name": "Dawn Waymark",
+      "branch": "age",
+      "icon": "leg_mgt_1",
+      "cost": 28,
+      "x": -160,
+      "y": -250,
+      "requires": [
+        "leg_def_4",
+        "leg_mgt_4"
+      ],
+      "description": "A soft-land star charts the first post-Legacy reclimb so the wipe still hurts without starting at wave 1 forever.",
+      "effectText": "+4% Soft-Land Start Wave per stage (5 stages)",
+      "bonuses": {
+        "startWaveFrac": 0.04
+      }
+    },
+    {
+      "id": "leg_age_tempo",
+      "name": "Horn of Ages",
+      "branch": "age",
+      "icon": "leg_twr_3",
+      "cost": 28,
+      "x": 160,
+      "y": -250,
+      "requires": [
+        "leg_mgt_4",
+        "leg_twr_4"
+      ],
+      "description": "An ancestral war-horn tempo shortens the roar's cooldown across every age.",
+      "effectText": "-1.5s War Horn CD & +0.4s Duration per stage (5 stages)",
+      "bonuses": {
+        "hornCooldown": 1.5,
+        "hornDuration": 0.4
+      }
+    },
+    {
+      "id": "leg_age_bounty",
+      "name": "Astral Coffers",
+      "branch": "age",
+      "icon": "leg_for_1",
+      "cost": 26,
+      "x": 250,
+      "y": 160,
+      "requires": [
+        "leg_for_4",
+        "leg_twr_4"
+      ],
+      "description": "Essence-lined vaults seed each new age with gem crumbs and fatter purses.",
+      "effectText": "+12% Gold & +1 Starting Gem per stage (5 stages)",
+      "bonuses": {
+        "goldMult": 0.12,
+        "startGems": 1
+      }
+    },
+    {
+      "id": "leg_age_aegis",
+      "name": "Second Age Aegis",
+      "branch": "age",
+      "icon": "leg_def_4",
+      "cost": 30,
+      "x": -250,
+      "y": 160,
+      "requires": [
+        "leg_def_4",
+        "leg_for_4"
+      ],
+      "description": "A cross-pillar ward reinforces the gate and sweetens fortune after the first full pillars.",
+      "effectText": "+15% Max HP & +8% Luck per stage (5 stages)",
+      "bonuses": {
+        "maxHpMult": 0.15,
+        "luckFlat": 0.08
       }
     }
   ],

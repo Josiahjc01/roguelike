@@ -155,8 +155,9 @@
     "enemy_count": {
       "formula": "min(max, floor(base + per_wave*(w-1)))",
       "base": 6,
-      "per_wave": 0.8,
-      "max": 40
+      "per_wave": 0.82,
+      "max": 42,
+      "legacy_note": "v1.5 slight count bump so maxed Legacy pillars stay contested past the soft wall."
     },
     "spawn_window_s": {
       "formula": "min(max, base + per_wave*(w-1))",
@@ -192,12 +193,12 @@
         },
         {
           "from_wave": 61,
-          "growth": 1.15
+          "growth": 1.158
         },
         {
           "from_wave": 66,
-          "growth": 1.16,
-          "growth_accel_per_wave": 0.01
+          "growth": 1.165,
+          "growth_accel_per_wave": 0.011
         }
       ],
       "endless": true,

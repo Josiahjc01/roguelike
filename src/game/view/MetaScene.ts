@@ -16,6 +16,7 @@ import type { ScreenCtx } from './screens/common'
 import { drawBestiary } from './screens/bestiary'
 import { drawCrownTree } from './screens/crownTree'
 import { drawLegacyScreen } from './screens/legacy'
+import { drawAscensionScreen } from './screens/ascension'
 import { drawFeats } from './screens/feats'
 import { drawConfirm, drawSettings } from './screens/settings'
 import { drawStats } from './screens/stats'
@@ -171,6 +172,9 @@ export class MetaScene extends Phaser.Scene {
       case 'legacy':
         drawLegacyScreen(ctx)
         return
+      case 'ascension':
+        drawAscensionScreen(ctx)
+        return
       case 'relics':
         drawRelicChamber(this, this.root, this.ui, { mode: 'collection', held: [], discovered: save.data.discoveredRelics, sim: null, onClose: () => this.go('main') })
         return
@@ -228,7 +232,18 @@ export class MetaScene extends Phaser.Scene {
     const gutter = m.gutter
     const rowStep = m.rowStep
     const rows = Math.ceil(items.length / 2)
-    const h = pad + playH + 4 + (resumable ? metaH + 4 : 0) + 6 + rows * rowStep + (metaH + 4) + (desktop ? metaH + 4 : 0) + pad
+    const ascensionRow = save.data.legacyPrestiges > 0 ? metaH + 4 : 0
+    const h =
+      pad +
+      playH +
+      4 +
+      (resumable ? metaH + 4 : 0) +
+      6 +
+      rows * rowStep +
+      (metaH + 4) +
+      ascensionRow +
+      (desktop ? metaH + 4 : 0) +
+      pad
     const x = Math.round(LAYOUT.bufferW / 2 - w / 2)
     const y = 82
     root.add(this.add.rectangle(x + LAYOUT.modal.shadow, y + LAYOUT.modal.shadow, w, h, C.outline, 0.35).setOrigin(0, 0))
@@ -280,6 +295,16 @@ export class MetaScene extends Phaser.Scene {
       onPress: () => this.go('legacy'),
     })
     cy += metaH + 4
+    if (save.data.legacyPrestiges > 0) {
+      const mods = save.data.ascensionMods?.length ?? 0
+      new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
+        label: mods > 0 ? `Ascension (${mods} on)` : 'Ascension Challenges',
+        icon: I.flag,
+        variant: 'brown',
+        onPress: () => this.go('ascension'),
+      })
+      cy += metaH + 4
+    }
     if (desktop) {
       new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
         label: 'Quit',

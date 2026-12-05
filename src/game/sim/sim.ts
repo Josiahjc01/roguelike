@@ -18,6 +18,12 @@ import {
   type HeldRelic,
 } from '../data/relics'
 import {
+  applyAscensionToStats,
+  ascensionBlocksHorn,
+  ascensionRewardMult,
+  sanitizeAscensionMods,
+} from '../../modules/ascension'
+import {
   waveClearBonusGold,
   waveDamage,
   waveHp,
@@ -112,6 +118,7 @@ export type ActiveRunSnapshot = {
   damageBySource?: { tap: number; crit: number; tower: number }
   relicDryWaves?: number
   envRerollSalt?: number
+  ascensionMods?: string[]
 }
 
 export type RunOptions = {
@@ -121,6 +128,10 @@ export type RunOptions = {
   seed?: number
   /** Best wave cleared across runs; Royal Waymark/Charter start new runs at a fraction of it. */
   bestWave?: number
+  /** Post-Legacy soft-land start wave (free Waymark while crowns are wiped). */
+  softLandWave?: number
+  /** Optional Ascension/challenge modifiers applied for this run. */
+  ascensionMods?: string[]
 }
 
 /** cr_kp_second_wind: survive a fatal blow at this fraction of max HP (crown_prestige_tree.json description). */
@@ -225,7 +236,10 @@ export class RunSim {
     }
     this.revivesLeft = this.stats.revive
     this.gems = this.stats.startGems
-    const startAt = Math.floor((options.bestWave ?? 0) * this.stats.startWaveFrac)
+    this.ascensionMods = [...(options.ascensionMods ?? [])]
+    this.applyAscensionMods()
+    const waymark = Math.floor((options.bestWave ?? 0) * this.stats.startWaveFrac)
+    const startAt = Math.max(waymark, options.softLandWave ?? 0)
     if (startAt > 1) {
       let skippedGold = Big.zero
       for (let w = 1; w < startAt; w++) skippedGold = skippedGold.plus(waveClearBonusGold(w))
@@ -236,6 +250,21 @@ export class RunSim {
       this.highestCleared = startAt - 1
     }
     this.startWave()
+  }
+
+  /** Active Ascension challenge ids for this run. */
+  ascensionMods: string[] = []
+  /** Crown/essence multiplier from Ascension challenges. */
+  ascensionRewardMult = 1
+
+  private applyAscensionMods(previousMaxHp?: Big): void {
+    this.ascensionMods = sanitizeAscensionMods(this.ascensionMods)
+    this.ascensionRewardMult = ascensionRewardMult(this.ascensionMods)
+    const before = previousMaxHp ?? this.stats.maxHp
+    this.stats = applyAscensionToStats(this.stats, this.ascensionMods)
+    const gained = this.stats.maxHp.minus(before)
+    if (gained.gt(0)) this.castleHp = this.castleHp.plus(gained)
+    this.castleHp = this.castleHp.min(this.stats.maxHp)
   }
 
   /** Remaining Second Wind revives this run. */
@@ -428,11 +457,16 @@ export class RunSim {
       damageBySource: { ...this.damageBySource },
       relicDryWaves: this.relicDryWaves,
       envRerollSalt: this.envRerollSalt,
+      ascensionMods: [...this.ascensionMods],
     }
   }
 
   static fromSnapshot(snapshot: ActiveRunSnapshot, options: RunOptions): RunSim {
-    const sim = new RunSim({ ...options, seed: snapshot.seed ?? options.seed ?? 1 })
+    const sim = new RunSim({
+      ...options,
+      seed: snapshot.seed ?? options.seed ?? 1,
+      ascensionMods: snapshot.ascensionMods ?? options.ascensionMods,
+    })
     sim.wave = Math.max(1, snapshot.wave)
     sim.phase = snapshot.phase === 'combat' ? 'intermission' : snapshot.phase
     sim.enemies = []
@@ -566,7 +600,9 @@ export class RunSim {
 
   activateWarHorn(): boolean {
     if (this.paused || this.phase !== 'combat' || this.warHornCd > 0) return false
+    if (ascensionBlocksHorn(this.ascensionMods)) return false
     const duration = this.warHornDuration
+    if (duration <= 0) return false
     this.warHornActive = duration
     this.warHornCd = this.warHornMaxCd
     this.bus.emit('onWarHorn', { duration })
@@ -812,9 +848,7 @@ export class RunSim {
 
   private recompute(previousMaxHp: Big): void {
     this.stats = derive(this.metaRanks, this.levels, this.overrides, this.relics, this.runMods())
-    const gained = this.stats.maxHp.minus(previousMaxHp)
-    if (gained.gt(0)) this.castleHp = this.castleHp.plus(gained)
-    this.castleHp = this.castleHp.min(this.stats.maxHp)
+    this.applyAscensionMods(previousMaxHp)
   }
 
   private startWave(): void {
@@ -1225,7 +1259,7 @@ export class RunSim {
     let crowns = crownsFor({
       clearedWaves: this.highestCleared,
       bosses: this.bossKills,
-      crownMult: this.stats.crownMult,
+      crownMult: this.stats.crownMult * this.ascensionRewardMult,
     })
     crowns = applyUnpaidLoanCrownCut(crowns, this.tavernDebt, this.goldEarnedThisRun)
 

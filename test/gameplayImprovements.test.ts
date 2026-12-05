@@ -75,7 +75,7 @@ describe('approved gameplay improvements', () => {
   })
 
   it('ships relic sets and soft pity', () => {
-    expect(RELIC_SETS.length).toBeGreaterThanOrEqual(3)
+    expect(RELIC_SETS.length).toBeGreaterThanOrEqual(4)
     expect(RELIC_PITY_WAVES).toBe(5)
     const effects = activeSetEffects([
       { id: 'rustyCrown', stacks: 1 },

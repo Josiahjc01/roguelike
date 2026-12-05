@@ -33,6 +33,8 @@ import { drawTavern, type TavernTab } from './screens/tavern'
 import { PointerUi } from './ui'
 import { ACHIEVEMENTS } from '../../modules/achievements'
 import { COPY } from '../../modules/copy'
+import { ascensionBlocksAutoNext } from '../../modules/ascension'
+import { powerSourcePercents, powerSourceSplit } from '../../modules/powerSources'
 import { DICE_BET_OPTIONS, type DiceDenyReason } from '../../modules/dice'
 import { requestLeaveGamble } from '../../modules/tavern'
 
@@ -167,6 +169,12 @@ export class GameScene extends Phaser.Scene {
   private damageSplitTap?: Phaser.GameObjects.Rectangle
   private damageSplitCrit?: Phaser.GameObjects.Rectangle
   private damageSplitTower?: Phaser.GameObjects.Rectangle
+  private powerStripText?: HighResText
+  private powerStripBar?: Phaser.GameObjects.Rectangle
+  private powerStripLegacy?: Phaser.GameObjects.Rectangle
+  private powerStripCrowns?: Phaser.GameObjects.Rectangle
+  private powerStripShop?: Phaser.GameObjects.Rectangle
+  private powerStripSig = ''
   private nibRoot?: Phaser.GameObjects.Container
   private nibText?: HighResText
   private nibTimer?: Phaser.Time.TimerEvent
@@ -410,8 +418,13 @@ export class GameScene extends Phaser.Scene {
       }
       if (k === 'a' && speedUnlocked && this.overlay === 'none' && (sim.phase === 'combat' || sim.phase === 'recap')) {
         event.preventDefault()
-        this.autoNextWave = !this.autoNextWave
-        this.autoNextTimerMs = this.autoNextWave && sim.phase === 'recap' ? 1400 : 0
+        if (ascensionBlocksAutoNext(sim.ascensionMods)) {
+          this.autoNextWave = false
+          this.autoNextTimerMs = 0
+        } else {
+          this.autoNextWave = !this.autoNextWave
+          this.autoNextTimerMs = this.autoNextWave && sim.phase === 'recap' ? 1400 : 0
+        }
         this.redrawTick += 1
         return
       }
@@ -557,6 +570,11 @@ export class GameScene extends Phaser.Scene {
     this.damageSplitTap = this.add.rectangle(381, 49, 0, 3, 0xeab544, 1).setOrigin(0, 0)
     this.damageSplitCrit = this.add.rectangle(381, 49, 0, 3, 0xe05a47, 1).setOrigin(0, 0)
     this.damageSplitTower = this.add.rectangle(381, 49, 0, 3, 0x5aa8e6, 1).setOrigin(0, 0)
+    this.powerStripText = txt(this, 470, 54, '', 'body', 0x9be2ff).setOrigin(1, 0)
+    this.powerStripBar = this.add.rectangle(470, 68, 90, 5, 0x2a1a14, 0.9).setOrigin(1, 0)
+    this.powerStripLegacy = this.add.rectangle(381, 69, 0, 3, 0x8bd8ff, 1).setOrigin(0, 0)
+    this.powerStripCrowns = this.add.rectangle(381, 69, 0, 3, 0xeab544, 1).setOrigin(0, 0)
+    this.powerStripShop = this.add.rectangle(381, 69, 0, 3, 0x6fbf45, 1).setOrigin(0, 0)
     h.add([
       this.hintText,
       this.comboText,
@@ -566,6 +584,11 @@ export class GameScene extends Phaser.Scene {
       this.damageSplitTap,
       this.damageSplitCrit,
       this.damageSplitTower,
+      this.powerStripText,
+      this.powerStripBar,
+      this.powerStripLegacy,
+      this.powerStripCrowns,
+      this.powerStripShop,
     ])
     // Bottom strip: combat readout (wave) / quick-buy favorites (shop) + FEAT/horn + relic slots.
     this.slotRoot = this.add.container(0, 0)
@@ -638,10 +661,13 @@ export class GameScene extends Phaser.Scene {
           this.redrawTick += 1
         },
       })
+      const manualOnly = ascensionBlocksAutoNext(sim.ascensionMods)
+      if (manualOnly) this.autoNextWave = false
       new Btn(this, pause, this.ui, 352, BOTTOM_Y + 4, 52, 22, {
-        label: this.autoNextWave ? 'AUTO' : 'Auto',
+        label: manualOnly ? 'Manual' : this.autoNextWave ? 'AUTO' : 'Auto',
         variant: this.autoNextWave ? 'gold' : 'brown',
         onPress: () => {
+          if (manualOnly) return
           this.autoNextWave = !this.autoNextWave
           this.autoNextTimerMs = this.autoNextWave && sim.phase === 'recap' ? 1400 : 0
           this.redrawTick += 1
@@ -754,7 +780,11 @@ export class GameScene extends Phaser.Scene {
       bdTotal > 0
         ? `${Math.round((bd.tap / bdTotal) * 100)}-${Math.round((bd.crit / bdTotal) * 100)}-${Math.round((bd.tower / bdTotal) * 100)}`
         : '0'
-    const sig = `${goldJson}|${crownsJson}|${gems}|${hpJson}|${maxHpJson}|${sim.wave}|${sim.kills}|${waveCallout}|${showCombo ? this.comboCount : 0}|${qa}|${tapJson}|${critPct}|${hornState}|${sim.phase}|${this.overlay}|${featVisible}|${sim.stats.zoneSlow}|${session.save?.rank('longGrass') ?? 0}|${favoritesSig}|${splitSig}`
+    const showPower =
+      (session.save?.data.legacyPrestiges ?? 0) > 0 ||
+      Object.keys(session.save?.data.legacyStages ?? {}).some((id) => id !== 'legacy_heart')
+    const powerSig = showPower ? this.powerStripSig || 'p' : '0'
+    const sig = `${goldJson}|${crownsJson}|${gems}|${hpJson}|${maxHpJson}|${sim.wave}|${sim.kills}|${waveCallout}|${showCombo ? this.comboCount : 0}|${qa}|${tapJson}|${critPct}|${hornState}|${sim.phase}|${this.overlay}|${featVisible}|${sim.stats.zoneSlow}|${session.save?.rank('longGrass') ?? 0}|${favoritesSig}|${splitSig}|${powerSig}`
     if (sig === this.hudSig) {
       if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
       return
@@ -858,6 +888,38 @@ export class GameScene extends Phaser.Scene {
         this.damageSplitTap.setPosition(x0, 49).setSize(Math.max(0, wTap), 3)
         this.damageSplitCrit.setPosition(x0 + wTap, 49).setSize(Math.max(0, wCrit), 3)
         this.damageSplitTower.setPosition(x0 + wTap + wCrit, 49).setSize(Math.max(0, wTwr), 3)
+      }
+    }
+    if (
+      this.powerStripText &&
+      this.powerStripBar &&
+      this.powerStripLegacy &&
+      this.powerStripCrowns &&
+      this.powerStripShop
+    ) {
+      const showPowerStrip =
+        ((session.save?.data.legacyPrestiges ?? 0) > 0 ||
+          Object.keys(session.save?.data.legacyStages ?? {}).some((id) => id !== 'legacy_heart')) &&
+        this.overlay === 'none' &&
+        (sim.phase === 'combat' || sim.phase === 'intermission')
+      this.powerStripText.setVisible(showPowerStrip)
+      this.powerStripBar.setVisible(showPowerStrip)
+      this.powerStripLegacy.setVisible(showPowerStrip)
+      this.powerStripCrowns.setVisible(showPowerStrip)
+      this.powerStripShop.setVisible(showPowerStrip)
+      if (showPowerStrip) {
+        const levels = sim.exportRunState().levels
+        const pct = powerSourcePercents(powerSourceSplit(sim.metaRanks, levels))
+        this.powerStripSig = `${pct.L}-${pct.C}-${pct.S}`
+        this.setTxt(this.powerStripText, `L${pct.L} C${pct.C} S${pct.S}`)
+        const barW = 88
+        const wL = Math.round((barW * pct.L) / 100)
+        const wC = Math.round((barW * pct.C) / 100)
+        const wS = Math.max(0, barW - wL - wC)
+        const x0 = 381
+        this.powerStripLegacy.setPosition(x0, 69).setSize(Math.max(0, wL), 3)
+        this.powerStripCrowns.setPosition(x0 + wL, 69).setSize(Math.max(0, wC), 3)
+        this.powerStripShop.setPosition(x0 + wL + wC, 69).setSize(Math.max(0, wS), 3)
       }
     }
     if (this.hornRoot && this.hornLabel && this.hornBg) {
@@ -1000,7 +1062,7 @@ export class GameScene extends Phaser.Scene {
         drawRelicSplash(this, this.shopRoot, this.ui, def, stacks, () => {
           this.splashQueue.shift()
           this.shown = ''
-        })
+        }, sim.relics)
         return
       }
       this.splashQueue = []

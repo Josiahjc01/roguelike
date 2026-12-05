@@ -8,16 +8,18 @@ import {
   isLegacyNodeUnlocked,
   LEGACY_MAX_STAGE,
   legacyNodeStage,
+  nextAffordableLegacyTarget,
   nextStageCost,
   LEGACY_DATA,
   LEGACY_MIN_WAVE,
   LEGACY_NODES,
   legacyNodeById,
   performLegacyPrestige,
-  projectedLegacyEssence,
+  projectedLegacyEssenceParts,
   type LegacyBranchId,
   type LegacyNodeDef,
 } from '../../../modules/legacyPrestige'
+import { syncFeats } from '../../../modules/achievements'
 import { session } from '../../session'
 import { Btn, C, chromeNine, closeButton, I, modal, nine, playModalEnter, txt } from '../kit3'
 import { prefersReducedMotion } from '../motion'
@@ -32,6 +34,7 @@ let selectedId: string | null = null
 let camFocusX = 0
 let camFocusY = 0
 let confirmPrestige = false
+let prestigeCinema: { gained: number; total: number; t: number } | null = null
 let celebrateState: { nodeId: string; unlockedIds: string[] } | null = null
 
 const BRANCH_META: Record<LegacyBranchId, { label: string; color: number; x: number; y: number }> = {
@@ -40,6 +43,7 @@ const BRANCH_META: Record<LegacyBranchId, { label: string; color: number; x: num
   fortune: { label: 'LUCK & GOLD', color: 0xf2c14e, x: 268, y: -42 },
   might: { label: 'PLAYER DAMAGE', color: 0xf06552, x: -268, y: -42 },
   tower: { label: 'TOWER DAMAGE', color: 0x89b4e8, x: 0, y: 248 },
+  age: { label: 'AGE OF LEGACY', color: 0xd4a0ff, x: 0, y: -300 },
 }
 
 /** Expansive, royal Legacy Prestige & Legacy Essence Sanctum screen. */
@@ -102,7 +106,7 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
   camFocusY = targetCamY
 
   // 3. Branch headings
-  for (const key of ['defense', 'fortune', 'might', 'tower'] as const) {
+  for (const key of ['defense', 'fortune', 'might', 'tower', 'age'] as const) {
     const bm = BRANCH_META[key]
     camLayer.add(txt(scene, bm.x, bm.y, bm.label, 'bold', bm.color).setOrigin(0.5, 0.5))
   }
@@ -246,18 +250,29 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
   }
   root.add(txt(scene, essX + 14, 16, `${save.data.legacyEssence} ESSENCE`, 'light', 0x9be2ff).setOrigin(0, 0.5))
 
+  // Economy readability: next affordable stage + prestige history
+  const nextT = nextAffordableLegacyTarget(save.data.legacyEssence, stages)
+  const nextLine =
+    nextT.node == null
+      ? 'Tree maxed'
+      : nextT.affordable
+        ? `Next: ${nextT.node.name} (${nextT.cost})`
+        : `Need ${nextT.shortfall} more for ${nextT.node.name}`
+  root.add(txt(scene, 12, 34, `${nextLine} · Prestiges ${save.data.legacyPrestiges} · Spent ${save.data.legacyEssenceSpent}`, 'body', 0xc9dff5).setOrigin(0, 0))
+
   // Prestige trigger button
-  const proj = projectedLegacyEssence({
+  const projParts = projectedLegacyEssenceParts({
     bestWave: save.data.bestWave,
     crowns: save.data.crowns,
     bossKills: save.data.bossKills,
   })
+  const proj = projParts.total
   new Btn(scene, root, ui, 434, 5, 174, 22, {
     label: proj > 0 ? `Prestige (+${proj})` : `Wave ${LEGACY_MIN_WAVE} to Prestige`,
     icon: null,
     variant: proj > 0 ? 'gold' : 'grey',
     onPress: () => {
-      if (proj > 0) {
+      if (proj > 0 && !prestigeCinema) {
         confirmPrestige = true
         selectedId = null
         ctx.redraw()
@@ -268,23 +283,25 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
   closeButton(scene, root, ui, W - 22, 8, () => {
     selectedId = null
     confirmPrestige = false
+    prestigeCinema = null
     camFocusX = 0
     camFocusY = 0
     ctx.close()
   })
 
-  // 7. Bottom quick-navigation bar (Recenter / 4 Pillars / Back)
+  // 7. Bottom quick-navigation bar (Recenter / pillars / Age / Back)
   const barY = H - 28
   root.add(scene.add.image(0, barY, chromeNine(scene, 'wood_bar', W, 28)).setOrigin(0, 0))
   const navTargets: Array<{ label: string; id: string | null }> = [
     { label: 'Center', id: 'legacy_heart' },
     { label: 'Defense', id: 'leg_def_1' },
-    { label: 'Luck & Gold', id: 'leg_for_1' },
+    { label: 'Luck', id: 'leg_for_1' },
     { label: 'Damage', id: 'leg_mgt_1' },
     { label: 'Tower', id: 'leg_twr_1' },
+    { label: 'Age', id: 'leg_age_dawn' },
   ]
   navTargets.forEach((nav, i) => {
-    new Btn(scene, root, ui, 8 + i * 102, barY + 3, 98, 22, {
+    new Btn(scene, root, ui, 4 + i * 86, barY + 3, 84, 22, {
       label: nav.label,
       variant: selectedId === nav.id ? 'gold' : 'brown',
       onPress: () => {
@@ -293,13 +310,14 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
       },
     })
   })
-  new Btn(scene, root, ui, W - 110, barY + 3, 102, 22, {
+  new Btn(scene, root, ui, W - 100, barY + 3, 96, 22, {
     label: 'Back',
     icon: I.back,
     variant: 'brown',
     onPress: () => {
       selectedId = null
       confirmPrestige = false
+      prestigeCinema = null
       camFocusX = 0
       camFocusY = 0
       ctx.close()
@@ -313,14 +331,18 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
   }
 
   // 9. Prestige Confirmation Modal
-  if (confirmPrestige) {
-    const f = modal(scene, root, ui, { w: 380, h: 162, title: 'Legacy Prestige', onClose: () => { confirmPrestige = false; ctx.redraw() }, dim: 0.65 })
+  if (confirmPrestige && !prestigeCinema) {
+    const softHint =
+      save.data.bestWave > 0
+        ? `\nSoft-land will start the next reclimb around wave ${Math.max(1, Math.floor(save.data.bestWave * 0.18))}+.`
+        : ''
+    const f = modal(scene, root, ui, { w: 400, h: 196, title: 'Legacy Prestige', onClose: () => { confirmPrestige = false; ctx.redraw() }, dim: 0.65 })
     root.add(
       txt(
         scene,
         f.left,
         f.top + 4,
-        `Reset your run, crowns, Crown Tree, relics, and best wave to claim +${proj} Legacy Essence?\n\nLegacy upgrades are permanent and never reset.`,
+        `Reset run, crowns, Crown Tree, and best wave for +${proj} Essence?\nWaves ${projParts.waves} · Crowns ${projParts.crowns} · Bosses ${projParts.bosses}\nRelic discoveries stay in the chamber.${softHint}\n\nLegacy upgrades are permanent.`,
         'body',
       ).setMaxWidth(f.w - 24),
     )
@@ -335,8 +357,12 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
       label: `Ascend (+${proj} Essence)`,
       variant: 'gold',
       onPress: () => {
-        performLegacyPrestige()
+        const res = performLegacyPrestige()
         confirmPrestige = false
+        syncFeats()
+        if (res.gained > 0) {
+          prestigeCinema = { gained: res.gained, total: res.totalEssence, t: 0 }
+        }
         selectedId = 'legacy_heart'
         ctx.redraw()
       },
@@ -344,9 +370,74 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
     playModalEnter(scene, root)
   }
 
+  // 9b. Skippable prestige cinema
+  if (prestigeCinema) {
+    drawPrestigeCinema(ctx, prestigeCinema, () => {
+      prestigeCinema = null
+      ctx.redraw()
+    })
+  }
+
   // 10. First-Time Intro Splash
-  if (!save.data.legacyIntroSeen) {
+  if (!save.data.legacyIntroSeen && !prestigeCinema) {
     drawLegacyIntroSplash(ctx)
+  }
+}
+
+function drawPrestigeCinema(
+  ctx: ScreenCtx,
+  state: { gained: number; total: number; t: number },
+  onDone: () => void,
+): void {
+  const { scene, root, ui } = ctx
+  const W = LAYOUT.bufferW
+  const H = LAYOUT.bufferH
+  root.add(scene.add.rectangle(0, 0, W, H, 0x0b1024, 0.82).setOrigin(0, 0))
+  ui.add({ x: 0, y: 0, w: W, h: H, silent: true })
+  const cx = W / 2
+  const cy = H / 2 - 10
+
+  if (scene.textures.exists('legacy_essence_lg')) {
+    const orb = scene.add.image(cx, cy - 20, 'legacy_essence_lg').setOrigin(0.5, 0.5)
+    root.add(orb)
+    if (!prefersReducedMotion()) {
+      scene.tweens.add({
+        targets: orb,
+        scale: { from: 0.4, to: 1.15 },
+        angle: 360,
+        duration: 1600,
+        ease: 'Cubic.Out',
+      })
+    }
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (Math.PI * 2 * i) / 12
+    const mote = scene.add.image(cx, cy - 20, 'legacy_essence').setOrigin(0.5, 0.5).setAlpha(0.85)
+    if (!scene.textures.exists('legacy_essence')) mote.setVisible(false)
+    root.add(mote)
+    if (!prefersReducedMotion()) {
+      scene.tweens.add({
+        targets: mote,
+        x: cx + Math.cos(a) * 90,
+        y: cy - 20 + Math.sin(a) * 60,
+        alpha: 0,
+        duration: 1400,
+        delay: i * 40,
+        ease: 'Quad.Out',
+      })
+    }
+  }
+  root.add(txt(scene, cx, cy + 48, `+${state.gained} Legacy Essence`, 'title', 0xf6d57a).setOrigin(0.5, 0))
+  root.add(txt(scene, cx, cy + 72, `Banked · ${state.total} total`, 'bold', 0x9be2ff).setOrigin(0.5, 0))
+  new Btn(scene, root, ui, cx - 70, H - 48, 140, 24, {
+    label: 'Skip',
+    variant: 'brown',
+    onPress: onDone,
+  })
+  if (!prefersReducedMotion()) {
+    scene.time.delayedCall(2200, onDone)
+  } else {
+    scene.time.delayedCall(400, onDone)
   }
 }
 

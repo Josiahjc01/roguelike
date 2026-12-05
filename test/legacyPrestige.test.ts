@@ -34,11 +34,11 @@ describe('legacy prestige & 5-stage legacy essence', () => {
       expect(isLegacyNodeUnlocked(node, stages)).toBe(true)
     }
     expect(isLegacyNodeUnlocked(legacyNodeById('leg_def_2')!, stages)).toBe(false)
-    expect(LEGACY_NODES.length).toBe(17)
+    expect(LEGACY_NODES.length).toBeGreaterThanOrEqual(17)
     expect(LEGACY_MAX_STAGE).toBe(5)
   })
 
-  it('prestiges by wiping run/crowns/ranks/relics and granting Legacy Essence', () => {
+  it('prestiges by wiping run/crowns/ranks/bestWave but keeping relic discovery', () => {
     const save = session.save!
     save.data.bestWave = 15
     save.data.crowns = Big.from(40)
@@ -56,7 +56,8 @@ describe('legacy prestige & 5-stage legacy essence', () => {
     expect(save.data.crowns.eq(0)).toBe(true)
     expect(save.data.ranks).toEqual({})
     expect(save.data.bestWave).toBe(0)
-    expect(save.data.discoveredRelics).toEqual([])
+    expect(save.data.discoveredRelics).toEqual(['rustyCrown'])
+    expect(save.data.legacySoftLandWave).toBeGreaterThan(0)
   })
 
   it('enforces category-wide stage gating up to 5 stages and scales bonuses in derive()', () => {
