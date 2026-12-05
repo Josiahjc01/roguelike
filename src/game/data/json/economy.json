@@ -98,10 +98,10 @@
   "caps": {
     "_doc": "hard_cap clamps the final stat. soft_cap: value above soft_cap counts at soft_factor. Applied after all sources (gold, crowns, environment) are combined.",
     "crit_chance": {
-      "hard_cap": 0.4
+      "hard_cap": 0.75
     },
     "crit_mult": {
-      "hard_cap": 5.0
+      "hard_cap": 10.0
     },
     "multi_tap_chance": {
       "hard_cap": 0.35
@@ -110,7 +110,7 @@
       "hard_cap": 0.5
     },
     "castle_armor_pct": {
-      "hard_cap": 0.6
+      "hard_cap": 0.78
     },
     "moat_slow": {
       "hard_cap": 0.5
@@ -137,7 +137,7 @@
       "_doc": "15% of tuning.simAssumedTapsPerSecond (5). Josiah 2026-11-25: active tapping is the main power source."
     },
     "gold_mult": {
-      "soft_cap": 6.0,
+      "soft_cap": 12.0,
       "soft_factor": 0.5
     },
     "crown_mult": {
@@ -161,26 +161,30 @@
     "spawn_window_s": {
       "formula": "min(max, base + per_wave*(w-1))",
       "base": 20,
-      "per_wave": 1.5,
-      "max": 42
+      "per_wave": 1.8,
+      "max": 46
     },
     "lane_px": 520,
     "base_speed_px_s": 40,
     "enemy_hp": {
       "type": "exp_piecewise",
-      "base": 8,
+      "base": 4,
       "segments": [
         {
           "from_wave": 1,
-          "growth": 1.22
+          "growth": 1.458
         },
         {
-          "from_wave": 12,
-          "growth": 1.12
+          "from_wave": 11,
+          "growth": 1.066
         },
         {
-          "from_wave": 24,
-          "growth": 1.16
+          "from_wave": 20,
+          "growth": 1.28
+        },
+        {
+          "from_wave": 22,
+          "growth": 1.15
         },
         {
           "from_wave": 31,
@@ -325,7 +329,7 @@
       "role": "castle burst; explodes on contact (one hit, then dies)",
       "hp_mult": 0.8,
       "speed_mult": 1.2,
-      "damage_mult": 4.0,
+      "damage_mult": 2.6,
       "gold_mult": 1.2,
       "armor": 0.0,
       "flying": false,
@@ -366,7 +370,7 @@
       "gold_mult": 5.0,
       "armor": 0.2,
       "flying": false,
-      "unlock_wave": 14,
+      "unlock_wave": 15,
       "weight": 0,
       "elite": true
     },
@@ -386,7 +390,7 @@
     "mossy_siege_troll": {
       "name": "Mossy Siege Troll",
       "role": "boss (waves 20, 40, 60...)",
-      "hp_mult": 8.5,
+      "hp_mult": 10.5,
       "speed_mult": 0.35,
       "damage_mult": 4.0,
       "gold_mult": 18.0,

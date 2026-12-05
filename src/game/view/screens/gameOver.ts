@@ -1,13 +1,45 @@
+import { LEGACY_MIN_WAVE } from '../../../modules/legacyPrestige'
 import type { RunEndPayload } from '../../events/types'
 import { session } from '../../session'
 import { badge, Btn, C, I, modal, statCell, txt } from '../kit3'
 import { fmtTime, type ScreenCtx } from './common'
 
-/** Run summary: crowns earned (count-up), waves, best wave, kills, bosses, time. */
-export function drawGameOver(ctx: ScreenCtx, result: RunEndPayload, prevBest: number, o: { onMenu: () => void; onRetry: () => void }): void {
+/** Run summary: crowns earned (count-up), waves, best wave, kills, bosses, time, plus Crown Tree / Legacy CTAs. */
+export function drawGameOver(
+  ctx: ScreenCtx,
+  result: RunEndPayload,
+  prevBest: number,
+  o: { onMenu: () => void; onRetry: () => void; onCrownTree?: () => void; onLegacy?: () => void },
+): void {
   const { scene, root, ui } = ctx
-  const f = modal(scene, root, ui, { y: 40, w: 400, h: 270, title: result.reason === 'death' ? 'The gate fell' : 'Retreat!', dim: 0.5 })
-  root.add(txt(scene, f.x + f.w / 2, f.top, result.reason === 'death' ? 'Sir Nib salutes the rubble. Spend your crowns and go again.' : 'You legged it with the crowns.', 'body', C.woodMid).setOrigin(0.5, 0))
+  const best = Math.max(prevBest, result.cleared)
+  const legacyJustUnlocked = result.cleared >= LEGACY_MIN_WAVE && prevBest < LEGACY_MIN_WAVE
+  const bankedCrowns = session.save?.data.crowns.toNumber() ?? 0
+  const showCrownCta = Boolean(o.onCrownTree && bankedCrowns >= 1)
+
+  const h = legacyJustUnlocked ? 292 : 272
+  const f = modal(scene, root, ui, {
+    y: legacyJustUnlocked ? 32 : 40,
+    w: 424,
+    h,
+    title: result.reason === 'death' ? 'The gate fell' : 'Retreat!',
+    dim: 0.5,
+  })
+  root.add(
+    txt(
+      scene,
+      f.x + f.w / 2,
+      f.top,
+      result.reason === 'death'
+        ? showCrownCta
+          ? 'Sir Nib salutes the rubble. Spend your Crowns to come back stronger!'
+          : 'Sir Nib salutes the rubble. Rally the keep and go again.'
+        : 'You legged it with the crowns.',
+      'body',
+      C.woodMid,
+    ).setOrigin(0.5, 0),
+  )
+
   // Crowns earned, big
   const cy = f.top + 18
   root.add(scene.add.image(f.x + f.w / 2 - 40, cy + 2, 'icons', 'icon_crown').setOrigin(0, 0).setScale(2))
@@ -28,8 +60,8 @@ export function drawGameOver(ctx: ScreenCtx, result: RunEndPayload, prevBest: nu
       if (crowns.scene) crowns.setText(`+${result.crowns.format()}`)
     },
   })
+
   const gy = cy + 44
-  const best = Math.max(prevBest, result.cleared)
   const cells: Array<[typeof I.sword, string, string]> = [
     [I.flag, 'Waves cleared', String(result.cleared)],
     [I.trophy, 'Best wave', String(best)],
@@ -38,8 +70,30 @@ export function drawGameOver(ctx: ScreenCtx, result: RunEndPayload, prevBest: nu
     [I.time, 'Battle time', fmtTime(result.combatSeconds)],
     [I.crown, 'Crowns banked', session.save?.data.crowns.format() ?? '0'],
   ]
-  cells.forEach(([icon, label, value], i) => statCell(scene, root, f.left + 10 + (i % 2) * 190, gy + Math.floor(i / 2) * 32, icon, label, value))
-  if (result.cleared > prevBest) badge(scene, root, f.left + 300, gy + 34, 'New best')
-  new Btn(scene, root, ui, f.left, f.y + f.h - 32, 170, 22, { label: 'Main menu', icon: I.back, onPress: o.onMenu })
-  new Btn(scene, root, ui, f.right - 170, f.y + f.h - 32, 170, 22, { label: 'Try again', icon: I.play, variant: 'gold', onPress: o.onRetry })
+  cells.forEach(([icon, label, value], i) => statCell(scene, root, f.left + 12 + (i % 2) * 198, gy + Math.floor(i / 2) * 32, icon, label, value))
+  if (result.cleared > prevBest) badge(scene, root, f.left + 314, gy + 34, 'New best')
+
+  if (legacyJustUnlocked) {
+    const ly = gy + 98
+    const banner = scene.add.rectangle(f.x + f.w / 2, ly + 9, f.w - 36, 18, 0x16293d, 0.92).setStrokeStyle(1, 0x8bd8ff, 0.95)
+    root.add(banner)
+    root.add(
+      txt(scene, f.x + f.w / 2, ly + 9, 'LEGACY SANCTUM UNLOCKED! Visit from the Main Menu to Prestige.', 'bold', 0x9ce4ff).setOrigin(0.5, 0.5),
+    )
+  }
+
+  const by = f.y + f.h - 32
+  if (showCrownCta && o.onCrownTree) {
+    new Btn(scene, root, ui, f.left, by, 108, 22, { label: 'Main menu', icon: I.back, onPress: o.onMenu })
+    new Btn(scene, root, ui, f.left + 114, by, 152, 22, {
+      label: `Crown Tree (${session.save?.data.crowns.format() ?? '0'})`,
+      icon: I.crown,
+      variant: 'gold',
+      onPress: o.onCrownTree,
+    })
+    new Btn(scene, root, ui, f.right - 122, by, 122, 22, { label: 'Try again', icon: I.play, onPress: o.onRetry })
+  } else {
+    new Btn(scene, root, ui, f.left, by, 170, 22, { label: 'Main menu', icon: I.back, onPress: o.onMenu })
+    new Btn(scene, root, ui, f.right - 170, by, 170, 22, { label: 'Try again', icon: I.play, variant: 'gold', onPress: o.onRetry })
+  }
 }

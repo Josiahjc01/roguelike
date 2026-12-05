@@ -87,9 +87,9 @@ describe('legacy prestige & 5-stage legacy essence', () => {
     expect(canBuyLegacyNode('leg_mgt_1')).toBe(false)
 
     const bonuses = aggregateLegacyBonuses(save.data.legacyStages)
-    expect(bonuses.tapFlat).toBe(10) // 2 * 5 stages
+    expect(bonuses.tapFlat).toBe(5) // 1 * 5 stages
     expect(bonuses.autoClickerUnlocked).toBe(true)
-    expect(bonuses.autoTapRate).toBe(10) // 2 * 5 stages
+    expect(bonuses.autoTapRate).toBe(7.5) // 1.5 * 5 stages
 
     const stats = derive({}, {}, {}, [], undefined)
     expect(stats.tapDamage.toNumber()).toBeGreaterThanOrEqual(11)

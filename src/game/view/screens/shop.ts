@@ -171,10 +171,32 @@ export function drawShop(
     drawRunStats(ctx, sim, f.left, listY)
   }
 
+  // Early-run onboarding tip when the player has unspent gold on Waves 1-2
+  if (sim.wave <= 2 && (o.tab === 'tap' || o.tab === 'castle') && sim.gold.gte(12)) {
+    root.add(
+      txt(
+        scene,
+        f.x + f.w / 2,
+        f.y + f.h - 42,
+        sim.wave === 1
+          ? 'Tip: Buy Pointy Finger to boost every tap, or save for Stone Walls & Archer Tower!'
+          : 'Tip: Try Castle tab for Archer Tower auto-fire, or stack Tap upgrades!',
+        'body',
+        C.goldDark,
+      ).setOrigin(0.5, 0),
+    )
+  }
+
   // Bottom row: tavern / lab / relics, wide Next wave
   const by = f.y + f.h - 30
   const relicCount = sim.relics.reduce((n, r) => n + r.stacks, 0)
-  new Btn(scene, root, ui, f.left, by, 74, 22, { label: 'Tavern', icon: I.mug, onPress: o.openTavern })
+  const tavernReady = sim.wave >= 3 && sim.gold.gte(20) && sim.tavernGamblesThisVisit === 0
+  new Btn(scene, root, ui, f.left, by, 74, 22, {
+    label: 'Tavern',
+    icon: I.mug,
+    variant: tavernReady ? 'gold' : 'brown',
+    onPress: o.openTavern,
+  })
   new Btn(scene, root, ui, f.left + 78, by, 60, 22, { label: 'Lab', icon: I.flask, onPress: o.openLab })
   new Btn(scene, root, ui, f.left + 142, by, 92, 22, { label: `Relics ${relicCount}`, icon: I.chest, onPress: o.openRelics })
   new Btn(scene, root, ui, f.right - 200, by, 200, 22, {

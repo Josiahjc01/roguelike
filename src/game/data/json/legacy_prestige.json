@@ -53,9 +53,9 @@
         "legacy_heart"
       ],
       "description": "Reinforce the keep's bedrock with ancient masonry that endures across every reset.",
-      "effectText": "+40 Base Castle HP per stage (5 stages)",
+      "effectText": "+35 Base Castle HP per stage (5 stages)",
       "bonuses": {
-        "maxHpFlat": 40
+        "maxHpFlat": 35
       }
     },
     {
@@ -70,9 +70,9 @@
         "leg_def_1"
       ],
       "description": "Tempered iron plates line the gatehouse, blunting every goblin strike.",
-      "effectText": "+10% Base Castle Armor per stage (5 stages)",
+      "effectText": "+6% Base Castle Armor per stage (5 stages)",
       "bonuses": {
-        "armorFlat": 0.1
+        "armorFlat": 0.06
       }
     },
     {
@@ -87,10 +87,10 @@
         "leg_def_1"
       ],
       "description": "Master builders mend the ramparts automatically after every cleared wave.",
-      "effectText": "+4% Wave Repair & +30 Base HP per stage (5 stages)",
+      "effectText": "+4% Wave Repair & +25 Base HP per stage (5 stages)",
       "bonuses": {
         "repairFlat": 0.04,
-        "maxHpFlat": 30
+        "maxHpFlat": 25
       }
     },
     {
@@ -106,9 +106,9 @@
         "leg_def_3"
       ],
       "description": "A radiant winged ward shields the castle from ruin and grants a second stand.",
-      "effectText": "+35% Max HP & +1 Extra Revive per stage (5 stages)",
+      "effectText": "+30% Max HP & +1 Extra Revive per stage (5 stages)",
       "bonuses": {
-        "maxHpMult": 0.35,
+        "maxHpMult": 0.3,
         "revives": 1
       }
     },
@@ -195,9 +195,9 @@
         "legacy_heart"
       ],
       "description": "A jeweled gauntlet channels royal force into every tap from Wave 1.",
-      "effectText": "+2 Base Tap Damage per stage (5 stages)",
+      "effectText": "+1 Base Tap Damage per stage (5 stages)",
       "bonuses": {
-        "tapFlat": 2
+        "tapFlat": 1
       }
     },
     {
@@ -212,9 +212,9 @@
         "leg_mgt_1"
       ],
       "description": "Pinpoint precision turns ordinary taps into devastating weak-spot strikes.",
-      "effectText": "+6% Base Crit Chance per stage (5 stages)",
+      "effectText": "+5% Base Crit Chance per stage (5 stages)",
       "bonuses": {
-        "critChanceFlat": 0.06
+        "critChanceFlat": 0.05
       }
     },
     {
@@ -229,10 +229,10 @@
         "leg_mgt_1"
       ],
       "description": "Ignites critical hits with searing royal fury.",
-      "effectText": "+0.75x Crit Multiplier & +25% Crit Damage per stage (5 stages)",
+      "effectText": "+0.5x Crit Multiplier & +20% Tap Damage per stage (5 stages)",
       "bonuses": {
-        "critMultFlat": 0.75,
-        "tapPct": 0.25
+        "critMultFlat": 0.5,
+        "tapPct": 0.2
       }
     },
     {
@@ -248,9 +248,9 @@
         "leg_mgt_3"
       ],
       "description": "Summons an ethereal Legacy Essence hand that strikes enemies automatically.",
-      "effectText": "Unlocks Auto-Clicker (+2.0/s Auto-Tap) per stage (5 stages)",
+      "effectText": "Unlocks Auto-Clicker (+1.5/s Auto-Tap) per stage (5 stages)",
       "bonuses": {
-        "autoTapRate": 2.0,
+        "autoTapRate": 1.5,
         "autoClickerUnlocked": true
       }
     },
@@ -266,9 +266,9 @@
         "legacy_heart"
       ],
       "description": "Station permanent royal archers atop the keep to fire from the very first wave.",
-      "effectText": "+3 Base Keep/Tower DPS per stage (5 stages)",
+      "effectText": "+2 Base Keep/Tower DPS per stage (5 stages)",
       "bonuses": {
-        "towerDpsFlat": 3
+        "towerDpsFlat": 2
       }
     },
     {
@@ -283,9 +283,9 @@
         "leg_twr_1"
       ],
       "description": "Enchanted siege bolts multiply the lethality of every keep volley.",
-      "effectText": "+40% Tower DPS Multiplier per stage (5 stages)",
+      "effectText": "+35% Tower DPS Multiplier per stage (5 stages)",
       "bonuses": {
-        "towerDpsMult": 0.4
+        "towerDpsMult": 0.35
       }
     },
     {
@@ -300,10 +300,10 @@
         "leg_twr_1"
       ],
       "description": "Flaming arrows scatter shrapnel and shred airborne pests.",
-      "effectText": "+50% Air Damage & +15% Splash per stage (5 stages)",
+      "effectText": "+45% Air Damage & +12% Splash per stage (5 stages)",
       "bonuses": {
-        "flyingMult": 0.5,
-        "splashFlat": 0.15
+        "flyingMult": 0.45,
+        "splashFlat": 0.12
       }
     },
     {
@@ -319,10 +319,10 @@
         "leg_twr_3"
       ],
       "description": "Unleashes the keep's grand royal cannon against bosses and hordes alike.",
-      "effectText": "+10 Base Tower DPS & +50% Boss Damage per stage (5 stages)",
+      "effectText": "+8 Base Tower DPS & +40% Boss Damage per stage (5 stages)",
       "bonuses": {
-        "towerDpsFlat": 10,
-        "bossDamageMult": 0.5
+        "towerDpsFlat": 8,
+        "bossDamageMult": 0.4
       }
     }
   ],
