@@ -40,14 +40,17 @@ describe('phase 1 rules', () => {
     expect(MENU_LABEL.bestiary).not.toBe(MENU_LABEL.stats)
   })
 
-  it('keeps screenshake off for hits and tiny for the gate and bosses', () => {
-    expect(juice.shake.hitPx).toBe(0)
-    expect(juice.shake.critPx).toBe(0)
+  it('keeps light tap/crit juice and modest gate/boss rattle', () => {
+    expect(juice.shake.hitPx).toBeGreaterThan(0)
+    expect(juice.shake.hitPx).toBeLessThanOrEqual(2)
+    expect(juice.shake.critPx).toBeGreaterThan(0)
+    expect(juice.shake.critPx).toBeLessThanOrEqual(3)
     expect(juice.shake.castleDamagePx).toBeGreaterThanOrEqual(1)
     expect(juice.shake.castleDamagePx).toBeLessThanOrEqual(2)
     expect(juice.shake.bossDeathPx).toBeGreaterThanOrEqual(1)
-    expect(juice.shake.bossDeathPx).toBeLessThanOrEqual(2)
-    expect(juice.hitstop.hitMs).toBe(0)
+    expect(juice.shake.bossDeathPx).toBeLessThanOrEqual(3)
+    expect(juice.hitstop.hitMs).toBeGreaterThan(0)
+    expect(juice.hitstop.hitMs).toBeLessThanOrEqual(20)
   })
 
   it('keeps all upgrade and crown effects valid and castle upgrades non-tap', () => {

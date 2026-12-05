@@ -9,7 +9,7 @@ import { session } from '../session'
 import type { EnemyInst, RunSim } from '../sim/sim'
 import { AUTO_TAP_CAP } from '../balance'
 import { DEFAULT_QUICK_BUY } from '../save/save'
-import { desktopShell } from '../../modules/settings'
+import { desktopShell, readSettings } from '../../modules/settings'
 import { atlases, type AtlasDef } from './assets'
 import { resolveEnvLook, type EnvLook } from './biome'
 import { attachJuice, type Juice } from './juice'
@@ -177,6 +177,9 @@ export class GameScene extends Phaser.Scene {
   private hornRoot?: Phaser.GameObjects.Container
   private hornBg?: Phaser.GameObjects.Rectangle
   private hornLabel?: HighResText
+  private warHornPulseMs = 0
+  private reviveGoldFlash = 0
+  private comboCelebrated = 0
   private autoNextWave = false
   private autoNextTimerMs = 0
   private slotRoot!: Phaser.GameObjects.Container
@@ -265,7 +268,7 @@ export class GameScene extends Phaser.Scene {
     this.off.push(
       session.bus.on('onHit', (event) => {
         if (event.source === 'tower') {
-          this.spawnTowerArrow(event.x, event.y - 14)
+          this.spawnTowerVolley(event.x, event.y - 14)
           return
         }
         this.maybeEnemyBark(event.defId, event.x, event.y, event.crit)
@@ -278,6 +281,17 @@ export class GameScene extends Phaser.Scene {
           this.tweens.killTweensOf(this.comboText)
           this.comboText.setScale(1.22)
           this.tweens.add({ targets: this.comboText, scale: 1, duration: 150, ease: 'Back.easeOut' })
+        }
+        const onFireAt = juice.comboFx?.onFireAt ?? 15
+        const unstoppableAt = juice.comboFx?.unstoppableAt ?? 30
+        if (this.comboCount === onFireAt || this.comboCount === unstoppableAt) {
+          this.spawnComboCelebration(this.comboCount >= unstoppableAt ? 'unstoppable' : 'onFire')
+        } else if (this.comboCount > onFireAt && this.comboCount % 5 === 0 && this.comboCount !== this.comboCelebrated) {
+          this.comboCelebrated = this.comboCount
+          this.juiceRig?.burst(320, 90, juice.comboFx?.sparkles ?? 8, this.comboCount >= unstoppableAt ? 0xff6a3d : 0xffb830)
+        }
+        if (event.crit && this.comboCount >= onFireAt) {
+          this.juiceRig?.burst(event.x, event.y - 14, 6, 0xffd35a)
         }
         if (this.comboCount === 25 && session.sim && this.comboBarkedWave !== session.sim.wave) {
           this.comboBarkedWave = session.sim.wave
@@ -302,11 +316,21 @@ export class GameScene extends Phaser.Scene {
       }),
       session.bus.on('onWarHorn', () => {
         this.spawnWarHornFx()
+        this.warHornPulseMs = 0
         this.showNibBark('SOUND THE HORN! CHARGE!')
+      }),
+      session.bus.on('onRevive', () => {
+        this.reviveGoldFlash = 280
+        this.castleFlash = 280
+        this.showNibBark('Second Wind!')
+        for (const actor of this.actors.values()) {
+          if (!actor.dying) actor.recoil = Math.max(actor.recoil ?? 0, 12)
+        }
       }),
       session.bus.on('onWaveStart', (event) => {
         this.comboCount = 0
         this.comboTimerMs = 0
+        this.comboCelebrated = 0
         this.waveHintWave = event.wave
         this.waveHintTimerMs =
           event.wave === 21 || this.bestAtStart < 12 || [3, 5, 7, 10, 11].includes(event.wave) ? 4800 : 0
@@ -912,12 +936,22 @@ export class GameScene extends Phaser.Scene {
       if (this.comboTimerMs === 0) this.comboCount = 0
     }
     if (this.waveHintTimerMs > 0) this.waveHintTimerMs = Math.max(0, this.waveHintTimerMs - delta)
+    if (this.reviveGoldFlash > 0) this.reviveGoldFlash = Math.max(0, this.reviveGoldFlash - delta)
     if (this.castleFlash > 0) {
       this.castleFlash -= delta
-      this.castle.setTintFill(0xfff6dc)
+      this.castle.setTintFill(this.reviveGoldFlash > 0 ? 0xffd35a : 0xfff6dc)
     } else {
       this.castle.clearTint()
       if (this.castle.frame.name !== frame) this.castle.setFrame(frame)
+    }
+    if (sim.warHornActive > 0 && !readSettings().reducedMotion) {
+      this.warHornPulseMs -= delta
+      if (this.warHornPulseMs <= 0) {
+        this.warHornPulseMs = 400
+        this.spawnWarHornSpeedLines()
+      }
+    } else {
+      this.warHornPulseMs = 0
     }
     this.tickAmbientMotes(delta, this.envLook ?? resolveEnvLook(sim, (k) => this.textures.exists(k)))
     if (this.autoNextWave && sim.phase === 'recap' && this.overlay === 'none' && this.splashQueue.length === 0 && sim.pendingRelicSplashes.length === 0) {
@@ -1315,7 +1349,11 @@ export class GameScene extends Phaser.Scene {
         if (!actor.sprite.isTinted) actor.sprite.setTintFill(0xfff6dc)
         if (actor.flash <= 0) actor.sprite.clearTint()
       } else if (!actor.dying) {
-        if (actor.sprite.isTinted) actor.sprite.clearTint()
+        if (sim.warHornActive > 0) {
+          if (!actor.sprite.isTinted) actor.sprite.setTint(0xffe08a)
+        } else if (actor.sprite.isTinted) {
+          actor.sprite.clearTint()
+        }
         const key = `${actor.art.key}:${enemy.state === 'attack' ? 'idle' : 'walk'}`
         if (actor.sprite.anims.currentAnim?.key !== key) actor.sprite.play(key)
       }
@@ -1445,9 +1483,25 @@ export class GameScene extends Phaser.Scene {
     })
   }
 
-  private spawnTowerArrow(tx: number, ty: number): void {
-    const sx = CASTLE_X + 22
-    const sy = GROUND_Y - 62
+  private spawnTowerVolley(tx: number, ty: number): void {
+    const dps = session.sim?.stats.towerDps ?? 0
+    const count = readSettings().reducedMotion ? 1 : Math.max(1, Math.min(5, 1 + Math.floor(dps / 8)))
+    for (let i = 0; i < count; i++) {
+      const oy = -4 + (i - count / 2) * 6
+      if (i === 0) this.spawnTowerArrow(tx, ty + oy, CASTLE_X + 22, GROUND_Y - 62)
+      else {
+        this.time.delayedCall(i * 45, () => {
+          if (!this.scene) return
+          this.spawnTowerArrow(tx, ty + oy, CASTLE_X + 18 + i * 3, GROUND_Y - 58 - (i % 3) * 4)
+        })
+      }
+    }
+    this.juiceRig?.burst(tx, ty, readSettings().reducedMotion ? 1 : 3, 0xf6e6c2)
+  }
+
+  private spawnTowerArrow(tx: number, ty: number, originX = CASTLE_X + 22, originY = GROUND_Y - 62): void {
+    const sx = originX
+    const sy = originY
     const arrow = this.add.rectangle(sx, sy, 7, 2, 0xf6e6c2, 1).setStrokeStyle(1, 0x2a1a14, 0.8).setDepth(460)
     this.world.add(arrow)
     const state = { t: 0 }
@@ -1470,6 +1524,21 @@ export class GameScene extends Phaser.Scene {
     })
   }
 
+  private spawnComboCelebration(tier: 'onFire' | 'unstoppable'): void {
+    if (readSettings().reducedMotion) return
+    const col = tier === 'unstoppable' ? 0xff6a3d : 0xffb830
+    const alpha = juice.comboFx?.edgeAlpha ?? 0.12
+    const vig = this.add.rectangle(320, 180, 640, 360, col, alpha).setDepth(905)
+    this.tweens.add({ targets: vig, alpha: 0, duration: 420, onComplete: () => vig.destroy() })
+    this.juiceRig?.burst(320, 100, tier === 'unstoppable' ? 16 : 10, col)
+    this.juiceRig?.nudge(tier === 'unstoppable' ? 2 : 1.2, 140)
+    if (this.comboText) {
+      this.tweens.killTweensOf(this.comboText)
+      this.comboText.setScale(1.35)
+      this.tweens.add({ targets: this.comboText, scale: 1, duration: 220, ease: 'Back.easeOut' })
+    }
+  }
+
   private spawnShamanHealFx(x: number, y: number): void {
     const ring = this.add.circle(x, y, 10, 0x5fe87a, 0.22).setStrokeStyle(2, 0x7eff96, 0.9).setDepth(455)
     this.world.add(ring)
@@ -1484,8 +1553,24 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spawnWarHornFx(): void {
-    for (let i = 0; i < 2; i++) {
-      const ring = this.add.circle(CASTLE_X + 24, GROUND_Y - 54, 14, 0xffd35a, 0.22).setStrokeStyle(2, 0xffea94, 0.95).setDepth(470)
+    const mouthX = CASTLE_X + 24
+    const mouthY = GROUND_Y - 54
+    const reduced = readSettings().reducedMotion
+    // Directional gold cone from the gate toward the field.
+    const cone = this.add.triangle(mouthX + 16, mouthY, 0, -16, 0, 16, 130, 0, 0xffd35a, 0.32).setDepth(468)
+    this.world.add(cone)
+    this.tweens.add({
+      targets: cone,
+      alpha: 0,
+      scaleX: reduced ? 1.1 : 1.45,
+      scaleY: reduced ? 1.05 : 1.2,
+      duration: reduced ? 280 : 420,
+      ease: 'Cubic.Out',
+      onComplete: () => cone.destroy(),
+    })
+    const rings = reduced ? 1 : 2
+    for (let i = 0; i < rings; i++) {
+      const ring = this.add.circle(mouthX, mouthY, 14, 0xffd35a, 0.22).setStrokeStyle(2, 0xffea94, 0.95).setDepth(470)
       this.world.add(ring)
       this.tweens.add({
         targets: ring,
@@ -1497,7 +1582,26 @@ export class GameScene extends Phaser.Scene {
         onComplete: () => ring.destroy(),
       })
     }
-    this.cameras.main.shake(140, 0.003)
+    if (!reduced) this.spawnWarHornSpeedLines()
+    this.juiceRig?.nudge(juice.shake.warHornPx ?? 2.5, juice.shake.warHornMs ?? 180)
+  }
+
+  private spawnWarHornSpeedLines(): void {
+    if (readSettings().reducedMotion) return
+    for (let i = 0; i < 5; i++) {
+      const line = this.add
+        .rectangle(CASTLE_X + 50, GROUND_Y - 28 - i * 9, 36 + (i % 2) * 10, 1.5, 0xffea94, 0.7)
+        .setDepth(469)
+      this.world.add(line)
+      this.tweens.add({
+        targets: line,
+        x: line.x + 150 + i * 12,
+        alpha: 0,
+        duration: 260 + i * 35,
+        ease: 'Quad.easeOut',
+        onComplete: () => line.destroy(),
+      })
+    }
   }
 
   private spawnBossSpecialFx(x: number, y: number, kind: 'rally' | 'slam'): void {

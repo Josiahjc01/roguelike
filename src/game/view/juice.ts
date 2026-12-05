@@ -2,6 +2,7 @@ import type { HighResText } from './kit3'
 import { nine } from './kit3'
 import Phaser from 'phaser'
 import { screenshakeIntensity, readSettings } from '../../modules/settings'
+import { CASTLE_X, GROUND_Y } from '../data/layout'
 import juice from '../data/juice.json'
 import { session } from '../session'
 import { mulberry32 } from '../sim/rng'
@@ -334,6 +335,7 @@ export function attachJuice(
       }
       if (event.source === 'tap' && !event.crit) {
         spawnSlash(event.x, event.y - 16, false)
+        nudge(juice.shake.hitPx, 80)
         sim()?.requestHitstop(juice.hitstop.hitMs)
       }
     }),
@@ -370,6 +372,29 @@ export function attachJuice(
       if (event.isBoss) {
         nudge(juice.shake.bossDeathPx, juice.shake.bossDeathMs)
         sim()?.requestHitstop(juice.hitstop.bossDeathMs)
+      } else {
+        const killMs = (juice.hitstop as { killMs?: number }).killMs ?? 0
+        if (killMs > 0) sim()?.requestHitstop(killMs)
+      }
+    }),
+  )
+  off.push(
+    session.bus.on('onWarHorn', () => {
+      nudge(juice.shake.warHornPx ?? 3, juice.shake.warHornMs ?? 220)
+      sim()?.requestHitstop((juice.hitstop as { warHornMs?: number }).warHornMs ?? 35)
+      burst(CASTLE_X + 24, GROUND_Y - 54, 10, 0xffd35a)
+    }),
+  )
+  off.push(
+    session.bus.on('onRevive', (event) => {
+      toast('Second Wind!')
+      burst(event.x, event.y - 20, 14, 0xffd35a)
+      nudge(juice.shake.revivePx ?? 3, juice.shake.reviveMs ?? 200)
+      sim()?.requestHitstop((juice.hitstop as { reviveMs?: number }).reviveMs ?? 50)
+      const cSprite = castle()
+      if (cSprite?.scene) {
+        cSprite.setTintFill(0xffd35a)
+        scene.time.delayedCall(220, () => cSprite.scene && cSprite.clearTint())
       }
     }),
   )
