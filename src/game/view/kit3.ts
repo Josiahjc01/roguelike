@@ -532,10 +532,11 @@ export function row(scene: Phaser.Scene, root: Phaser.GameObjects.Container, ui:
     bw.destroy()
     badge(scene, root, priceX - pinW - badgeW - 6, y + 8, spec.badge)
   }
-  // Skip effect text when a lock/need badge is present — avoids colliding with "Need …" pills.
-  if (spec.effect && !spec.badge) {
+  // Skip effect text only for lock/Need pills (they share the effect column). Offer/wave badges sit by the price.
+  const badgeBlocksEffect = Boolean(spec.badge && /^Need\b/i.test(spec.badge))
+  if (spec.effect && !badgeBlocksEffect) {
     const fx = x + 30 + 158
-    const ew = Math.max(40, priceX - pinW - 6 - fx)
+    const ew = Math.max(40, priceX - pinW - badgeW - 8 - fx)
     const eff = txt(scene, fx + ew / 2, y + 10, spec.effect, 'bold', C.woodMid).setOrigin(0.5, 0)
     if (eff.width > ew) eff.setMaxWidth(ew)
     root.add(eff)

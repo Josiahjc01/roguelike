@@ -20,9 +20,10 @@ export function drawGameOver(
   const bd = result.damageBreakdown
   const bdTotal = bd ? bd.tap + bd.crit + bd.tower : 0
   const hasBreakdown = bdTotal > 0
-  const h = (legacyJustUnlocked ? 292 : 272) + (hasBreakdown ? 26 : 0)
+  const crownTip = result.crowns.toNumber() > 0
+  const h = (legacyJustUnlocked ? 292 : 272) + (hasBreakdown ? 26 : 0) + (crownTip ? 14 : 0)
   const f = modal(scene, root, ui, {
-    y: legacyJustUnlocked || hasBreakdown ? 22 : 40,
+    y: legacyJustUnlocked || hasBreakdown || crownTip ? 18 : 40,
     w: 424,
     h,
     title: result.reason === 'death' ? 'The gate fell' : 'Retreat!',
@@ -71,7 +72,7 @@ export function drawGameOver(
     [I.skull, 'Kills', String(result.kills)],
     [I.crit, 'Bosses', String(result.bosses)],
     [I.time, 'Battle time', fmtTime(result.combatSeconds)],
-    [I.crown, 'Crowns banked', session.save?.data.crowns.format() ?? '0'],
+    [I.crown, 'Total crowns', session.save?.data.crowns.format() ?? '0'],
   ]
   cells.forEach(([icon, label, value], i) => statCell(scene, root, f.left + 12 + (i % 2) * 198, gy + Math.floor(i / 2) * 32, icon, label, value))
   if (result.cleared > prevBest) badge(scene, root, f.left + 314, gy + 34, 'New best')
@@ -111,13 +112,32 @@ export function drawGameOver(
     if (wTwr > 0) root.add(scene.add.rectangle(barX + 1 + wTap + wCrit, barY + 1, wTwr, 6, 0x5aa8e6, 1).setOrigin(0, 0))
   }
 
+  if (crownTip) {
+    root.add(
+      txt(
+        scene,
+        f.x + f.w / 2,
+        f.y + f.h - 46,
+        'Crowns bank between runs — spend them on the Crown Tree.',
+        'body',
+        C.woodMid,
+      ).setOrigin(0.5, 0.5).setMaxWidth(f.w - 36),
+    )
+  }
+
   const by = f.y + f.h - 32
   if (showCrownCta && o.onCrownTree) {
-    new Btn(scene, root, ui, f.left, by, 108, 22, { label: 'Main menu', icon: I.back, onPress: o.onMenu })
-    new Btn(scene, root, ui, f.left + 114, by, 152, 22, {
-      label: `Crown Tree (${session.save?.data.crowns.format() ?? '0'})`,
-      icon: I.crown,
+    // Main menu stays primary so Phaser stale-data + gold CTA don't strand players on the tree.
+    new Btn(scene, root, ui, f.left, by, 128, 22, {
+      label: 'Main menu',
+      icon: I.back,
       variant: 'gold',
+      onPress: o.onMenu,
+    })
+    new Btn(scene, root, ui, f.left + 134, by, 136, 22, {
+      label: `Spend crowns`,
+      icon: I.crown,
+      variant: 'brown',
       onPress: o.onCrownTree,
     })
     new Btn(scene, root, ui, f.right - 122, by, 122, 22, { label: 'Try again', icon: I.play, onPress: o.onRetry })

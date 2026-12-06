@@ -7,7 +7,7 @@ import { upgradeById, upgradeRequirementsMet } from '../data/upgrades'
 import type { RunEndPayload } from '../events/types'
 import { session } from '../session'
 import type { EnemyInst, RunSim } from '../sim/sim'
-import { AUTO_TAP_CAP } from '../balance'
+import { AUTO_TAP_CAP, crownsFor } from '../balance'
 import { DEFAULT_QUICK_BUY } from '../save/save'
 import { desktopShell, readSettings } from '../../modules/settings'
 import { atlases, type AtlasDef } from './assets'
@@ -227,7 +227,8 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     if (!session.sim) {
-      this.scene.start('meta')
+      // Phaser keeps prior Scene.settings.data when start() omits data — always pin main.
+      this.scene.start('meta', { screen: 'main' })
       return
     }
     this.bestAtStart = session.save?.data.bestWave ?? 0
@@ -275,13 +276,29 @@ export class GameScene extends Phaser.Scene {
     this.relicBar = this.add.container(RELIC_BAR_X, RELIC_BAR_Y).setDepth(852)
     this.refreshRelicBar()
     this.shopRoot = this.add.container(0, 0).setDepth(900)
-    // Soft-land / first-wave coaching
-    if (session.sim.wave > 1 && session.sim.kills === 0) {
+    // Soft-land / first-wave coaching + resume beat
+    if (session.sim.phase === 'combat' && session.sim.enemies.length > 0 && session.sim.kills > 0) {
+      session.sim.paused = true
+      this.flashHint(`Resuming wave ${session.sim.wave}…`)
+      this.time.delayedCall(900, () => {
+        if (session.sim && session.sim.phase === 'combat' && this.overlay === 'none') {
+          session.sim.paused = false
+          this.flashHint('Fight!')
+        }
+      })
+    } else if (session.sim.wave > 1 && session.sim.kills === 0) {
       this.flashHint(`Soft-land: starting at wave ${session.sim.wave}`)
+      this.time.delayedCall(200, () => this.showNibBark('Back in the fray — tap the front rank!'))
     } else if (session.sim.wave === 1 && session.sim.kills === 0) {
-      this.time.delayedCall(400, () => {
+      this.time.delayedCall(350, () => {
         if (session.sim?.wave === 1 && (session.sim?.kills ?? 0) < 3) {
-          this.flashHint('Tap goblins · Pause for Controls')
+          this.flashHint('TAP the goblins before they reach the gate!')
+          this.showNibBark('Tap the green ones! Protect the gate!')
+        }
+      })
+      this.time.delayedCall(3200, () => {
+        if (session.sim?.wave === 1 && (session.sim?.kills ?? 0) < 2 && session.sim?.phase === 'combat') {
+          this.flashHint('Esc → Controls · Q = War Horn')
         }
       })
     }
@@ -723,14 +740,15 @@ export class GameScene extends Phaser.Scene {
       })
       const manualOnly = ascensionBlocksAutoNext(sim.ascensionMods)
       if (manualOnly) this.autoNextWave = false
-      new Btn(this, pause, this.ui, 352, BOTTOM_Y + 4, 58, 22, {
-        label: manualOnly ? 'Manual' : this.autoNextWave ? 'Auto[A]' : 'Next[A]',
+      new Btn(this, pause, this.ui, 352, BOTTOM_Y + 4, 62, 22, {
+        label: manualOnly ? 'Manual' : this.autoNextWave ? 'Auto[A]' : 'Shop[A]',
         variant: this.autoNextWave ? 'gold' : 'brown',
-        a11y: 'Toggle auto-next wave',
+        a11y: this.autoNextWave ? 'Auto-Next on: skips shop' : 'Toggle Auto-Next (skips shop when on)',
         onPress: () => {
           if (manualOnly) return
           this.autoNextWave = !this.autoNextWave
           this.autoNextTimerMs = this.autoNextWave && sim.phase === 'recap' ? 1400 : 0
+          if (this.autoNextWave) this.flashHint('Auto-Next on — shop will be skipped')
           this.redrawTick += 1
         },
       })
@@ -1021,6 +1039,9 @@ export class GameScene extends Phaser.Scene {
     if (!this.relicBar) return
     this.relicBar.removeAll(true)
     const held = session.sim?.relics ?? []
+    if (held.length === 0) {
+      this.relicBar.add(txt(this, 2, -10, 'Relics', 'bold', C.cream).setOrigin(0, 0))
+    }
     for (let i = 0; i < RELIC_SLOTS; i++) {
       const h = held[i]
       const x = i * RELIC_STEP
@@ -1092,6 +1113,7 @@ export class GameScene extends Phaser.Scene {
   private continueFromRecap(): void {
     const sim = session.sim
     if (!sim || sim.phase !== 'recap') return
+    this.shopTab = 'tap'
     sim.openShop()
     session.save?.saveActiveRun(sim.exportRunState())
   }
@@ -1245,7 +1267,7 @@ export class GameScene extends Phaser.Scene {
             onReset: () => {
               const save = session.save
               session.sim = null
-              void save?.wipe().then(() => this.scene.start('meta'))
+              void save?.wipe().then(() => this.scene.start('meta', { screen: 'main' }))
             },
             onControls: () => this.setOverlay('controls'),
           },
@@ -1254,12 +1276,23 @@ export class GameScene extends Phaser.Scene {
       case 'stats':
         drawStats({ ...ctx, close: back })
         break
-      case 'retreat':
+      case 'retreat': {
+        const pending = crownsFor({
+          clearedWaves: sim.highestCleared,
+          bosses: sim.bossKills,
+          crownMult: sim.stats.crownMult,
+        })
+        const retreatBody =
+          pending.toNumber() > 0
+            ? `End this run and bank ${pending.format()} crowns earned so far.`
+            : sim.highestCleared > 0
+              ? `End this run. Cleared wave ${sim.highestCleared} — crowns start paying from wave 2.`
+              : 'End this run now. No crowns yet — clear at least wave 2 to bank some.'
         drawConfirm(
           { ...ctx, close: back },
           {
             title: 'Retreat?',
-            body: 'End this run now and bank the crowns you have earned so far.',
+            body: retreatBody,
             yes: 'Retreat',
             no: 'Stay',
             onYes: () => {
@@ -1270,6 +1303,7 @@ export class GameScene extends Phaser.Scene {
           },
         )
         break
+      }
       case 'quit':
         drawConfirm(
           { ...ctx, close: back },
@@ -1293,14 +1327,14 @@ export class GameScene extends Phaser.Scene {
     const sim = session.sim
     if (sim && sim.phase !== 'ended') session.save?.saveActiveRun(sim.exportRunState())
     session.sim = null
-    this.scene.start('meta')
+    this.scene.start('meta', { screen: 'main' })
   }
 
   private drawEnd(ctx: ScreenCtx, result: RunEndPayload): void {
     drawGameOver(ctx, result, this.bestAtStart, {
       onMenu: () => {
         session.sim = null
-        this.scene.start('meta')
+        this.scene.start('meta', { screen: 'main' })
       },
       onCrownTree: () => {
         session.sim = null

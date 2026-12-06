@@ -72,8 +72,8 @@ export class DevScene extends Phaser.Scene {
       this.render()
     })
     if (!session.devOpen) {
-      // Top row, left of in-run pause (600,3,18) — clear of footer / Next Wave / Back labels.
-      const button = new PixButton(this, 566, 4, 30, 14, 'Dev')
+      // Far bottom-right: clear of meta close chips (top-right) and combat Tap/HP strip (bottom-left).
+      const button = new PixButton(this, 606, 342, 30, 14, 'Dev')
       this.root.add([button.image, button.label])
       this.ui.add(button.control(() => this.toggle()))
       return

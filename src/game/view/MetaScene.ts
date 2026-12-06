@@ -40,6 +40,7 @@ export class MetaScene extends Phaser.Scene {
   }
 
   init(data?: { screen?: string }): void {
+    // Phaser retains Scene.settings.data when start() omits a payload — callers must pass screen explicitly.
     this.screen = data?.screen && isMenuScreenId(data.screen) ? data.screen : 'main'
     this.confirm = 'none'
   }
@@ -256,31 +257,36 @@ export class MetaScene extends Phaser.Scene {
     root.add(this.add.image(x, y, nine(this, 'modal', w, h)).setOrigin(0, 0))
     this.ui.add({ x, y, w, h, silent: true })
     let cy = y + pad
-    // Still 01 primary is always gold "Play". Mid-run keeps Resume as a secondary path.
-    new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, playH, {
-      label: 'Play',
-      icon: I.play,
-      variant: 'gold',
-      onPress: () => {
-        if (resumable) {
-          this.confirm = 'newRun'
-          this.redraw()
-          return
-        }
-        startNewRun(this)
-      },
-    })
-    cy += playH + 4
+    // When a run is saved, Resume is the gold primary — Play becomes "New run" secondary.
     if (resumable) {
       const wave = session.sim?.wave ?? save.data.activeRun?.wave ?? 1
-      new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
+      new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, playH, {
         label: `Resume wave ${wave}`,
         icon: I.flag,
+        variant: 'gold',
         onPress: () => {
           resumeRun(this)
         },
       })
+      cy += playH + 4
+      new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
+        label: 'New run',
+        icon: I.play,
+        variant: 'brown',
+        onPress: () => {
+          this.confirm = 'newRun'
+          this.redraw()
+        },
+      })
       cy += metaH + 4
+    } else {
+      new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, playH, {
+        label: 'Play',
+        icon: I.play,
+        variant: 'gold',
+        onPress: () => startNewRun(this),
+      })
+      cy += playH + 4
     }
     root.add(this.add.rectangle(x + pad, cy, w - pad * 2, 1, C.woodLight).setOrigin(0, 0))
     cy += 6
@@ -296,7 +302,7 @@ export class MetaScene extends Phaser.Scene {
     new Btn(this, root, this.ui, x + pad, cy, w - pad * 2, metaH, {
       label: save.data.legacyEssence > 0 ? `Legacy Sanctum (${save.data.legacyEssence})` : 'Legacy Sanctum',
       icon: I.crown,
-      variant: 'gold',
+      variant: save.data.legacyEssence > 0 ? 'gold' : 'brown',
       onPress: () => this.go('legacy'),
     })
     cy += metaH + 4
@@ -331,6 +337,7 @@ export class MetaScene extends Phaser.Scene {
     root.add(txt(this, 129, py + 10, `Best ${save.data.bestWave}`, 'light'))
     root.add(this.add.image(230, py + 7, 'ui_kit3', 'icon_chest').setOrigin(0, 0))
     root.add(txt(this, 249, py + 10, `${save.data.discoveredRelics.length}/${RELICS.length}`, 'light'))
+    root.add(txt(this, LAYOUT.bufferW - 10, py + 10, 'Esc closes · Settings → Controls', 'body', C.cream).setOrigin(1, 0))
     enterOverlay(this, root, { fromY: 6, fromScale: 0.97 })
     if (this.confirm === 'newRun') {
       drawConfirm(this.ctx(), {

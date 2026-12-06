@@ -257,18 +257,10 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
       ? 'Tree maxed'
       : nextT.affordable
         ? `Next: ${nextT.node.name} (${nextT.cost})`
-        : `Need ${nextT.shortfall} more for ${nextT.node.name}`
-  const nextShort =
-    nextLine.length > 42 ? `${nextLine.slice(0, 40)}…` : nextLine
+        : `Need ${nextT.shortfall} for ${nextT.node.name}`
+  root.add(txt(scene, 12, 34, nextLine, 'body', 0xc9dff5).setOrigin(0, 0).setMaxWidth(300))
   root.add(
-    txt(
-      scene,
-      12,
-      34,
-      `${nextShort} · Prestiges ${save.data.legacyPrestiges}`,
-      'body',
-      0xc9dff5,
-    ).setOrigin(0, 0),
+    txt(scene, 320, 34, `Prestiges ${save.data.legacyPrestiges}`, 'body', 0xc9dff5).setOrigin(0, 0),
   )
 
   // Prestige trigger button
