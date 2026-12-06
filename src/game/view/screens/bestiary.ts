@@ -26,13 +26,13 @@ export function drawBestiary(ctx: ScreenCtx): void {
   const { scene, root, ui } = ctx
   const save = session.save?.data
   const seen = new Set(save?.discovered ?? [])
-  const f = modal(scene, root, ui, { w: 500, h: 300, title: 'Bestiary', onClose: ctx.close })
+  const f = modal(scene, root, ui, { w: 500, h: 312, title: 'Bestiary', onClose: ctx.close })
   root.add(txt(scene, f.right - 20, f.y + 14, `${ENEMIES.filter((e) => seen.has(e.id)).length}/${ENEMIES.length}`, 'bold').setOrigin(1, 0))
   const cw = 116
-  const ch = 54
+  const ch = 56
   ENEMIES.forEach((enemy, i) => {
     const x = f.left + (i % 4) * (cw + 4)
-    const y = f.top + Math.floor(i / 4) * (ch + 4)
+    const y = f.top + Math.floor(i / 4) * (ch + 3)
     const known = seen.has(enemy.id)
     card(scene, root, x, y, cw, ch)
     if (enemy.id === selected) {
@@ -42,28 +42,36 @@ export function drawBestiary(ctx: ScreenCtx): void {
     }
     const art = atlases(scene).get(enemy.artKey)
     if (art) {
-      const sprite = scene.add.sprite(x + 26, y + ch - 6, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
+      const sprite = scene.add.sprite(x + 22, y + ch - 4, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
       const big = art.frameHeight > 40
-      if (big) sprite.setScale(0.75)
+      if (big) sprite.setScale(0.7)
+      else sprite.setScale(0.9)
       if (known) sprite.play(`${enemy.artKey}:idle`)
       else sprite.setTintFill(0x6e5a48)
       root.add(sprite)
     }
-    root.add(txt(scene, x + 52, y + 6, known ? enemy.name : '???', 'bold', known ? C.woodDark : C.steelDark).setMaxWidth(cw - 56))
-    root.add(txt(scene, x + 52, y + 20, known ? enemy.title : 'Not yet seen', 'body', C.woodMid))
+    const textX = x + 42
+    const textW = cw - 48
+    const shortName = known
+      ? enemy.name.replace(/^Goblin\s+/i, '').slice(0, 12)
+      : '???'
+    root.add(txt(scene, textX, y + 4, shortName, 'bold', known ? C.woodDark : C.steelDark).setMaxWidth(textW))
     const kills = save?.killsByType[enemy.id] ?? 0
-    root.add(scene.add.image(x + 52, y + 34, 'icons', 'icon_skull').setOrigin(0, 0).setScale(0.75))
-    root.add(txt(scene, x + 66, y + 37, known ? `${kills} defeated` : '-', 'body', C.woodMid))
+    root.add(scene.add.image(textX, y + 20, 'icons', 'icon_skull').setOrigin(0, 0).setScale(0.7))
+    root.add(txt(scene, textX + 14, y + 22, known ? String(kills) : '-', 'body', C.woodMid))
+    root.add(
+      txt(scene, textX, y + 36, known ? enemy.title : 'Not yet seen', 'body', C.woodMid).setMaxWidth(textW),
+    )
     ui.add({ x, y, w: cw, h: ch, onPress: () => { selected = enemy.id; ctx.redraw() } })
   })
   const sel = ENEMIES.find((e) => e.id === selected)
-  const by = f.top + Math.ceil(ENEMIES.length / 4) * (ch + 4)
+  const by = f.top + Math.ceil(ENEMIES.length / 4) * (ch + 3)
   divider(scene, root, f.left, by, f.w - 24)
   if (sel) {
     const known = seen.has(sel.id)
     const tip = TACTIC_TIP[sel.id] ?? sel.blurb
     const line = known ? `${sel.name} (Wave ${sel.unlockWave}+): ${tip}` : `???: Defeat or meet one in battle to unlock field notes. Appears from wave ${sel.unlockWave}.`
-    root.add(txt(scene, f.left, by + 5, line, 'body').setMaxWidth(f.w - 24))
+    root.add(txt(scene, f.left, by + 4, line, 'body').setMaxWidth(f.w - 24))
   }
   new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 26, 140, 20, { label: 'Close', onPress: ctx.close })
 }

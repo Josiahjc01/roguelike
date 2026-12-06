@@ -130,7 +130,7 @@ export class BootScene extends Phaser.Scene {
     graphics.destroy()
 
     this.scene.launch('dev')
-    this.scene.start('meta')
+    this.scene.start('meta', { screen: 'main' })
   }
 
   private loadQueue(add: (loader: Phaser.Loader.LoaderPlugin) => void): Promise<void> {

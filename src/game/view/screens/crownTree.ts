@@ -123,6 +123,18 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   // Art notes: parchment/HUD chrome stays Code-owned (kit modal rivets). Skip oversized still chrome slices.
   root.add(scene.add.image(f.right - 96, f.y + 10, 'icons', 'icon_crown').setOrigin(0, 0))
   root.add(txt(scene, f.right - 76, f.y + 13, crowns.format(), 'bold'))
+  if (crowns.toNumber() <= 0) {
+    root.add(
+      txt(
+        scene,
+        f.x + f.w / 2,
+        f.top + 12,
+        'Clear waves to earn Crowns, then buy lasting power here.',
+        'body',
+        C.woodMid,
+      ).setOrigin(0.5, 0),
+    )
+  }
   const pos = layout(f)
   const g = scene.add.graphics()
   for (const node of META_NODES) {
@@ -210,12 +222,12 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   }
   // Still/Design: Locked = grey + lock + Logic `buttonLabel` ("Locked"); open shows crown cost.
   const locked = status.locked
-  const variant = status.maxed ? 'gold' : locked || !status.affordable ? 'grey' : 'gold'
+  const variant = status.maxed ? 'brown' : locked || !status.affordable ? 'grey' : 'gold'
   new Btn(scene, root, ui, f.right - 100, dy + 12, 100, LAYOUT.btn.secondaryH, {
     label: status.buttonLabel,
     icon: status.maxed ? null : locked || status.buttonLabel === COPY.locked ? I.lock : I.crown,
     variant,
-    onPress: () => buy(node),
+    onPress: status.maxed ? undefined : () => buy(node),
   })
   root.add(txt(scene, f.right - 50, dy + 40, status.hint, 'body', locked ? C.warn : C.woodMid).setOrigin(0.5, 0))
 }

@@ -4,8 +4,8 @@ import type { ScreenCtx } from './common'
 const ROWS: Array<[string, string]> = [
   ['Esc', 'Pause / close overlay'],
   ['Q', 'Royal War Horn (combat)'],
-  ['F', 'Toggle 2× speed (after unlock)'],
-  ['A', 'Auto-Next wave after unlock'],
+  ['F', 'Toggle 2× speed (unlocks after first run)'],
+  ['A', 'Auto-Next — skips shop; unlocks after first run'],
   ['1 / 2 / 3 / 4', 'Shop tabs: Tap / Keep / Env / Info'],
   ['T', 'Open Tavern (between waves)'],
   ['L', 'Open Research Lab'],

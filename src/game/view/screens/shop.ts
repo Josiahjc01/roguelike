@@ -163,7 +163,7 @@ export function drawShop(
         const priceText = r.maxed
           ? 'Max'
           : quote.count > 1
-            ? `x${quote.count} ${quote.totalCost!.format()}`
+            ? `${quote.count}× ${quote.totalCost!.format()}`
             : quote.totalCost!.format()
         const canPayBulk = Boolean(quote.totalCost && sim.gold.gte(quote.totalCost))
         const btnVariant: BtnVariant = r.maxed ? 'brown' : r.req || !canPayBulk ? 'grey' : r.variant
