@@ -1,7 +1,7 @@
 {
   "name": "tapkeep",
   "version": "0.4.0",
-  "description": "Tapkeep \u2014 a tap-first incremental castle defense.",
+  "description": "Tapkeep — a tap-first incremental castle defense.",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
@@ -11,8 +11,9 @@
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "desktop": "vite build && electron .",
-    "build:desktop": "vite build && electron-builder --dir",
-    "preview": "vite preview --host 0.0.0.0 --port 4317"
+    "build:desktop": "vite build && electron-builder --win portable --x64",
+    "preview": "vite preview --host 0.0.0.0 --port 4317",
+    "build:win": "vite build && electron-builder --win portable --x64"
   },
   "dependencies": {
     "break_eternity.js": "^2.2.2",
@@ -47,7 +48,13 @@
       "target": "dir"
     },
     "win": {
-      "target": "dir"
+      "target": [
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "TapKeep-Portable.exe"
     }
   }
 }
