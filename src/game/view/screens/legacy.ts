@@ -113,9 +113,38 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
     camFocusY = -targetNode.y * 0.52
   }
 
+  // Heavy Sanctum pillar astral flares (#19, Reduced Motion safe)
+  if (scene.textures.exists('legacy_vfx')) {
+    const reduced = prefersReducedMotion()
+    for (const px of [58, W - 58]) {
+      const flare = scene.add.sprite(px, 172, 'legacy_vfx', 'orb_0').setScale(0.75).setAlpha(0.72)
+      if (!reduced && scene.anims.exists('legacy_vfx:pulse')) flare.play('legacy_vfx:pulse')
+      root.add(flare)
+    }
+  }
+
   const camLayer = scene.add.container(VIEW_CX + camFocusX, VIEW_CY + camFocusY)
   camLayerRef = camLayer
   root.add(camLayer)
+
+  // Heart of Legacy astral rune halo (#19)
+  if (scene.textures.exists('legacy_vfx')) {
+    const reduced = prefersReducedMotion()
+    const heartOrb = scene.add.sprite(0, 0, 'legacy_vfx', 'orb_0').setScale(2.1).setAlpha(0.45)
+    if (!reduced && scene.anims.exists('legacy_vfx:pulse')) {
+      heartOrb.play('legacy_vfx:pulse')
+      scene.tweens.add({
+        targets: heartOrb,
+        scale: { from: 1.95, to: 2.25 },
+        alpha: { from: 0.35, to: 0.6 },
+        duration: 2200,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      })
+    }
+    camLayer.add(heartOrb)
+  }
 
   // 3. Branch headings
   for (const key of ['defense', 'fortune', 'might', 'tower', 'age'] as const) {
