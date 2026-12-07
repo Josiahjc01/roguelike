@@ -534,7 +534,15 @@ export class GameScene extends Phaser.Scene {
       if ((event.key === ' ' || event.key === 'Enter') && this.overlay === 'none') {
         event.preventDefault()
         if (sim.phase === 'recap' && this.splashQueue.length === 0) this.continueFromRecap()
-        else if (sim.phase === 'intermission') sim.beginNextWave()
+        else if (sim.phase === 'intermission') {
+          if (sim.needsDoctrinePick()) {
+            this.shopTab = 'tap'
+            this.showNibBark('Pick a Build Doctrine before the next wave!')
+            this.redrawTick += 1
+            return
+          }
+          sim.beginNextWave()
+        }
       }
     }
     window.addEventListener('keydown', onKey)
@@ -1116,8 +1124,14 @@ export class GameScene extends Phaser.Scene {
       if (gate.shouldPause) {
         this.autoNextWave = false
         this.autoNextTimerMs = 0
-        this.autoNextAckWave = sim.wave + 1
-        if (gate.message) this.showNibBark(gate.message)
+        // Boss gates are one-shot; doctrine fork must keep pausing until a pick is made.
+        if (gate.reason === 'boss_gate') this.autoNextAckWave = sim.wave + 1
+        // Recap covers Nib — open shop for the doctrine fork and use the HUD hint for both gates.
+        if (gate.reason === 'doctrine_fork') {
+          this.shopTab = 'tap'
+          this.continueFromRecap()
+        }
+        if (gate.message) this.flashHint(gate.message)
       } else if (this.autoNextTimerMs <= 0) {
         this.autoNextTimerMs = 1400
       } else {

@@ -23,10 +23,13 @@ import { aggregateReports } from '../tools/balance/telemetry_report'
 describe('Wave 2 systems (Doctrines, Ascension I-III, Proc Relics, Biome Rules, Telemetry)', () => {
   it('#5 enforces exclusive mid-run Build Doctrines at W15+ and diverges damage-split shapes', () => {
     const run = new RunSim({ bus: new EventBus<GameEventMap>(), rng: mulberry32(10), seed: 10 })
-    expect(run.chooseDoctrine('crit_chorus')).toBe(false) // locked before W15
-    run.jumpToWave(15)
+    expect(run.chooseDoctrine('crit_chorus')).toBe(false) // locked before the W15 shop fork
+    run.jumpToWave(14) // shop after W14 = intermission before W15 combat
+    expect(run.needsDoctrinePick()).toBe(true)
+    expect(run.chooseDoctrine('treasury_scald')).toBe(false) // unlocks later
     expect(run.chooseDoctrine('crit_chorus')).toBe(true)
     expect(run.doctrine).toBe('crit_chorus')
+    expect(run.needsDoctrinePick()).toBe(false)
     expect(run.chooseDoctrine('briar_gate')).toBe(false) // exclusive: cannot switch mid-run
 
     // Compare damage-split shapes across Crit Chorus vs Keep Bulwark
@@ -105,10 +108,22 @@ describe('Wave 2 systems (Doctrines, Ascension I-III, Proc Relics, Biome Rules, 
   })
 
   it('#9 applies biome combat rules (twilight/swamp/night), env synergies, and wave composition weights', () => {
+    // Natural W11–14 twilight band must label Twilight (not Meadow); full teeth at W20/env
+    const twilightBand = biomeCombatRule(12, {})
+    expect(twilightBand.biome).toBe('field_twilight')
+    expect(twilightBand.name).toMatch(/Twilight/i)
+    expect(twilightBand.critChanceAdd).toBe(0)
+
     const twilightSyn = biomeCombatRule(12, { env_twilight: 1 })
     expect(twilightSyn.biome).toBe('field_twilight')
     expect(twilightSyn.synergyActive).toBe(true)
     expect(twilightSyn.critChanceAdd).toBeGreaterThan(0.05)
+
+    // Natural W16–19 swamp band (no env) must label Mire, not Meadow
+    const swampEarly = biomeCombatRule(17, {})
+    expect(swampEarly.biome).toBe('field_swamp')
+    expect(swampEarly.name).toMatch(/Mire|Spore/i)
+    expect(swampEarly.moleWeightMult).toBe(1)
 
     const swamp = biomeCombatRule(20, {})
     const swampSyn = biomeCombatRule(20, { env_mushroom_grove: 1 })

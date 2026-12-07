@@ -1,4 +1,5 @@
 import { activeLegacyBonuses } from '../../../modules/legacyPrestige'
+import { activeHubSynergies } from '../../../modules/hubSynergies'
 import { RESEARCH, researchCost, researchRequirementsMet } from '../../../modules/researchLab'
 import { prefersReducedMotion } from '../motion'
 import { session } from '../../session'
@@ -20,11 +21,20 @@ export function drawLab(ctx: ScreenCtx): void {
   root.add(goldLabel)
   root.add(scene.add.image(goldLabel.x - goldLabel.width - 18, f.top - 2, 'icons', 'icon_gold').setOrigin(0, 0))
   const leg = activeLegacyBonuses()
+  const hubs = activeHubSynergies({
+    researchRanks: ranks,
+    envRanks: sim.envRanks,
+    tavernSpy: sim.tavernSpyState,
+    tavernHasLoan: sim.tavernDebt.gt(0),
+    tavernGambles: sim.tavernGamblesThisVisit,
+  })
   const labNote =
     leg.labSpeedMult > 0 || leg.labEffectMult > 0
       ? `Arcane Scholars active: +${Math.round(leg.labSpeedMult * 100)}% speed, +${Math.round(leg.labEffectMult * 100)}% power`
-      : 'Studies last this run and add to base stats.'
-  root.add(txt(scene, f.left, f.top + 2, labNote, 'body', leg.labSpeedMult > 0 ? 0x1b6a7a : C.woodMid))
+      : hubs.length > 0
+        ? `Hub synergies: ${hubs.map((h) => h.name).join(' · ')}`
+        : 'Studies last this run and add to base stats. Pair Lab with Tavern & Env for hub synergies.'
+  root.add(txt(scene, f.left, f.top + 2, labNote, 'body', hubs.length || leg.labSpeedMult > 0 ? 0x1b6a7a : C.woodMid).setMaxWidth(f.w - 40))
   const listW = f.w - 34
   const affordable = RESEARCH.filter((d) => {
     const r = ranks[d.id] ?? 0

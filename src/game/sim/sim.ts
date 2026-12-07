@@ -47,7 +47,13 @@ import envEffectsJson from '../data/json/environmental_effects.json'
 import { ENVIRONMENTAL_EFFECTS, envCost, envEffectById, type EnvironmentalEffectDef } from '../data/environment'
 import { effectValue } from '../data/effects'
 import { derive, type Derived, type Ranks, type StatOverrides } from './derive'
-import { DOCTRINE_UNLOCK_WAVE, isValidDoctrineId, type BuildDoctrineId } from '../../modules/buildIdentity'
+import {
+  doctrineAvailableAtWave,
+  doctrineById,
+  doctrinesAvailableAtWave,
+  isValidDoctrineId,
+  type BuildDoctrineId,
+} from '../../modules/buildIdentity'
 import { bossOverlayForWave, type BossOverlayDef } from '../../modules/bossOverlays'
 import { writById, type RoyalWritId } from '../../modules/royalWrits'
 import { canClaimBounty, TAVERN_BOUNTIES, type BountyId } from '../../modules/bountyBoard'
@@ -499,10 +505,12 @@ export class RunSim {
     return true
   }
 
-  /** Commit to an exclusive mid-run build doctrine (Crit Chorus / Briar Gate / Keep Bulwark) at W15+. */
+  /** Commit to an exclusive mid-run build doctrine in the shop before its unlock wave. */
   chooseDoctrine(id: BuildDoctrineId): boolean {
     if (ascensionBlocksDoctrines(this.ascensionMods)) return false
-    if (this.doctrine !== null || this.wave < DOCTRINE_UNLOCK_WAVE || !isValidDoctrineId(id)) return false
+    if (this.doctrine !== null || !isValidDoctrineId(id)) return false
+    const def = doctrineById(id)
+    if (!def || !doctrineAvailableAtWave(this.wave, def.unlockWave)) return false
     const previousMax = this.stats.maxHp
     this.doctrine = id
     this.recompute(previousMax)
@@ -801,6 +809,14 @@ export class RunSim {
     this.recompute(previousMax)
     this.bus.emit('onPurchase', { kind: 'upgrade', id, cost, level: level + 1, x, y })
     return true
+  }
+
+  /** True when the shop is waiting on an exclusive Build Doctrine pick before the next wave. */
+  needsDoctrinePick(): boolean {
+    if (ascensionBlocksDoctrines(this.ascensionMods)) return false
+    if (this.doctrine !== null) return false
+    if (!doctrineAvailableAtWave(this.wave)) return false
+    return doctrinesAvailableAtWave(this.wave).length > 0
   }
 
   beginNextWave(): void {

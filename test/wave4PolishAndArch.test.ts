@@ -43,6 +43,11 @@ describe('Wave 4 architecture, Boss-gate Auto-Next, Hub Synergies, Set-Chase HQ 
     expect(preDoc.shouldPause).toBe(true)
     expect(preDoc.reason).toBe('doctrine_fork')
 
+    // Doctrine fork ignores acknowledgment — Auto-Next stays gated until a pick
+    const stillDoc = evaluateAutoNextGate({ wave: 14, doctrine: null }, 15)
+    expect(stillDoc.shouldPause).toBe(true)
+    expect(stillDoc.reason).toBe('doctrine_fork')
+
     // Normal wave with doctrine chosen does not pause
     expect(evaluateAutoNextGate({ wave: 15, doctrine: 'crit_chorus' }, 0).shouldPause).toBe(false)
   })
