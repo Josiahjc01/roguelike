@@ -11,7 +11,7 @@ import { enemyById, type EnemyDef } from '../data/enemies'
 import { META_NODES } from '../data/meta'
 import { upgradeById, upgradeNodeCost, upgradeRequirementsMet, UPGRADES } from '../data/upgrades'
 import { EventBus } from '../events/bus'
-import type { GameEventMap, HitSource } from '../events/types'
+import type { BossSpecialKind, GameEventMap, HitSource } from '../events/types'
 import {
   relicById,
   rollWaveRelic,
@@ -19,6 +19,7 @@ import {
 } from '../data/relics'
 import {
   applyAscensionToStats,
+  ascensionBossHpMult,
   ascensionBlocksHorn,
   ascensionRewardMult,
   sanitizeAscensionMods,
@@ -39,11 +40,12 @@ import {
   repayAmount,
   type TavernSpyState,
 } from '../../modules/tavern'
-import { spawnList } from '../data/waves'
+import { scriptedEventForWave, spawnList, type ScriptedWaveEventDef } from '../data/waves'
 import envEffectsJson from '../data/json/environmental_effects.json'
 import { ENVIRONMENTAL_EFFECTS, envCost, envEffectById, type EnvironmentalEffectDef } from '../data/environment'
 import { effectValue } from '../data/effects'
 import { derive, type Derived, type Ranks, type StatOverrides } from './derive'
+import { DOCTRINE_UNLOCK_WAVE, isValidDoctrineId, type BuildDoctrineId } from '../../modules/buildIdentity'
 import { mulberry32 } from './rng'
 import { type WaveStat } from './csv'
 
@@ -85,6 +87,18 @@ export type EnemyInst = {
   /** Temporary speed mult from Goblin King rally (expires at elapsed time). */
   buffSpeedMult?: number
   buffSpeedUntil?: number
+  chillSlow?: number
+  chillUntil?: number
+  /** Multi-phase boss absorb shield (Dread Colossus). */
+  shieldHp?: Big
+  maxShieldHp?: Big
+  bossPhase?: 1 | 2
+  /** Remaining mid-wave adds a summoner enemy (Blight Nest) can inject. */
+  summonsLeft?: number
+  /** Elite behavioral flags (Aegis Warden regen, Frenzy Raider enrage). */
+  eliteRole?: 'regen_shield' | 'enrage'
+  enraged?: boolean
+  isSummonedAdd?: boolean
   state: 'walk' | 'attack' | 'dead'
 }
 
@@ -119,6 +133,7 @@ export type ActiveRunSnapshot = {
   relicDryWaves?: number
   envRerollSalt?: number
   ascensionMods?: string[]
+  doctrine?: BuildDoctrineId | null
 }
 
 export type RunOptions = {
@@ -132,12 +147,20 @@ export type RunOptions = {
   softLandWave?: number
   /** Optional Ascension/challenge modifiers applied for this run. */
   ascensionMods?: string[]
+  /** Optional pre-selected build doctrine (harnesses / resumes). */
+  doctrine?: BuildDoctrineId | null
 }
 
 /** cr_kp_second_wind: survive a fatal blow at this fraction of max HP (crown_prestige_tree.json description). */
 const REVIVE_HP_FRAC = 0.4
 /** cr_tr_waymark/charter: skipped waves pay this share of their gold (crown_prestige_tree.json description). */
 const SKIPPED_WAVE_GOLD_SHARE = 0.6
+/** Clamp Big -> finite JS number for UI damage-split / telemetry without overflowing to Infinity/NaN. */
+function safeBigToNum(v: Big): number {
+  const n = v.toNumber()
+  if (!Number.isFinite(n)) return Number.MAX_SAFE_INTEGER
+  return Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, n))
+}
 
 type QueuedSpawn = {
   id: string
@@ -165,6 +188,9 @@ export class RunSim {
   private levels: Ranks = {}
   private overrides: StatOverrides = {}
   private spawnQueue: QueuedSpawn[] = []
+  private waveTotalQueued = 0
+  private pendingWaveEvent: ScriptedWaveEventDef | null = null
+  private waveEventTriggered = false
   private spawnWait = 0
   private waveEnding = false
   private clearDelay = 0
@@ -256,6 +282,7 @@ export class RunSim {
 
   /** Active Ascension challenge ids for this run. */
   ascensionMods: string[] = []
+  doctrine: BuildDoctrineId | null = null
   /** Crown/essence multiplier from Ascension challenges. */
   ascensionRewardMult = 1
 
@@ -425,7 +452,20 @@ export class RunSim {
       researchRanks: this.researchRanks,
       tavernSpy: this.tavernSpyState,
       envRanks: this.envRanks,
+      wave: this.wave,
+      doctrine: this.doctrine,
+      tavernHasLoan: this.tavernDebt.gt(0),
+      tavernGambles: this.tavernGamblesThisVisit,
     }
+  }
+
+  /** Commit to an exclusive mid-run build doctrine (Crit Chorus / Briar Gate / Keep Bulwark) at W15+. */
+  chooseDoctrine(id: BuildDoctrineId): boolean {
+    if (this.doctrine !== null || this.wave < DOCTRINE_UNLOCK_WAVE || !isValidDoctrineId(id)) return false
+    const previousMax = this.stats.maxHp
+    this.doctrine = id
+    this.recompute(previousMax)
+    return true
   }
 
   exportRunState(): ActiveRunSnapshot {
@@ -460,6 +500,7 @@ export class RunSim {
       relicDryWaves: this.relicDryWaves,
       envRerollSalt: this.envRerollSalt,
       ascensionMods: [...this.ascensionMods],
+      doctrine: this.doctrine,
     }
   }
 
@@ -574,6 +615,9 @@ export class RunSim {
     if (enemy.boss) {
       base = base.plus(this.stats.bossTapFlat).times(this.stats.bossTapMult)
     }
+    if (this.stats.executeShatter > 0 && enemy.hp.lte(enemy.maxHp.times(0.25))) {
+      base = base.times(1 + this.stats.executeShatter)
+    }
     const mult = crit ? this.stats.critMult : 1
     const rawDamage = base.times(mult).max(1).round()
     const effectiveArmor = enemy.armor * (1 - this.stats.armorPierce)
@@ -619,6 +663,12 @@ export class RunSim {
     this.warHornActive = duration
     this.warHornCd = this.warHornMaxCd
     this.bus.emit('onWarHorn', { duration })
+    if (this.stats.hornEchoDmg > 0) {
+      const echoDmg = this.stats.tapDamage.times(this.stats.hornEchoDmg).max(1).round()
+      for (const enemy of [...this.enemies]) {
+        if (enemy.state !== 'dead') this.applyHit(enemy, echoDmg, false, 'tap')
+      }
+    }
     return true
   }
 
@@ -876,11 +926,14 @@ export class RunSim {
     this.lightningT = this.stats.lightningInterval
     this.towerT = 1
 
+    this.recompute(this.stats.maxHp)
     const waveRng = mulberry32(hashSeed(this.seed, `wave:${this.wave}`))
     const rawList = spawnList(this.wave, waveRng, {
       enemyCountMult: this.stats.enemyCountMult,
       shamanWeightMult: this.stats.shamanWeightMult,
       batWeightMult: this.stats.batWeightMult,
+      moleWeightMult: this.stats.moleWeightMult,
+      wardenWeightMult: this.stats.wardenWeightMult,
     })
 
     // Single wave-start relic roll (wave >= 10), plus guaranteed first-boss Relic on Wave 10
@@ -914,6 +967,9 @@ export class RunSim {
       relicId: idx === carrierIndex ? (roll.relic?.id ?? null) : null,
       relicFallbackGold: idx === carrierIndex ? roll.fallbackGoldMult : 0,
     }))
+    this.waveTotalQueued = this.spawnQueue.length
+    this.pendingWaveEvent = scriptedEventForWave(this.wave)
+    this.waveEventTriggered = false
     this.spawnWait = this.spawnQueue[0]?.delay ?? 0.5
 
     this.waveStats.push({
@@ -955,6 +1011,24 @@ export class RunSim {
       this.spawnEnemy(def, def.boss, next.relicId, next.relicFallbackGold)
       this.spawnWait += next.delay
     }
+    if (
+      !this.waveEventTriggered &&
+      this.pendingWaveEvent &&
+      this.waveTotalQueued > 0 &&
+      this.spawnQueue.length / this.waveTotalQueued <= this.pendingWaveEvent.trigger_remaining_frac
+    ) {
+      const ev = this.pendingWaveEvent
+      this.waveEventTriggered = true
+      const injected: QueuedSpawn[] = ev.spawns.map((id: string, i: number) => ({
+        id,
+        delay: i === 0 ? 0.12 : 0.22,
+        relicId: null,
+        relicFallbackGold: 0,
+      }))
+      this.spawnQueue = [...injected, ...this.spawnQueue]
+      this.spawnWait = Math.min(this.spawnWait, 0.12)
+      this.bus.emit('onWaveEvent', { id: ev.id, label: ev.label, wave: this.wave, count: ev.spawns.length })
+    }
   }
 
   private spawnEnemy(
@@ -968,7 +1042,7 @@ export class RunSim {
     const enemy: EnemyInst = {
       uid: this.uid++,
       defId: def.id,
-      maxHp: waveHp(def.hp, this.wave).times(this.stats.enemyHpMult).max(1).round(),
+      maxHp: waveHp(def.hp, this.wave).times(this.stats.enemyHpMult * (boss ? ascensionBossHpMult(this.ascensionMods) : 1)).max(1).round(),
       hp: Big.zero,
       x: SPAWN_X + (this.uid % 3) * 6,
       y: GROUND_Y - def.hover + (def.hover > 0 ? lane : Math.max(-2, lane)),
@@ -986,12 +1060,44 @@ export class RunSim {
       siegeStacks: 0,
       carryingRelicId,
       carryingRelicFallbackGold,
-      abilityT: def.id === 'mushroom_shaman' ? 4.2 : boss ? 7.0 : undefined,
+      abilityT:
+        def.id === 'mushroom_shaman'
+          ? 4.2
+          : def.summoner
+            ? 4.8
+            : def.eliteRole === 'regen_shield'
+              ? 4.5
+              : boss
+                ? def.id === 'dread_colossus'
+                  ? 7.5
+                  : 7.0
+                : undefined,
+      bossPhase: def.id === 'dread_colossus' ? 1 : undefined,
+      summonsLeft: def.summoner ? 3 : undefined,
+      eliteRole: def.eliteRole,
       state: 'walk',
     }
     enemy.hp = enemy.maxHp
+    if (def.shieldFrac && def.shieldFrac > 0) {
+      const sh = enemy.maxHp.times(def.shieldFrac).max(1).round()
+      enemy.shieldHp = sh
+      enemy.maxShieldHp = sh
+    }
     this.enemies.push(enemy)
     return enemy
+  }
+
+  /** Inject a live mid-wave add without disturbing wave-clear accounting or relic carriers. */
+  private spawnMidWaveAdd(defId: string, x: number, y: number, hpMult = 0.72, goldMult = 0.25): EnemyInst {
+    const def = enemyById(defId)
+    const add = this.spawnEnemy(def, false, null, 0)
+    add.x = Math.max(CONTACT_X + 52, Math.min(SPAWN_X, x))
+    add.y = y
+    add.maxHp = add.maxHp.times(hpMult).max(1).round()
+    add.hp = add.maxHp
+    add.gold = add.gold.times(goldMult).max(1).round()
+    add.isSummonedAdd = true
+    return add
   }
 
   private tickLightning(dt: number): void {
@@ -1053,9 +1159,82 @@ export class RunSim {
               }
             }
             if (healed > 0) this.bus.emit('onShamanHeal', { x: enemy.x, y: enemy.y, healed })
+          } else if (enemy.summonsLeft !== undefined && enemy.summonsLeft > 0) {
+            const def = enemyById(enemy.defId)
+            if (def.summoner) {
+              enemy.abilityT = 4.8
+              if (enemy.x < SPAWN_X - 8) {
+                enemy.summonsLeft -= 1
+                const dy = (enemy.summonsLeft % 2 === 0 ? 1 : -1) * 4
+                this.spawnMidWaveAdd('goblin_sprinter', enemy.x - 10, enemy.y + dy)
+                this.bus.emit('onEnemySummon', {
+                  defId: enemy.defId,
+                  addId: 'goblin_sprinter',
+                  x: enemy.x,
+                  y: enemy.y,
+                  count: 1,
+                })
+              }
+            }
+          } else if (enemy.eliteRole === 'regen_shield') {
+            enemy.abilityT = 4.5
+            if (enemy.hp.lt(enemy.maxHp)) {
+              const healAmt = enemy.maxHp.times(0.045).max(1).round()
+              enemy.hp = enemy.hp.plus(healAmt).min(enemy.maxHp)
+              this.bus.emit('onEliteRegen', { defId: enemy.defId, x: enemy.x, y: enemy.y, amount: healAmt })
+            }
+          } else if (enemy.defId === 'dread_colossus') {
+            const lateScale = this.wave > 60 ? 0.78 : 1
+            if (enemy.bossPhase === 2) {
+              enemy.abilityT = Number((7.5 * lateScale).toFixed(2))
+              if (ascensionBlocksHorn(this.ascensionMods)) {
+                enemy.buffSpeedMult = 1.15
+                enemy.buffSpeedUntil = this.elapsed + 2.2
+              } else {
+                this.warHornActive = 0
+                this.hornSilenceUntil = Math.max(this.hornSilenceUntil, this.elapsed + 2.5)
+              }
+              this.bus.emit('onBossSpecial', {
+                defId: enemy.defId,
+                x: enemy.x,
+                y: enemy.y,
+                kind: 'colossus_slam',
+              })
+              if (!this.godMode) {
+                const slam = enemy.damage.times(1.45).times(1 - this.stats.armor).max(1).round()
+                this.castleHp = this.castleHp.minus(slam)
+                const stat = this.currentStat()
+                if (stat) stat.castleDamageTaken = stat.castleDamageTaken.plus(slam)
+                this.bus.emit('onCastleDamaged', {
+                  damage: slam,
+                  hp: this.castleHp.max(0),
+                  maxHp: this.stats.maxHp,
+                  x: enemy.x,
+                  y: enemy.y,
+                  sourceId: enemy.defId,
+                })
+                if (this.castleHp.lte(0) && !this.tryRevive(enemy.x, enemy.y)) {
+                  this.castleHp = Big.zero
+                  this.endRun('death')
+                  return
+                }
+              }
+            } else {
+              enemy.abilityT = 8.0
+              if (enemy.maxShieldHp && enemy.shieldHp && enemy.shieldHp.gt(0)) {
+                const recharge = enemy.maxShieldHp.times(0.15).max(1).round()
+                enemy.shieldHp = enemy.shieldHp.plus(recharge).min(enemy.maxShieldHp)
+              }
+              this.bus.emit('onBossSpecial', {
+                defId: enemy.defId,
+                x: enemy.x,
+                y: enemy.y,
+                kind: 'slam',
+              })
+            }
           } else if (enemy.boss) {
-            enemy.abilityT = 8.5
-            const kind: 'rally' | 'slam' | 'silence' =
+            enemy.abilityT = this.wave > 60 ? 6.6 : 8.5
+            const kind: BossSpecialKind =
               enemy.defId === 'goblin_king' ? 'rally' : enemy.defId === 'wraith_queen' ? 'silence' : 'slam'
             if (kind === 'rally') {
               // Goblin King: whip nearby allies into a speed spike for a few seconds.
@@ -1067,10 +1246,15 @@ export class RunSim {
                 }
               }
             } else if (kind === 'silence') {
-              // Wraith Queen: snuff the War Horn and mute Q for a few seconds.
-              this.warHornActive = 0
-              this.hornSilenceUntil = this.elapsed + 4.5
-              this.warHornCd = Math.max(this.warHornCd, 3)
+              // Wraith Queen: snuff War Horn & mute Q (if Horn is already muted by Ascension, convert into a brief haste pulse).
+              if (ascensionBlocksHorn(this.ascensionMods)) {
+                enemy.buffSpeedMult = 1.15
+                enemy.buffSpeedUntil = this.elapsed + 2.4
+              } else {
+                this.warHornActive = 0
+                this.hornSilenceUntil = this.elapsed + 4.5
+                this.warHornCd = Math.max(this.warHornCd, 3)
+              }
             } else {
               // Siege Troll slam: gate smash + brief charge toward the wall.
               enemy.buffSpeedMult = 2.2
@@ -1112,7 +1296,8 @@ export class RunSim {
         const inZone = enemy.x <= CONTACT_X + this.stats.slowRadius
         const mul = slowMultiplier(enemy.slowResist, this.stats.globalSlow, this.stats.zoneSlow, inZone)
         const haste = enemy.buffSpeedMult && enemy.buffSpeedUntil && this.elapsed < enemy.buffSpeedUntil ? enemy.buffSpeedMult : 1
-        enemy.x -= enemy.speed * mul * haste * dt
+        const chill = enemy.chillSlow && enemy.chillUntil && this.elapsed < enemy.chillUntil ? Math.max(0.25, 1 - enemy.chillSlow * (1 - enemy.slowResist)) : 1
+        enemy.x -= enemy.speed * mul * haste * chill * dt
         if (!enemy.flying && this.stats.moatDps > 0 && inZone) {
           enemy.moatAcc = (enemy.moatAcc ?? 0) + this.stats.moatDps * dt
           if (enemy.moatAcc >= 1) {
@@ -1238,8 +1423,7 @@ export class RunSim {
 
   private applyHit(enemy: EnemyInst, damage: Big, crit: boolean, source: HitSource): void {
     if (enemy.state === 'dead' || this.phase === 'ended') return
-    enemy.hp = enemy.hp.minus(damage)
-    const dNum = Math.max(0, damage.toNumber())
+    const dNum = safeBigToNum(damage)
     if (source === 'tower' || source === 'lightning') this.damageBySource.tower += dNum
     else if (crit) this.damageBySource.crit += dNum
     else this.damageBySource.tap += dNum
@@ -1253,8 +1437,68 @@ export class RunSim {
       source,
       isBoss: enemy.boss,
     }
+
+    if (enemy.shieldHp && enemy.shieldHp.gt(0)) {
+      const shieldMult = 1 + this.stats.armorPierce * 0.75
+      const shieldDmg = damage.times(shieldMult).max(1).round()
+      if (enemy.shieldHp.gt(shieldDmg)) {
+        enemy.shieldHp = enemy.shieldHp.minus(shieldDmg)
+        this.bus.emit('onHit', payload)
+        if (crit) this.bus.emit('onCrit', payload)
+        return
+      }
+      // Shield shatters -> Phase 2 split: spawn 2 escorts and carry overflow into HP.
+      const overflow = damage.minus(enemy.shieldHp.div(shieldMult)).max(0).round()
+      enemy.shieldHp = Big.zero
+      enemy.bossPhase = 2
+      enemy.abilityT = Math.min(enemy.abilityT ?? 7.5, 4.5)
+      this.spawnMidWaveAdd('goblin_shieldbearer', enemy.x - 18, enemy.y - 3, 0.85, 0.3)
+      this.spawnMidWaveAdd('goblin_sprinter', enemy.x + 14, enemy.y + 3, 0.85, 0.3)
+      this.bus.emit('onBossSpecial', {
+        defId: enemy.defId,
+        x: enemy.x,
+        y: enemy.y,
+        kind: 'shield_break',
+      })
+      if (overflow.gt(0)) enemy.hp = enemy.hp.minus(overflow)
+    } else {
+      enemy.hp = enemy.hp.minus(damage)
+    }
+
+    // Frenzy Raider enrage below 50% HP, and Post-W60 boss enrage below 40% HP
+    if (
+      enemy.eliteRole === 'enrage' &&
+      !enemy.enraged &&
+      enemy.hp.gt(0) &&
+      enemy.hp.lte(enemy.maxHp.times(0.5))
+    ) {
+      enemy.enraged = true
+      enemy.speed = Math.round(enemy.speed * 1.55)
+      enemy.attackInterval = Math.max(0.45, Number((enemy.attackInterval * 0.72).toFixed(2)))
+    } else if (
+      enemy.boss &&
+      this.wave > 60 &&
+      !enemy.enraged &&
+      enemy.hp.gt(0) &&
+      enemy.hp.lte(enemy.maxHp.times(0.4))
+    ) {
+      enemy.enraged = true
+      enemy.speed = Math.round(enemy.speed * 1.25)
+      enemy.damage = enemy.damage.times(1.2).max(1).round()
+    }
+
     this.bus.emit('onHit', payload)
-    if (crit) this.bus.emit('onCrit', payload)
+    if (crit) {
+      this.bus.emit('onCrit', payload)
+      if (this.stats.critSlowAura > 0) {
+        for (const other of this.enemies) {
+          if (other.state !== 'dead' && Math.abs(other.x - enemy.x) <= 90) {
+            other.chillSlow = this.stats.critSlowAura
+            other.chillUntil = this.elapsed + 2.2
+          }
+        }
+      }
+    }
     if (enemy.hp.gt(0)) return
     enemy.hp = Big.zero
     enemy.siegeStacks = 0
@@ -1263,6 +1507,9 @@ export class RunSim {
     let gold = enemy.gold.plus(this.stats.goldFlat).times(this.stats.goldMult).max(1).round()
     if (enemy.carryingRelicFallbackGold > 0) {
       gold = gold.times(enemy.carryingRelicFallbackGold)
+    }
+    if (this.stats.onKillGoldPulse > 0 && this.rng() < 0.25) {
+      gold = gold.plus(gold.times(this.stats.onKillGoldPulse).max(1).round())
     }
     this.addGold(gold)
     this.kills += 1

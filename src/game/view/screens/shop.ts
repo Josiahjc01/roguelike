@@ -1,3 +1,5 @@
+import { BUILD_DOCTRINES, DOCTRINE_UNLOCK_WAVE, doctrineById } from '../../../modules/buildIdentity'
+import { biomeCombatRule } from '../../../modules/biomeRules'
 import { crownsFor } from '../../balance'
 import { ENVIRONMENTAL_EFFECTS, type EnvironmentalEffectDef } from '../../data/environment'
 import { nextThreatScout } from '../../data/scout'
@@ -143,9 +145,39 @@ export function drawShop(
     })
   }
 
-  const listY = f.top + 18
+  let listY = f.top + 18
   const listW = f.w - 34
-  const visibleRows = 5
+  let visibleRows = 5
+  if ((o.tab === 'tap' || o.tab === 'castle') && sim.wave >= DOCTRINE_UNLOCK_WAVE) {
+    if (sim.doctrine === null) {
+      root.add(txt(scene, f.left, listY, 'Choose Build Doctrine (exclusive this run):', 'bold', C.rust))
+      const bw = 140
+      BUILD_DOCTRINES.forEach((doc, idx) => {
+        new Btn(scene, root, ui, f.left + idx * (bw + 6), listY + 13, bw, 18, {
+          label: doc.name,
+          variant: 'gold',
+          a11y: doc.blurb,
+          onPress: () => {
+            if (sim.chooseDoctrine(doc.id)) ctx.redraw()
+          },
+        })
+      })
+      listY += 35
+      visibleRows = 4
+    } else {
+      const chosen = doctrineById(sim.doctrine)
+      if (chosen) {
+        root.add(txt(scene, f.left, listY, `Doctrine: ${chosen.name} — ${chosen.tagline}`, 'bold', C.woodDark))
+        listY += 15
+      }
+    }
+  }
+  if (o.tab === 'env') {
+    const bRule = biomeCombatRule(sim.wave, sim.envRanks)
+    const synTxt = bRule.synergyActive ? ` [Synergy ON: ${bRule.synergyBlurb}]` : ''
+    root.add(txt(scene, f.left, listY, `${bRule.name}: ${bRule.blurb}${synTxt}`, 'body', bRule.synergyActive ? C.rust : C.woodMid).setMaxWidth(listW))
+    listY += 16
+  }
   if (o.tab === 'tap' || o.tab === 'castle') {
     const list = o.tab === 'tap' ? TAP_UPGRADES : CASTLE_UPGRADES
     const rows = upgradeRows(sim, list)

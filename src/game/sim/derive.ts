@@ -1,4 +1,7 @@
 import { activeLegacyBonuses, type LegacyBonuses } from '../../modules/legacyPrestige'
+import { biomeCombatRule } from '../../modules/biomeRules'
+import { doctrineById, type BuildDoctrineId } from '../../modules/buildIdentity'
+import { activeHubSynergies } from '../../modules/hubSynergies'
 import economyJson from '../data/json/economy.json'
 import {
   applySoftHardCap,
@@ -68,6 +71,12 @@ export type Derived = {
   enemyCountMult: number
   shamanWeightMult: number
   batWeightMult: number
+  moleWeightMult: number
+  wardenWeightMult: number
+  onKillGoldPulse: number
+  critSlowAura: number
+  hornEchoDmg: number
+  executeShatter: number
   lightningInterval: number
   lightningDamage: Big
   comboMax: number
@@ -94,6 +103,12 @@ export function derive(
     envRanks?: Record<string, number>
     /** Optional Legacy bonus override (harness / power-split). */
     legacy?: LegacyBonuses
+    /** Active wave for biome combat rules. */
+    wave?: number
+    /** Committed mid-run build doctrine. */
+    doctrine?: BuildDoctrineId | null
+    tavernHasLoan?: boolean
+    tavernGambles?: number
   },
 ): Derived {
   const leg = run?.legacy ?? activeLegacyBonuses()
@@ -149,6 +164,13 @@ export function derive(
   let enemyCountMult = 1
   let shamanWeightMult = 1
   let batWeightMult = 1
+  let moleWeightMult = 1
+  let wardenWeightMult = 1
+  let moatDpsMultAdd = 0
+  let onKillGoldPulse = 0
+  let critSlowAura = 0
+  let hornEchoDmg = 0
+  let executeShatter = 0
   let tapMultProduct = 1
   let comboMax = 0
   let interest = 0
@@ -202,6 +224,18 @@ export function derive(
           break
         case 'pierce':
           basePierce += value
+          break
+        case 'onKillGoldPulse':
+          onKillGoldPulse += value
+          break
+        case 'critSlowAura':
+          critSlowAura += value
+          break
+        case 'hornEchoDmg':
+          hornEchoDmg += value
+          break
+        case 'executeShatter':
+          executeShatter += value
           break
         default:
           break
@@ -348,6 +382,18 @@ export function derive(
         case 'hornPower':
           hornPower += value
           break
+        case 'onKillGoldPulse':
+          onKillGoldPulse += value
+          break
+        case 'critSlowAura':
+          critSlowAura += value
+          break
+        case 'hornEchoDmg':
+          hornEchoDmg += value
+          break
+        case 'executeShatter':
+          executeShatter += value
+          break
         default:
           break
       }
@@ -389,6 +435,55 @@ export function derive(
     }
   }
 
+  // Biome combat rules + matching env synergies (Item #9)
+  if (run?.wave && run.wave > 0) {
+    const bRule = biomeCombatRule(run.wave, run.envRanks ?? {})
+    critChanceAdd += bRule.critChanceAdd
+    critMultAdd += bRule.critMultAdd
+    globalSlowAdd += bRule.globalSlowAdd
+    moatDpsMultAdd += bRule.moatDpsMultAdd
+    towerMultAdd += bRule.towerMultAdd
+    flyingMultAdd += bRule.flyingMultAdd
+    enemySpeedMult *= bRule.enemySpeedMult
+    batWeightMult *= bRule.batWeightMult
+    shamanWeightMult *= bRule.shamanWeightMult
+    moleWeightMult *= bRule.moleWeightMult
+    wardenWeightMult *= bRule.wardenWeightMult
+  }
+
+  // Exclusive mid-run build-identity doctrine (Item #5)
+  const doc = doctrineById(run?.doctrine)
+  if (doc) {
+    critChanceAdd += (doc.bonuses.critChanceAdd ?? 0) - (doc.penalties.critChanceSub ?? 0)
+    critMultAdd += (doc.bonuses.critMultAdd ?? 0) - (doc.penalties.critMultSub ?? 0)
+    hornPower += doc.bonuses.hornPowerAdd ?? 0
+    zoneSlow += doc.bonuses.zoneSlowAdd ?? 0
+    moatDpsMultAdd += (doc.bonuses.moatDpsMultAdd ?? 0) - (doc.penalties.moatDpsMultSub ?? 0)
+    pierceAdd += doc.bonuses.pierceAdd ?? 0
+    towerMultAdd += (doc.bonuses.towerMultAdd ?? 0) - (doc.penalties.towerMultSub ?? 0)
+    hpMultAdd += doc.bonuses.hpMultAdd ?? 0
+    armorAdd += doc.bonuses.armorAdd ?? 0
+    tapPct -= doc.penalties.tapPctSub ?? 0
+  }
+
+  // Lab <-> Tavern <-> Env cross-hub synergies (#24)
+  for (const syn of activeHubSynergies({
+    researchRanks: run?.researchRanks,
+    envRanks: run?.envRanks,
+    tavernSpy: run?.tavernSpy,
+    tavernHasLoan: run?.tavernHasLoan,
+    tavernGambles: run?.tavernGambles,
+  })) {
+    critChanceAdd += syn.critChanceAdd ?? 0
+    critMultAdd += syn.critMultAdd ?? 0
+    goldPct += syn.goldPctAdd ?? 0
+    waveGoldPct += syn.waveGoldPctAdd ?? 0
+    tapPct += syn.tapPctAdd ?? 0
+    moatDpsMultAdd += syn.moatDpsMultAdd ?? 0
+    bossTapMultAdd += syn.bossTapMultAdd ?? 0
+    luck += syn.luckAdd ?? 0
+  }
+
   // Tavern Spy (next combat wave only)
   if (run?.tavernSpy) {
     tapPct += run.tavernSpy.tapPct
@@ -413,7 +508,8 @@ export function derive(
   const maxHp = baseMaxHp.plus(hpAdd).times(Math.max(0.5, 1 + hpMultAdd)).round()
   const armor = clamp(baseArmor + armorAdd, 0, CASTLE_ARMOR_CAP)
   const repairPct = applySoftHardCap(baseRepairPct + repairAdd, economyJson.caps.repair_pct)
-  const regen = maxHp.toNumber() * repairPct * 0.1
+  const rawRegen = maxHp.times(repairPct * 0.1).toNumber()
+  const regen = Number.isFinite(rawRegen) ? rawRegen : Number.MAX_SAFE_INTEGER
 
   const globalSlow = clamp(baseSlow + globalSlowAdd, 0, MOAT_SLOW_CAP)
   const clampedZoneSlow = clamp(zoneSlow, 0, MOAT_SLOW_CAP)
@@ -440,8 +536,8 @@ export function derive(
     globalSlow,
     zoneSlow: clampedZoneSlow,
     slowRadius: slowed ? SLOW_RADIUS : 0,
-    towerDps: (baseTowerFlat + towerFlatAdd) * (1 + towerMultAdd),
-    moatDps,
+    towerDps: Math.max(0, (baseTowerFlat + towerFlatAdd) * Math.max(0.2, 1 + towerMultAdd)),
+    moatDps: Math.max(0, moatDps * Math.max(0.25, 1 + moatDpsMultAdd)),
     flyingMult: 1 + flyingMultAdd,
     bombResist: clamp(bombResist, 0, economyJson.caps.bomb_damage_reduction.hard_cap),
     costReduction: clamp(costReduction, 0, economyJson.caps.cost_reduction.hard_cap),
@@ -456,6 +552,12 @@ export function derive(
     enemyCountMult: Math.max(0.5, enemyCountMult),
     shamanWeightMult: Math.max(0.25, shamanWeightMult),
     batWeightMult: Math.max(0.25, batWeightMult),
+    moleWeightMult: Math.max(0.25, moleWeightMult),
+    wardenWeightMult: Math.max(0.25, wardenWeightMult),
+    onKillGoldPulse: clamp(onKillGoldPulse, 0, 1.2),
+    critSlowAura: clamp(critSlowAura, 0, 0.35),
+    hornEchoDmg: clamp(hornEchoDmg, 0, 12),
+    executeShatter: clamp(executeShatter, 0, 0.8),
     lightningInterval: lightningFraction > 0 ? LIGHTNING_INTERVAL : 0,
     lightningDamage: lightningFraction > 0 ? tapDamage.times(lightningFraction) : Big.zero,
     comboMax: clamp(comboMax, 0, 0.4),

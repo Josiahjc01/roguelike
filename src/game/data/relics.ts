@@ -231,3 +231,36 @@ export function rollWaveRelic(
 
   return { relic: candidate, fallbackGoldMult: 0 }
 }
+
+export type SetChaseSummary = {
+  id: string
+  name: string
+  have: number
+  total: number
+  nextMissingName: string | null
+  nextMissingMinWave: number | null
+  complete: boolean
+}
+
+/** Compute live set-chase progress & next missing piece unlock wave for the Relic Chamber HQ (#25). */
+export function setChaseSummaries(held: HeldRelic[]): SetChaseSummary[] {
+  const heldIds = new Set(held.map((h) => h.id))
+  return RELIC_SETS.map((set) => {
+    const have = heldSetPieceCount(held, set)
+    const missingPieces = set.pieces
+      .filter((id) => !heldIds.has(id))
+      .map((id) => RELICS.find((r) => r.id === id))
+      .filter((r): r is RelicDef => Boolean(r))
+      .sort((a, b) => a.minWave - b.minWave)
+    const next = missingPieces[0] ?? null
+    return {
+      id: set.id,
+      name: set.name,
+      have,
+      total: set.pieces.length,
+      nextMissingName: next?.name ?? null,
+      nextMissingMinWave: next?.minWave ?? null,
+      complete: have >= set.pieces.length,
+    }
+  })
+}

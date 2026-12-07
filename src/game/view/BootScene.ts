@@ -35,6 +35,7 @@ export class BootScene extends Phaser.Scene {
         loader.atlas(key, `assets/enemies/${key}.png`, `assets/enemies/${key}.json`)
       }
       loader.atlas('castle_tiers', 'assets/castle/castle_tiers.png', 'assets/castle/castle_tiers.json')
+      loader.image('keep_archer', 'assets/castle/keep_archer.png')
       loader.atlas('ui_kit2', 'assets/ui/ui_kit2.png', 'assets/ui/ui_kit2.json')
       loader.atlas('ui_kit3', 'assets/ui/ui_kit3.png', 'assets/ui/ui_kit3.json')
       loader.atlas('dice_sprites', 'assets/ui/dice_sprites.png', 'assets/ui/dice_sprites.json')
@@ -95,7 +96,7 @@ export class BootScene extends Phaser.Scene {
       const fh = firstFrame?.height ?? 32
 
       const animDefs: Record<string, { start: number; length: number; repeat: number }> = {}
-      for (const animName of ['idle', 'walk', 'hit', 'death'] as const) {
+      for (const animName of ['idle', 'walk', 'hit', 'death', 'special'] as const) {
         const prefix = `${key}_${animName}_`
         const matching = frameNames
           .filter((n) => n.startsWith(prefix))

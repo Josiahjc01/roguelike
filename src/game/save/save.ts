@@ -101,7 +101,7 @@ type SaveJson = {
 
 export const DEFAULT_QUICK_BUY = ['tap_pointy_finger', 'tap_lucky_clover', 'cas_stone_walls', 'cas_archer_tower']
 
-const CURRENT_SAVE_VERSION = 4
+const CURRENT_SAVE_VERSION = 5
 
 const MIGRATIONS: Record<number, (raw: SaveJson) => SaveJson> = {
   1: (raw) => ({
@@ -128,6 +128,25 @@ const MIGRATIONS: Record<number, (raw: SaveJson) => SaveJson> = {
       ? raw.ascensionMods.filter((id): id is string => typeof id === 'string')
       : [],
   }),
+  4: (raw) => {
+    const removed = ['cr_tr_charter', 'cr_tr_weather_purse', 'cr_sc_war_herald']
+    const ranks: Record<string, number> = { ...(raw.ranks ?? {}) }
+    let refunded = 0
+    for (const id of removed) {
+      const r = Math.max(0, Math.floor(Number(ranks[id] ?? 0)))
+      if (r > 0) {
+        refunded += r * 15
+        delete ranks[id]
+      }
+    }
+    const baseCrowns = Big.from(raw.crowns ?? 0)
+    return {
+      ...raw,
+      version: 5,
+      ranks,
+      crowns: refunded > 0 ? baseCrowns.plus(refunded).toJSON() : raw.crowns,
+    }
+  },
 }
 
 function sanitizeQuickBuy(raw: unknown): string[] {

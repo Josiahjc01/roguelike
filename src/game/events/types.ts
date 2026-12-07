@@ -70,6 +70,8 @@ export type RelicPickupPayload = {
   isNew: boolean
 }
 
+export type BossSpecialKind = 'rally' | 'slam' | 'silence' | 'shield_break' | 'colossus_slam'
+
 export type GameEventMap = {
   onHit: HitPayload
   onCrit: HitPayload
@@ -113,7 +115,10 @@ export type GameEventMap = {
   onRelicPickedUp: RelicPickupPayload
   onMenu: { screen: MenuScreenId; open?: boolean }
   onShamanHeal: { x: number; y: number; healed: number }
-  onBossSpecial: { defId: string; x: number; y: number; kind: 'rally' | 'slam' | 'silence' }
+  onBossSpecial: { defId: string; x: number; y: number; kind: BossSpecialKind }
+  onEnemySummon: { defId: string; addId: string; x: number; y: number; count: number }
+  onWaveEvent: { id: string; label: string; wave: number; count: number }
+  onEliteRegen: { defId: string; x: number; y: number; amount: Big }
   onWarHorn: { duration: number }
   onRevive: { x: number; y: number; hp: Big; maxHp: Big; revivesLeft: number }
 }

@@ -43,6 +43,10 @@ export type EffectKind =
   | 'enemyCountMult'
   | 'shamanWeightMult'
   | 'batWeightMult'
+  | 'onKillGoldPulse'
+  | 'critSlowAura'
+  | 'hornEchoDmg'
+  | 'executeShatter'
 
 /** Per-level curve from the JSON. Linear when absent (amount x level). */
 export type EffectCurve =
@@ -97,6 +101,8 @@ const TAP_KINDS = new Set<EffectKind>([
   'hornDuration',
   'hornCooldown',
   'hornPower',
+  'hornEchoDmg',
+  'executeShatter',
 ])
 
 const SUPPORT_KINDS = new Set<EffectKind>([
@@ -131,6 +137,8 @@ const SUPPORT_KINDS = new Set<EffectKind>([
   'enemyCountMult',
   'shamanWeightMult',
   'batWeightMult',
+  'onKillGoldPulse',
+  'critSlowAura',
 ])
 
 export function isTapEffect(kind: EffectKind): boolean {
@@ -184,6 +192,10 @@ const STAT_TO_KIND: Record<string, { add?: EffectKind; mult?: EffectKind }> = {
   enemy_count_mult: { add: 'enemyCountMult', mult: 'enemyCountMult' },
   shaman_weight_mult: { add: 'shamanWeightMult', mult: 'shamanWeightMult' },
   bat_weight_mult: { add: 'batWeightMult', mult: 'batWeightMult' },
+  on_kill_gold_pulse: { add: 'onKillGoldPulse' },
+  crit_slow_aura: { add: 'critSlowAura' },
+  horn_echo_dmg: { add: 'hornEchoDmg' },
+  execute_shatter: { add: 'executeShatter' },
 }
 
 export function mapJsonEffect(stat: string, op: string, perLevel: number): Effect | null {
@@ -291,6 +303,14 @@ export function effectLine(kind: EffectKind, amount: number): string {
       return `${pct} shaman rate`
     case 'batWeightMult':
       return `${pct} bat rate`
+    case 'onKillGoldPulse':
+      return `25% on-kill +${pct} gold pulse`
+    case 'critSlowAura':
+      return `crits chill nearby ${pct} (2.2s)`
+    case 'hornEchoDmg':
+      return `Horn echo ${n}x tap shockwave`
+    case 'executeShatter':
+      return `+${pct} dmg vs <25% HP foes`
     default: {
       const neverKind: never = kind
       return neverKind

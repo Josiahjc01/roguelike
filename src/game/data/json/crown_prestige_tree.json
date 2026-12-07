@@ -688,46 +688,6 @@
       "tier": 2
     },
     {
-      "id": "cr_tr_charter",
-      "name": "Royal Charter",
-      "category": "crown",
-      "description": "+6% of your best wave per level on top of Royal Waymark (max 50% total); skipped waves pay 60% of their gold and gems.",
-      "currency": "crowns",
-      "base_cost": 3,
-      "cost_curve": {
-        "type": "polynomial",
-        "params": {
-          "power": 1.5,
-          "linear": 0.0
-        }
-      },
-      "max_level": 5,
-      "effect": {
-        "stat": "start_wave_frac",
-        "op": "add",
-        "base": 0.06,
-        "per_level": {
-          "type": "linear",
-          "params": {
-            "step": 0.06
-          }
-        },
-        "source": "crown"
-      },
-      "prereqs": [
-        {
-          "id": "cr_tr_waymark",
-          "level": 2
-        }
-      ],
-      "tags": [
-        "treasury",
-        "tempo"
-      ],
-      "branch": "treasury",
-      "tier": 3
-    },
-    {
       "id": "cr_tr_rabbits_foot",
       "name": "Royal Rabbit's Foot",
       "category": "crown",
@@ -959,8 +919,8 @@
           "level": 1
         },
         {
-          "id": "cr_tr_charter",
-          "level": 1
+          "id": "cr_tr_waymark",
+          "level": 2
         }
       ],
       "tags": [
@@ -969,46 +929,6 @@
       ],
       "branch": "treasury",
       "tier": 4
-    },
-    {
-      "id": "cr_sc_war_herald",
-      "name": "War Herald",
-      "category": "crown",
-      "description": "War Horn cooldown -2.5s per level (floor 12s).",
-      "currency": "crowns",
-      "base_cost": 5,
-      "cost_curve": {
-        "type": "polynomial",
-        "params": {
-          "power": 1.35,
-          "linear": 0.0
-        }
-      },
-      "max_level": 4,
-      "effect": {
-        "stat": "horn_cooldown",
-        "op": "add",
-        "base": 2.5,
-        "per_level": {
-          "type": "linear",
-          "params": {
-            "step": 2.5
-          }
-        },
-        "source": "crown"
-      },
-      "prereqs": [
-        {
-          "id": "cr_sc_flurry",
-          "level": 1
-        }
-      ],
-      "tags": [
-        "scepter",
-        "horn"
-      ],
-      "branch": "scepter",
-      "tier": 3
     },
     {
       "id": "cr_sc_battle_tempo",
@@ -1049,47 +969,6 @@
       ],
       "branch": "scepter",
       "tier": 2
-    },
-    {
-      "id": "cr_tr_weather_purse",
-      "name": "Weather Purse",
-      "category": "crown",
-      "description": "+1 gem every time a new Environment offer unlocks (each 5th wave).",
-      "currency": "crowns",
-      "base_cost": 6,
-      "cost_curve": {
-        "type": "polynomial",
-        "params": {
-          "power": 1.45,
-          "linear": 0.0
-        }
-      },
-      "max_level": 3,
-      "effect": {
-        "stat": "gem_bonus",
-        "op": "add",
-        "base": 1,
-        "per_level": {
-          "type": "linear",
-          "params": {
-            "step": 1
-          }
-        },
-        "source": "crown"
-      },
-      "prereqs": [
-        {
-          "id": "cr_tr_gem_purse",
-          "level": 1
-        }
-      ],
-      "tags": [
-        "treasury",
-        "gems",
-        "environment"
-      ],
-      "branch": "treasury",
-      "tier": 3
     },
     {
       "id": "cr_kp_horn_bastion",
