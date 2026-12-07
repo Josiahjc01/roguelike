@@ -8,11 +8,11 @@ export type AscensionModDef = {
   rewardMult: number
   /** Legacy essence multiplier while this mod is active. */
   essenceMult?: number
-  /** Optional ranked tier (1, 2, or 3); tiers are mutually exclusive. */
-  tier?: 1 | 2 | 3
+  /** Optional ranked tier (1–4); tiers are mutually exclusive. */
+  tier?: 1 | 2 | 3 | 4
 }
 
-/** Ranked Ascension Ladder packs (mutually exclusive; each tier escalates pressure + payout). */
+/** Ranked Ascension Ladder packs (mutually exclusive; Tiers I–IV, #27 & #29). */
 export const ASCENSION_TIERS: AscensionModDef[] = [
   {
     id: 'asc_tier_1',
@@ -25,22 +25,30 @@ export const ASCENSION_TIERS: AscensionModDef[] = [
   {
     id: 'asc_tier_2',
     name: 'Tier II: Blood Moon',
-    blurb: 'Enemy HP +35%, count +25%, Boss +30%, Gold -15%, Horn CD +4s. x1.75 Crowns, +35% Essence.',
-    rewardMult: 1.75,
-    essenceMult: 1.35,
+    blurb: 'Enemy HP +35%, count +25%, Boss +30%, Gold -15%, Horn CD +4s. x1.8 Crowns, +40% Essence.',
+    rewardMult: 1.8,
+    essenceMult: 1.4,
     tier: 2,
   },
   {
     id: 'asc_tier_3',
     name: 'Tier III: Dread Sovereign',
-    blurb: 'Enemy HP +55%, count +35%, Boss +50%, Gold -25%, Horn CD +8s, Gate HP -25%. x2.35 Crowns, +65% Essence.',
-    rewardMult: 2.35,
-    essenceMult: 1.65,
+    blurb: 'Enemy HP +55%, count +35%, Boss +50%, Gold -25%, Horn CD +8s, Gate HP -25%. x2.45 Crowns, +75% Essence.',
+    rewardMult: 2.45,
+    essenceMult: 1.75,
     tier: 3,
+  },
+  {
+    id: 'asc_tier_4',
+    name: 'Tier IV: Hollow Coronation',
+    blurb: 'Enemy HP +75%, count +45%, Boss +70%, Gold -30%, Horn CD +10s, Gate HP -30%. x3.15 Crowns, x2.1 Essence.',
+    rewardMult: 3.15,
+    essenceMult: 2.1,
+    tier: 4,
   },
 ]
 
-/** Optional challenge toggles for skilled Legacy reclimbs. */
+/** Optional challenge toggles for skilled Legacy reclimbs (#28). */
 export const ASCENSION_MODS: AscensionModDef[] = [
   {
     id: 'glass_gate',
@@ -70,6 +78,27 @@ export const ASCENSION_MODS: AscensionModDef[] = [
     rewardMult: 1.1,
     essenceMult: 1.05,
   },
+  {
+    id: 'no_doctrines',
+    name: 'No Doctrines',
+    blurb: 'Build Doctrines disabled this run. x1.2 Crowns, +12% Essence.',
+    rewardMult: 1.2,
+    essenceMult: 1.12,
+  },
+  {
+    id: 'frozen_env',
+    name: 'Frozen Env',
+    blurb: 'Environment gem shop locked this run. x1.15 Crowns, +10% Essence.',
+    rewardMult: 1.15,
+    essenceMult: 1.1,
+  },
+  {
+    id: 'silent_nest',
+    name: 'Silent Nest',
+    blurb: 'Enemy speed +15% & denser summoners. x1.18 Crowns, +10% Essence.',
+    rewardMult: 1.18,
+    essenceMult: 1.1,
+  },
 ]
 
 const ALL_MODS = [...ASCENSION_TIERS, ...ASCENSION_MODS]
@@ -80,11 +109,6 @@ export function ascensionById(id: string): AscensionModDef | undefined {
   return BY_ID.get(id)
 }
 
-/**
- * Sanitize & migrate saved Ascension mod IDs:
- * - Drops unknown/corrupt IDs safely.
- * - Keeps at most one ranked Ascension tier (highest selected wins).
- */
 export function sanitizeAscensionMods(ids: string[] | undefined | null): string[] {
   if (!Array.isArray(ids)) return []
   const valid = Array.from(new Set(ids.filter((id) => typeof id === 'string' && BY_ID.has(id))))
@@ -102,7 +126,7 @@ export function sanitizeAscensionMods(ids: string[] | undefined | null): string[
   return out
 }
 
-export function activeAscensionTier(ids: string[] | undefined | null): 0 | 1 | 2 | 3 {
+export function activeAscensionTier(ids: string[] | undefined | null): 0 | 1 | 2 | 3 | 4 {
   for (const id of sanitizeAscensionMods(ids)) {
     const def = BY_ID.get(id)
     if (def?.tier) return def.tier
@@ -133,6 +157,7 @@ export function ascensionBossHpMult(ids: string[]): number {
   if (tier === 1) return 1.15
   if (tier === 2) return 1.3
   if (tier === 3) return 1.5
+  if (tier === 4) return 1.7
   return 1
 }
 
@@ -149,13 +174,19 @@ export function applyAscensionToStats(stats: Derived, ids: string[]): Derived {
     next.enemyHpMult = next.enemyHpMult * 1.35
     next.enemyCountMult = next.enemyCountMult * 1.25
     next.goldMult = Math.max(0.2, next.goldMult * 0.85)
-    next.hornCooldown = next.hornCooldown - 4 // negative reduces CD savings -> increases effective CD safely
+    next.hornCooldown = next.hornCooldown - 4
   } else if (mods.has('asc_tier_3')) {
     next.enemyHpMult = next.enemyHpMult * 1.55
     next.enemyCountMult = next.enemyCountMult * 1.35
     next.goldMult = Math.max(0.2, next.goldMult * 0.75)
     next.hornCooldown = next.hornCooldown - 8
     next.maxHp = next.maxHp.times(0.75).max(1).round()
+  } else if (mods.has('asc_tier_4')) {
+    next.enemyHpMult = next.enemyHpMult * 1.75
+    next.enemyCountMult = next.enemyCountMult * 1.45
+    next.goldMult = Math.max(0.2, next.goldMult * 0.7)
+    next.hornCooldown = next.hornCooldown - 10
+    next.maxHp = next.maxHp.times(0.7).max(1).round()
   }
 
   if (mods.has('glass_gate')) {
@@ -164,13 +195,15 @@ export function applyAscensionToStats(stats: Derived, ids: string[]): Derived {
   if (mods.has('dense_elites')) {
     next.enemyCountMult = next.enemyCountMult * 1.25
   }
+  if (mods.has('silent_nest')) {
+    next.enemySpeedMult = next.enemySpeedMult * 1.15
+  }
   if (mods.has('muted_horn')) {
     next.hornDuration = 0
     next.hornCooldown = 0
     next.hornPower = 0
   }
 
-  // Defensive NaN / floor guards
   if (!Number.isFinite(next.enemyHpMult) || next.enemyHpMult <= 0) next.enemyHpMult = 1
   if (!Number.isFinite(next.enemyCountMult) || next.enemyCountMult <= 0) next.enemyCountMult = 1
   if (!Number.isFinite(next.goldMult) || next.goldMult < 0.2) next.goldMult = 0.2
@@ -184,4 +217,12 @@ export function ascensionBlocksAutoNext(ids: string[]): boolean {
 
 export function ascensionBlocksHorn(ids: string[]): boolean {
   return sanitizeAscensionMods(ids).includes('muted_horn')
+}
+
+export function ascensionBlocksDoctrines(ids: string[]): boolean {
+  return sanitizeAscensionMods(ids).includes('no_doctrines')
+}
+
+export function ascensionBlocksEnv(ids: string[]): boolean {
+  return sanitizeAscensionMods(ids).includes('frozen_env')
 }

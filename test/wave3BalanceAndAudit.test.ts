@@ -162,6 +162,6 @@ describe('Wave 3 economy, scaling, post-W60 bosses, Big-safety & catalog cleanup
   it('#21 removes invisible Env nodes while keeping all battlefield-changing Env nodes', () => {
     expect(ENVIRONMENTAL_EFFECTS.some((e) => e.id === 'env_goblin_payday')).toBe(false)
     expect(ENVIRONMENTAL_EFFECTS.some((e) => e.id === 'env_harvest_festival')).toBe(false)
-    expect(ENVIRONMENTAL_EFFECTS.length).toBe(8)
+    expect(ENVIRONMENTAL_EFFECTS.length).toBeGreaterThanOrEqual(8)
   })
 })

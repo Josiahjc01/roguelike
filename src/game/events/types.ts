@@ -70,7 +70,7 @@ export type RelicPickupPayload = {
   isNew: boolean
 }
 
-export type BossSpecialKind = 'rally' | 'slam' | 'silence' | 'shield_break' | 'colossus_slam'
+export type BossSpecialKind = 'rally' | 'slam' | 'silence' | 'shield_break' | 'colossus_slam' | 'reflect_pulse' | 'mirror_clone' | 'hydra_split' | 'warrant_expired'
 
 export type GameEventMap = {
   onHit: HitPayload

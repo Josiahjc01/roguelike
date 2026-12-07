@@ -74,7 +74,9 @@ export function drawBestiary(ctx: ScreenCtx): void {
   if (sel) {
     const known = seen.has(sel.id)
     const tip = TACTIC_TIP[sel.id] ?? sel.blurb
-    const line = known ? `${sel.name} (Wave ${sel.unlockWave}+): ${tip}` : `???: Defeat or meet one in battle to unlock field notes. Appears from wave ${sel.unlockWave}.`
+    const fac = sel.faction.replace('_', ' ')
+    const ctr = sel.counters.join('/')
+    const line = known ? `${sel.name} [${fac} · Counter: ${ctr}]: ${tip}` : `???: Defeat or meet one in battle to unlock field notes. Appears from wave ${sel.unlockWave}.`
     root.add(txt(scene, f.left, by + 4, line, 'body').setMaxWidth(f.w - 24))
   }
   new Btn(scene, root, ui, f.x + f.w / 2 - 70, f.y + f.h - 26, 140, 20, { label: 'Close', onPress: ctx.close })

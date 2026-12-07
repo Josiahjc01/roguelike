@@ -64,6 +64,7 @@ export class BootScene extends Phaser.Scene {
       loader.image('field_twilight', 'assets/bg/field_twilight.png')
       loader.image('field_swamp', 'assets/bg/field_swamp.png')
       loader.image('field_night', 'assets/bg/field_night.png')
+      loader.image('field_storm', 'assets/bg/field_storm.png')
       loader.image('cloud', 'assets/bg/cloud.png')
       loader.image('menu_sky', 'assets/bg/menu_sky.png')
       loader.image('menu_mountains', 'assets/bg/menu_mountains.png')

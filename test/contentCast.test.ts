@@ -30,13 +30,14 @@ describe('content cast + scout + bosses', () => {
     expect(ENEMIES.some((e) => e.id === 'dread_colossus')).toBe(true)
   })
 
-  it('rotates all 4 bosses onto wave 10 / 20 / 30 / 40 / 70 / 80', () => {
+  it('rotates all 6 bosses onto wave 10 / 20 / 30 / 40 / 50 / 60 / 90', () => {
     expect(waveBossId(10)).toBe('goblin_king')
     expect(waveBossId(20)).toBe('mossy_siege_troll')
     expect(waveBossId(30)).toBe('wraith_queen')
     expect(waveBossId(40)).toBe('dread_colossus')
-    expect(waveBossId(70)).toBe('wraith_queen')
-    expect(waveBossId(80)).toBe('dread_colossus')
+    expect(waveBossId(50)).toBe('mirror_matriarch')
+    expect(waveBossId(60)).toBe('siege_hydra')
+    expect(waveBossId(90)).toBe('wraith_queen')
   })
 
   it('applies horn-silence aura on Wraith Queen special', () => {

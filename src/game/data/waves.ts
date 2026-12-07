@@ -1,6 +1,7 @@
 import economyJson from './json/economy.json'
 import { ENEMIES } from './enemies'
 import { totalWaveEnemyCount, waveBossId, waveEliteCount, waveSpawnWindowSec } from '../../modules/waveScaling'
+import { courtActForWave, factionInvasionForWave } from '../../modules/courtActs'
 
 export type SpawnOrder = { id: string; delay: number }
 
@@ -19,12 +20,16 @@ export function spawnList(
     : totalCount
 
   const unlocked = ENEMIES.filter((e) => !e.boss && !e.elite && e.weight > 0 && e.unlockWave <= wave)
+  const invasionFaction = factionInvasionForWave(wave)
   const weighted = unlocked.map((e) => {
     let w = e.weight
     if (e.id === 'mushroom_shaman') w *= mods?.shamanWeightMult ?? 1
     if (e.id === 'bat_swarm') w *= mods?.batWeightMult ?? 1
     if (e.id === 'mole_burrower') w *= mods?.moleWeightMult ?? 1
     if (e.id === 'iron_warden') w *= mods?.wardenWeightMult ?? 1
+    if (invasionFaction) {
+      w *= e.faction === invasionFaction ? 4.5 : 0.4
+    }
     return { id: e.id, weight: Math.max(0.1, w) }
   })
 
@@ -45,7 +50,7 @@ export function spawnList(
   }
 
   // Add elites (rotate across unlocked elite roles: Ogre Brute, Aegis Warden, Frenzy Raider)
-  const unlockedElites = ENEMIES.filter((e) => e.elite && e.unlockWave <= wave).map((e) => e.id)
+  const unlockedElites = ENEMIES.filter((e) => e.elite && !e.midboss && e.unlockWave <= wave).map((e) => e.id)
   const elitePool = unlockedElites.length > 0 ? unlockedElites : [eliteId]
   for (let i = 0; i < elites; i++) {
     const pick = elitePool[(wave + i) % elitePool.length] ?? eliteId
@@ -62,7 +67,24 @@ export function spawnList(
     }
   }
 
-  if (bossId) bag.push(bossId)
+  // Clockwork Bailiff non-rotation midboss every ~15 waves past W45 (W45, W58, W75, W88...)
+  if (!bossId && wave >= 45 && ((wave - 45) % 15 === 0 || (wave - 58) % 30 === 0)) {
+    bag.push('clockwork_bailiff')
+  }
+  const act = courtActForWave(wave)
+  if (!bossId && act && act.midbossWave === wave && !bag.includes('clockwork_bailiff')) {
+    bag.push('clockwork_bailiff')
+  }
+  if (bossId) {
+    bag.push(bossId)
+    // #34 Duo Bosses past W80: add a Court escort boss on W80, W90, W100...
+    if (wave >= 80) {
+      const rot = economyJson.waves.boss_rotation as string[]
+      const primaryIdx = rot.indexOf(bossId)
+      const escortBoss = rot[(primaryIdx + 1) % rot.length]
+      if (escortBoss && escortBoss !== bossId) bag.push(escortBoss)
+    }
+  }
 
   const windowS = waveSpawnWindowSec(wave)
   const baseInterval = bag.length > 1 ? windowS / bag.length : 0.5

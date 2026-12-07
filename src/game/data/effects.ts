@@ -47,6 +47,9 @@ export type EffectKind =
   | 'critSlowAura'
   | 'hornEchoDmg'
   | 'executeShatter'
+  | 'bossPhaseShatter'
+  | 'towerHornVolley'
+  | 'nestBurnAura'
 
 /** Per-level curve from the JSON. Linear when absent (amount x level). */
 export type EffectCurve =
@@ -103,6 +106,8 @@ const TAP_KINDS = new Set<EffectKind>([
   'hornPower',
   'hornEchoDmg',
   'executeShatter',
+  'bossPhaseShatter',
+  'nestBurnAura',
 ])
 
 const SUPPORT_KINDS = new Set<EffectKind>([
@@ -139,6 +144,7 @@ const SUPPORT_KINDS = new Set<EffectKind>([
   'batWeightMult',
   'onKillGoldPulse',
   'critSlowAura',
+  'towerHornVolley',
 ])
 
 export function isTapEffect(kind: EffectKind): boolean {
@@ -196,6 +202,9 @@ const STAT_TO_KIND: Record<string, { add?: EffectKind; mult?: EffectKind }> = {
   crit_slow_aura: { add: 'critSlowAura' },
   horn_echo_dmg: { add: 'hornEchoDmg' },
   execute_shatter: { add: 'executeShatter' },
+  boss_phase_shatter: { add: 'bossPhaseShatter' },
+  tower_horn_volley: { add: 'towerHornVolley' },
+  nest_burn_aura: { add: 'nestBurnAura' },
 }
 
 export function mapJsonEffect(stat: string, op: string, perLevel: number): Effect | null {
@@ -311,6 +320,12 @@ export function effectLine(kind: EffectKind, amount: number): string {
       return `Horn echo ${n}x tap shockwave`
     case 'executeShatter':
       return `+${pct} dmg vs <25% HP foes`
+    case 'bossPhaseShatter':
+      return `${n}x tap burst on boss phase break`
+    case 'towerHornVolley':
+      return `+${n} tower volley on War Horn`
+    case 'nestBurnAura':
+      return `+${pct} dmg vs summoners`
     default: {
       const neverKind: never = kind
       return neverKind

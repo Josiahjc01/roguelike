@@ -7,7 +7,7 @@ import {
 } from '../balance'
 import { Big } from '../num/Big'
 import { CONTACT_X, GROUND_Y, SPAWN_X } from '../data/layout'
-import { enemyById, type EnemyDef } from '../data/enemies'
+import { enemyById, type EliteRole, type EnemyDef } from '../data/enemies'
 import { META_NODES } from '../data/meta'
 import { upgradeById, upgradeNodeCost, upgradeRequirementsMet, UPGRADES } from '../data/upgrades'
 import { EventBus } from '../events/bus'
@@ -20,6 +20,8 @@ import {
 import {
   applyAscensionToStats,
   ascensionBossHpMult,
+  ascensionBlocksDoctrines,
+  ascensionBlocksEnv,
   ascensionBlocksHorn,
   ascensionRewardMult,
   sanitizeAscensionMods,
@@ -46,6 +48,9 @@ import { ENVIRONMENTAL_EFFECTS, envCost, envEffectById, type EnvironmentalEffect
 import { effectValue } from '../data/effects'
 import { derive, type Derived, type Ranks, type StatOverrides } from './derive'
 import { DOCTRINE_UNLOCK_WAVE, isValidDoctrineId, type BuildDoctrineId } from '../../modules/buildIdentity'
+import { bossOverlayForWave, type BossOverlayDef } from '../../modules/bossOverlays'
+import { writById, type RoyalWritId } from '../../modules/royalWrits'
+import { canClaimBounty, TAVERN_BOUNTIES, type BountyId } from '../../modules/bountyBoard'
 import { mulberry32 } from './rng'
 import { type WaveStat } from './csv'
 
@@ -96,8 +101,21 @@ export type EnemyInst = {
   /** Remaining mid-wave adds a summoner enemy (Blight Nest) can inject. */
   summonsLeft?: number
   /** Elite behavioral flags (Aegis Warden regen, Frenzy Raider enrage). */
-  eliteRole?: 'regen_shield' | 'enrage'
+  eliteRole?: EliteRole
   enraged?: boolean
+  /** Mirror Matriarch reflect fraction (Phase 1) & shared-HP mirror clone link (Phase 2). */
+  reflectFrac?: number
+  sharedHpUid?: number
+  /** Siege Hydra remaining HP fraction split thresholds (e.g. [0.65, 0.35]). */
+  headSplitsLeft?: number[]
+  /** Clockwork Bailiff warrant countdown seconds. */
+  warrantT?: number
+  /** Gate Leech lifesteal fraction on wall hits. */
+  lifestealOnHit?: number
+  /** Sky Raft flier armor aura bonus. */
+  flierArmorAura?: number
+  /** Briar Mite thrives inside moat/briar zones. */
+  moatThrives?: boolean
   isSummonedAdd?: boolean
   state: 'walk' | 'attack' | 'dead'
 }
@@ -134,6 +152,7 @@ export type ActiveRunSnapshot = {
   envRerollSalt?: number
   ascensionMods?: string[]
   doctrine?: BuildDoctrineId | null
+  writs?: string[]
 }
 
 export type RunOptions = {
@@ -191,6 +210,11 @@ export class RunSim {
   private waveTotalQueued = 0
   private pendingWaveEvent: ScriptedWaveEventDef | null = null
   private waveEventTriggered = false
+  warrantActive = false
+  writs: string[] = []
+  claimedBounties: string[] = []
+  bountyLuckBonus = 0
+  activeBossOverlay: BossOverlayDef | null = null
   private spawnWait = 0
   private waveEnding = false
   private clearDelay = 0
@@ -456,11 +480,28 @@ export class RunSim {
       doctrine: this.doctrine,
       tavernHasLoan: this.tavernDebt.gt(0),
       tavernGambles: this.tavernGamblesThisVisit,
+      writs: this.writs,
     }
+  }
+
+  /** Sign a run-only Royal Writ intermission card (#10). */
+  chooseWrit(id: RoyalWritId): boolean {
+    if (this.writs.includes(id)) return false
+    const def = writById(id)
+    if (!def) return false
+    if (def.goldCostFrac && def.goldCostFrac > 0) {
+      const cost = this.gold.times(def.goldCostFrac).floor()
+      this.gold = this.gold.minus(cost).max(0)
+    }
+    const prevMax = this.stats.maxHp
+    this.writs.push(id)
+    this.recompute(prevMax)
+    return true
   }
 
   /** Commit to an exclusive mid-run build doctrine (Crit Chorus / Briar Gate / Keep Bulwark) at W15+. */
   chooseDoctrine(id: BuildDoctrineId): boolean {
+    if (ascensionBlocksDoctrines(this.ascensionMods)) return false
     if (this.doctrine !== null || this.wave < DOCTRINE_UNLOCK_WAVE || !isValidDoctrineId(id)) return false
     const previousMax = this.stats.maxHp
     this.doctrine = id
@@ -501,6 +542,7 @@ export class RunSim {
       envRerollSalt: this.envRerollSalt,
       ascensionMods: [...this.ascensionMods],
       doctrine: this.doctrine,
+      writs: [...this.writs],
     }
   }
 
@@ -605,11 +647,14 @@ export class RunSim {
       stat.hits += 1
     }
 
+    const hexCount = this.enemies.filter((e) => e.state !== 'dead' && e.eliteRole === 'hex_curse').length
+    const hexTapMult = Math.max(0.64, 1 - Math.min(3, hexCount) * 0.12)
+    const hexCritSub = Math.min(0.18, hexCount * 0.06)
     const hornOn = this.warHornActive > 0
-    const effCrit = hornOn ? Math.min(1, this.stats.critChance + 0.5) : this.stats.critChance
+    const effCrit = Math.max(0, hornOn ? Math.min(1, this.stats.critChance + 0.5 - hexCritSub) : this.stats.critChance - hexCritSub)
     const crit = this.rng() < effCrit
     const hornMult = hornOn ? 2 * (1 + this.stats.hornPower) : 1
-    let base = this.stats.tapDamage.times(hornMult)
+    let base = this.stats.tapDamage.times(hornMult * hexTapMult)
     const comboBonus = 1 + this.stats.comboMax * this.comboUptime()
     if (comboBonus > 1) base = base.times(comboBonus)
     if (enemy.boss) {
@@ -618,11 +663,45 @@ export class RunSim {
     if (this.stats.executeShatter > 0 && enemy.hp.lte(enemy.maxHp.times(0.25))) {
       base = base.times(1 + this.stats.executeShatter)
     }
+    if (this.stats.nestBurnAura > 0 && enemyById(enemy.defId).summoner) {
+      base = base.times(1 + this.stats.nestBurnAura)
+    }
     const mult = crit ? this.stats.critMult : 1
     const rawDamage = base.times(mult).max(1).round()
-    const effectiveArmor = enemy.armor * (1 - this.stats.armorPierce)
+    let rawArmor = enemy.armor
+    if (enemy.flying) {
+      const raftBonus = this.enemies
+        .filter((e) => e.state !== 'dead' && e.uid !== enemy.uid && e.flierArmorAura && Math.abs(e.x - enemy.x) <= 110)
+        .reduce((m, e) => Math.max(m, e.flierArmorAura ?? 0), 0)
+      rawArmor = Math.min(0.75, rawArmor + raftBonus)
+    }
+    if (enemy.moatThrives && this.stats.slowRadius > 0 && enemy.x <= CONTACT_X + this.stats.slowRadius) {
+      rawArmor = Math.min(0.75, rawArmor + 0.25)
+    }
+    const effectiveArmor = rawArmor * (1 - this.stats.armorPierce)
     const damage = rawDamage.times(1 - effectiveArmor).max(1).round()
     this.applyHit(enemy, damage, crit, 'tap')
+    if (enemy.defId === 'mirror_matriarch' && enemy.bossPhase === 1 && enemy.reflectFrac && !this.godMode && enemy.state !== 'dead') {
+      const cap = this.stats.maxHp.times(0.04).max(1).round()
+      const refl = damage.times(enemy.reflectFrac).max(1).round()
+      const tick = refl.gt(cap) ? cap : refl
+      this.castleHp = this.castleHp.minus(tick)
+      const stat = this.currentStat()
+      if (stat) stat.castleDamageTaken = stat.castleDamageTaken.plus(tick)
+      this.bus.emit('onCastleDamaged', {
+        damage: tick,
+        hp: this.castleHp.max(0),
+        maxHp: this.stats.maxHp,
+        x: enemy.x,
+        y: enemy.y,
+        sourceId: enemy.defId,
+      })
+      if (this.castleHp.lte(0) && !this.tryRevive(enemy.x, enemy.y)) {
+        this.castleHp = Big.zero
+        this.endRun('death')
+        return true
+      }
+    }
 
     // Multi-tap chance
     if (this.stats.multiTapChance > 0 && enemy.state !== 'dead' && this.rng() < this.stats.multiTapChance) {
@@ -667,6 +746,13 @@ export class RunSim {
       const echoDmg = this.stats.tapDamage.times(this.stats.hornEchoDmg).max(1).round()
       for (const enemy of [...this.enemies]) {
         if (enemy.state !== 'dead') this.applyHit(enemy, echoDmg, false, 'tap')
+      }
+    }
+    if (this.stats.towerHornVolley > 0 && this.stats.towerDps > 0) {
+      const front = this.enemies.filter((e) => e.state !== 'dead').sort((a, b) => a.x - b.x)[0]
+      if (front) {
+        const vDmg = Big.from(this.stats.towerDps * this.stats.towerHornVolley).max(1).round()
+        this.applyHit(front, vDmg, false, 'tower')
       }
     }
     return true
@@ -824,7 +910,23 @@ export class RunSim {
     return true
   }
 
+  /** Claim a completed Tavern Bounty for run-only gems & relic luck (#46, fails closed). */
+  claimBounty(id: BountyId): boolean {
+    const def = TAVERN_BOUNTIES.find((b) => b.id === id)
+    if (!def) return false
+    const runKills: Record<string, number> = {}
+    for (const st of this.waveStats) {
+      for (const [k, v] of Object.entries(st.killsByType)) runKills[k] = (runKills[k] ?? 0) + v
+    }
+    if (!canClaimBounty(def, runKills, this.claimedBounties)) return false
+    this.claimedBounties.push(id)
+    this.gems += def.rewardGems
+    this.bountyLuckBonus += def.rewardLuck
+    return true
+  }
+
   buyEnv(id: string, x = 0, y = 0): boolean {
+    if (ascensionBlocksEnv(this.ascensionMods)) return false
     if (this.phase !== 'intermission') return false
     const def = envEffectById(id)
     const cost = this.envCost(id)
@@ -950,11 +1052,20 @@ export class RunSim {
       this.relicDryWaves,
     )
     const bossIndex = rawList.findIndex((entry) => enemyById(entry.id).boss)
+    const priorityIndices =
+      this.wave >= 25
+        ? rawList
+            .map((entry, i) => ({ i, d: enemyById(entry.id) }))
+            .filter(({ d }) => d.elite || d.summoner)
+            .map(({ i }) => i)
+        : []
     const carrierIndex =
       (roll.relic || roll.fallbackGoldMult > 0) && rawList.length > 0
         ? firstBossRelic && bossIndex >= 0
           ? bossIndex
-          : Math.floor(this.relicRng() * rawList.length)
+          : priorityIndices.length > 0
+            ? priorityIndices[Math.floor(this.relicRng() * priorityIndices.length)]!
+            : Math.floor(this.relicRng() * rawList.length)
         : -1
 
     if (this.wave >= 10) {
@@ -962,14 +1073,21 @@ export class RunSim {
       else this.relicDryWaves += 1
     }
 
+    this.activeBossOverlay = bossOverlayForWave(this.wave, this.seed)
     this.spawnQueue = rawList.map((entry, idx) => ({
       ...entry,
       relicId: idx === carrierIndex ? (roll.relic?.id ?? null) : null,
       relicFallbackGold: idx === carrierIndex ? roll.fallbackGoldMult : 0,
     }))
+    if (this.activeBossOverlay?.escortIds?.length) {
+      for (const eid of this.activeBossOverlay.escortIds) {
+        this.spawnQueue.push({ id: eid, delay: 0.35, relicId: null, relicFallbackGold: 0 })
+      }
+    }
     this.waveTotalQueued = this.spawnQueue.length
     this.pendingWaveEvent = scriptedEventForWave(this.wave)
     this.waveEventTriggered = false
+    this.warrantActive = false
     this.spawnWait = this.spawnQueue[0]?.delay ?? 0.5
 
     this.waveStats.push({
@@ -1072,7 +1190,13 @@ export class RunSim {
                   ? 7.5
                   : 7.0
                 : undefined,
-      bossPhase: def.id === 'dread_colossus' ? 1 : undefined,
+      bossPhase: def.id === 'dread_colossus' || def.id === 'mirror_matriarch' ? 1 : undefined,
+      reflectFrac: def.reflectFrac,
+      headSplitsLeft: def.headSplitThresholds ? [...def.headSplitThresholds] : undefined,
+      warrantT: def.warrantSec,
+      lifestealOnHit: def.lifestealOnHit,
+      flierArmorAura: def.flierArmorAura,
+      moatThrives: def.moatThrives,
       summonsLeft: def.summoner ? 3 : undefined,
       eliteRole: def.eliteRole,
       state: 'walk',
@@ -1166,10 +1290,11 @@ export class RunSim {
               if (enemy.x < SPAWN_X - 8) {
                 enemy.summonsLeft -= 1
                 const dy = (enemy.summonsLeft % 2 === 0 ? 1 : -1) * 4
-                this.spawnMidWaveAdd('goblin_sprinter', enemy.x - 10, enemy.y + dy)
+                const addId = def.summonAddId ?? 'goblin_sprinter'
+                this.spawnMidWaveAdd(addId, enemy.x - 10, enemy.y + dy)
                 this.bus.emit('onEnemySummon', {
                   defId: enemy.defId,
-                  addId: 'goblin_sprinter',
+                  addId,
                   x: enemy.x,
                   y: enemy.y,
                   count: 1,
@@ -1292,10 +1417,28 @@ export class RunSim {
         enemy.buffSpeedMult = undefined
         enemy.buffSpeedUntil = undefined
       }
+      if (enemy.warrantT !== undefined && enemy.warrantT > 0) {
+        enemy.warrantT -= dt
+        if (enemy.warrantT <= 0) {
+          enemy.warrantT = 0
+          this.warrantActive = true
+          this.bus.emit('onBossSpecial', {
+            defId: enemy.defId,
+            x: enemy.x,
+            y: enemy.y,
+            kind: 'warrant_expired',
+          })
+        }
+      }
       if (enemy.x > enemy.stopX) {
-        const inZone = enemy.x <= CONTACT_X + this.stats.slowRadius
-        const mul = slowMultiplier(enemy.slowResist, this.stats.globalSlow, this.stats.zoneSlow, inZone)
-        const haste = enemy.buffSpeedMult && enemy.buffSpeedUntil && this.elapsed < enemy.buffSpeedUntil ? enemy.buffSpeedMult : 1
+        const inZone = this.stats.slowRadius > 0 && enemy.x <= CONTACT_X + this.stats.slowRadius
+        const mul =
+          enemy.moatThrives && inZone
+            ? 1.35
+            : slowMultiplier(enemy.slowResist, this.stats.globalSlow, this.stats.zoneSlow, inZone)
+        const haste =
+          (enemy.buffSpeedMult && enemy.buffSpeedUntil && this.elapsed < enemy.buffSpeedUntil ? enemy.buffSpeedMult : 1) *
+          (this.warrantActive ? 1.2 : 1)
         const chill = enemy.chillSlow && enemy.chillUntil && this.elapsed < enemy.chillUntil ? Math.max(0.25, 1 - enemy.chillSlow * (1 - enemy.slowResist)) : 1
         enemy.x -= enemy.speed * mul * haste * chill * dt
         if (!enemy.flying && this.stats.moatDps > 0 && inZone) {
@@ -1350,7 +1493,7 @@ export class RunSim {
     this.highestCleared = Math.max(this.highestCleared, this.wave)
     const bonus = waveClearBonusGold(this.wave)
       .plus(this.stats.waveGoldFlat)
-      .times(this.stats.goldMult)
+      .times(this.stats.goldMult * (this.activeBossOverlay?.clearBonusMult ?? 1))
       .max(0)
       .round()
     if (bonus.gt(0)) this.addGold(bonus)
@@ -1383,6 +1526,20 @@ export class RunSim {
     this.castleHp = this.castleHp.minus(dealt)
     const stat = this.currentStat()
     if (stat) stat.castleDamageTaken = stat.castleDamageTaken.plus(dealt)
+    if (enemy.lifestealOnHit && enemy.lifestealOnHit > 0) {
+      let healed = 0
+      for (const ally of this.enemies) {
+        if (ally.state === 'dead') continue
+        if (ally.uid === enemy.uid || Math.abs(ally.x - enemy.x) <= 75) {
+          if (ally.hp.lt(ally.maxHp)) {
+            const amt = ally.maxHp.times(enemy.lifestealOnHit).max(1).round()
+            ally.hp = ally.hp.plus(amt).min(ally.maxHp)
+            healed += 1
+          }
+        }
+      }
+      if (healed > 0) this.bus.emit('onShamanHeal', { x: enemy.x, y: enemy.y, healed })
+    }
     this.bus.emit('onCastleDamaged', {
       damage: dealt,
       hp: this.castleHp.max(0),
@@ -1461,8 +1618,56 @@ export class RunSim {
         kind: 'shield_break',
       })
       if (overflow.gt(0)) enemy.hp = enemy.hp.minus(overflow)
+      if (this.stats.bossPhaseShatter > 0 && enemy.hp.gt(0)) {
+        enemy.hp = enemy.hp.minus(this.stats.tapDamage.times(this.stats.bossPhaseShatter).max(1).round()).max(1)
+      }
     } else {
       enemy.hp = enemy.hp.minus(damage)
+    }
+
+    // Mirror Matriarch shared-HP clone propagation
+    if (enemy.sharedHpUid !== undefined) {
+      const parent = this.enemies.find((e) => e.uid === enemy.sharedHpUid && e.state !== 'dead')
+      if (parent) {
+        parent.hp = parent.hp.minus(damage.times(0.5).max(1).round()).max(1)
+      }
+    }
+
+    // Mirror Matriarch Phase 1 -> Phase 2 clone split at <= 50% HP
+    if (
+      enemy.defId === 'mirror_matriarch' &&
+      enemy.bossPhase === 1 &&
+      enemy.hp.gt(0) &&
+      enemy.hp.lte(enemy.maxHp.times(0.5))
+    ) {
+      enemy.bossPhase = 2
+      enemy.reflectFrac = 0
+      const clone = this.spawnMidWaveAdd('mirror_matriarch', enemy.x - 22, enemy.y + 4, 0.32, 0.2)
+      clone.boss = false
+      clone.bossPhase = 2
+      clone.reflectFrac = 0
+      clone.sharedHpUid = enemy.uid
+      this.bus.emit('onBossSpecial', {
+        defId: enemy.defId,
+        x: enemy.x,
+        y: enemy.y,
+        kind: 'mirror_clone',
+      })
+    }
+
+    // Siege Hydra head-split at HP thresholds (65%, 35%)
+    if (enemy.headSplitsLeft && enemy.headSplitsLeft.length > 0 && enemy.hp.gt(0)) {
+      const ratio = enemy.maxHp.gt(0) ? enemy.hp.div(enemy.maxHp).toNumber() : 0
+      while (enemy.headSplitsLeft.length > 0 && ratio <= enemy.headSplitsLeft[0]!) {
+        enemy.headSplitsLeft.shift()
+        this.spawnMidWaveAdd('ogre_brute', enemy.x - 16, enemy.y + (enemy.headSplitsLeft.length % 2 === 0 ? -4 : 4), 0.75, 0.35)
+        this.bus.emit('onBossSpecial', {
+          defId: enemy.defId,
+          x: enemy.x,
+          y: enemy.y,
+          kind: 'hydra_split',
+        })
+      }
     }
 
     // Frenzy Raider enrage below 50% HP, and Post-W60 boss enrage below 40% HP
@@ -1504,7 +1709,8 @@ export class RunSim {
     enemy.siegeStacks = 0
     enemy.state = 'dead'
 
-    let gold = enemy.gold.plus(this.stats.goldFlat).times(this.stats.goldMult).max(1).round()
+    const overlayGold = this.activeBossOverlay?.killGoldMult ?? 1
+    let gold = enemy.gold.plus(this.stats.goldFlat).times(this.stats.goldMult * (this.warrantActive ? 0.7 : 1) * overlayGold).max(1).round()
     if (enemy.carryingRelicFallbackGold > 0) {
       gold = gold.times(enemy.carryingRelicFallbackGold)
     }
