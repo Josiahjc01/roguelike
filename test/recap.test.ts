@@ -13,19 +13,19 @@ describe('wave relic drop rules', () => {
     }
   })
 
-  it('computes drop chance using min(0.15, 0.05 * (1 + 2 * luck) * luck_mult)', () => {
-    expect(relicDropChance(0, 1)).toBeCloseTo(0.05, 5)
-    expect(relicDropChance(0.3, 1)).toBeCloseTo(0.08, 5)
-    expect(relicDropChance(1.0, 1)).toBeCloseTo(0.15, 5)
-    expect(relicDropChance(0.5, 2)).toBeCloseTo(0.15, 5)
+  it('computes drop chance using min(0.16, 0.06 * (1 + 2 * luck) * luck_mult)', () => {
+    expect(relicDropChance(0, 1)).toBeCloseTo(0.06, 5)
+    expect(relicDropChance(0.3, 1)).toBeCloseTo(0.096, 5)
+    expect(relicDropChance(1.0, 1)).toBeCloseTo(0.16, 5)
+    expect(relicDropChance(0.5, 2)).toBeCloseTo(0.16, 5)
   })
 
-  it('respects minWave and maxPerRun = 4', () => {
+  it('respects minWave and maxPerRun = 6', () => {
     const res10 = rollWaveRelic(10, 0.3, () => 0.01, [], 1, true)
     expect(res10.relic).not.toBeNull()
     expect(res10.relic!.minWave).toBeLessThanOrEqual(10)
 
-    const fourHeld: HeldRelic[] = RELICS.slice(0, 4).map((r) => ({ id: r.id, stacks: 1 }))
+    const fourHeld: HeldRelic[] = RELICS.slice(0, 6).map((r) => ({ id: r.id, stacks: 1 }))
     const capped = rollWaveRelic(50, 1.0, () => 0, fourHeld, 1, true)
     expect(capped.relic).toBeNull()
   })

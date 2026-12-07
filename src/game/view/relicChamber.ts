@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import type { EffectKind } from '../data/effects'
-import { heldSetPieceCount, RELIC_SETS, RELICS, type HeldRelic, type RelicDef } from '../data/relics'
+import { heldSetPieceCount, RELIC_SETS, RELICS, setChaseSummaries, type HeldRelic, type RelicDef } from '../data/relics'
 import type { Derived } from '../sim/derive'
 import type { RunSim } from '../sim/sim'
 import { badge, Btn, C, closeButton, I, modal, nine, txt } from './kit3'
@@ -25,6 +25,7 @@ function setChaseLine(def: RelicDef, held: HeldRelic[]): string | null {
   }
   return lines.length ? lines.join('\n') : null
 }
+
 const SILHOUETTE = 0x5a4232
 const TIER_COLOR: Record<string, number> = { common: C.woodLight, rare: C.steelDark, epic: 0x7a4a8a, legendary: C.goldDark }
 
@@ -67,6 +68,14 @@ function liveStat(kind: EffectKind, s: Derived): [string, number] | null {
       return ['Splash pts', s.splashPct * 100]
     case 'pierce':
       return ['Pierce pts', s.armorPierce * 100]
+    case 'onKillGoldPulse':
+      return ['On-kill gold pulse %', s.onKillGoldPulse * 100]
+    case 'critSlowAura':
+      return ['Crit chill aura %', s.critSlowAura * 100]
+    case 'hornEchoDmg':
+      return ['Horn echo x tap', s.hornEchoDmg]
+    case 'executeShatter':
+      return ['Execute bonus %', s.executeShatter * 100]
     default:
       return null
   }
@@ -89,6 +98,28 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
   const count = opts.mode === 'run' ? `${opts.held.reduce((n, h) => n + h.stacks, 0)} held this run` : `${opts.discovered.length}/${RELICS.length} discovered`
   root.add(txt(scene, 320, 45, count, 'body', C.woodMid).setOrigin(0.5, 0))
   closeButton(scene, root, ui, 612, 12, opts.onClose)
+
+  // Left-side Set-Chase HQ panel (#25)
+  const chaseHeld: HeldRelic[] =
+    opts.mode === 'run' ? opts.held : opts.discovered.map((id) => ({ id, stacks: 1 }))
+  const sets = setChaseSummaries(chaseHeld)
+  root.add(scene.add.image(10, 74, nine(scene, 'modal', 142, 236)).setOrigin(0, 0))
+  root.add(txt(scene, 81, 80, 'Set-Chase HQ', 'bold', C.woodDark).setOrigin(0.5, 0))
+  sets.forEach((s, idx) => {
+    const sy = 98 + idx * 51
+    root.add(txt(scene, 18, sy, s.name.slice(0, 16), 'bold', s.complete ? C.goldDark : C.outline))
+    root.add(txt(scene, 144, sy, `${s.have}/${s.total}`, 'bold', s.have > 0 ? C.rust : C.woodMid).setOrigin(1, 0))
+    const bw = 124
+    const fillW = Math.round(bw * (s.total > 0 ? s.have / s.total : 0))
+    root.add(scene.add.rectangle(18, sy + 14, bw, 4, 0x3b2a22).setOrigin(0, 0))
+    if (fillW > 0) root.add(scene.add.rectangle(18, sy + 14, fillW, 4, s.complete ? 0xffd35a : 0x6fbf45).setOrigin(0, 0))
+    const hint = s.complete
+      ? 'Set complete!'
+      : s.nextMissingName
+        ? `Chase: ${s.nextMissingName.slice(0, 13)} (W${s.nextMissingMinWave}+)`
+        : 'All found'
+    root.add(txt(scene, 18, sy + 21, hint, 'body', C.woodMid).setMaxWidth(126))
+  })
 
   const entries: Array<{ def: RelicDef; stacks: number; known: boolean }> =
     opts.mode === 'run'

@@ -1,3 +1,8 @@
+import type { BossSpecialKind } from '../events/types'
+import { evaluateAutoNextGate } from './game/autoNextPolicy'
+import { drawEnemyBar } from './game/combatBars'
+import { formatDamageSplit, visibleKeepArcherCount } from './game/hudFormat'
+import { resolveOverlayOnEscape, sanitizeOverlayForPhase } from './game/overlayNav'
 import Phaser from 'phaser'
 import juice from '../data/juice.json'
 import { enemyById } from '../data/enemies'
@@ -189,6 +194,7 @@ export class GameScene extends Phaser.Scene {
   private lowHpBarkedWave = 0
   private comboBarkedWave = 0
   private moatShimmer?: Phaser.GameObjects.Rectangle
+  private keepArchers: Phaser.GameObjects.Image[] = []
   private ambientMotes: Array<{ rect: Phaser.GameObjects.Rectangle; vx: number; vy: number; phase: number }> = []
   private hornRoot?: Phaser.GameObjects.Container
   private hornBg?: Phaser.GameObjects.Rectangle
@@ -198,6 +204,7 @@ export class GameScene extends Phaser.Scene {
   private comboCelebrated = 0
   private autoNextWave = false
   private autoNextTimerMs = 0
+  private autoNextAckWave = 0
   private slotRoot!: Phaser.GameObjects.Container
   private ambientStop: Array<() => void> = []
   private readonly liveActorUids = new Set<number>()
@@ -214,6 +221,7 @@ export class GameScene extends Phaser.Scene {
     this.shown = ''
     this.splashQueue = []
     this.actors = new Map()
+    this.keepArchers = []
     this.worldRelics = []
     this.worldRelicsInFlight = []
     this.hpFillW = -1
@@ -243,6 +251,16 @@ export class GameScene extends Phaser.Scene {
     })
     this.castle = this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', 'tier_01_palisade_pristine').setOrigin(0.5, 1)
     this.world.add(this.castle)
+    const archerSlots = [
+      { x: CASTLE_X + 12, y: GROUND_Y - 58 },
+      { x: CASTLE_X - 6, y: GROUND_Y - 68 },
+      { x: CASTLE_X + 24, y: GROUND_Y - 46 },
+    ]
+    this.keepArchers = archerSlots.map((slot) => {
+      const img = this.add.image(slot.x, slot.y, 'keep_archer').setOrigin(0.5, 1).setDepth(175).setVisible(false)
+      this.world.add(img)
+      return img
+    })
     this.moatShimmer = this.add.rectangle(CONTACT_X + 36, GROUND_Y - 2, 76, 6, 0x4ca8d8, 0.55).setOrigin(0.5, 1).setVisible(false)
     this.world.add(this.moatShimmer)
     this.briar = this.add.image(CONTACT_X + 36, GROUND_Y, 'briar').setOrigin(0.5, 1)
@@ -355,8 +373,22 @@ export class GameScene extends Phaser.Scene {
       session.bus.on('onBossSpecial', (event) => {
         this.spawnBossSpecialFx(event.x, event.y - 10, event.kind)
         this.playBossSpecialAnim(event.defId, event.x, event.y, event.kind)
+        if (event.kind === 'shield_break') this.showNibBark('Shield shattered! Watch the escorts!')
+        else if (event.kind === 'colossus_slam') this.showNibBark('Colossus slam — Horn silenced!')
         const def = enemyById(event.defId)
         if (def?.barks?.length) this.showEnemyBark(def.barks[Math.floor(Math.random() * def.barks.length)]!, event.x, event.y)
+      }),
+      session.bus.on('onEnemySummon', (event) => {
+        this.juiceRig?.burst(event.x, event.y - 12, readSettings().reducedMotion ? 2 : 7, 0x7be06b)
+      }),
+      session.bus.on('onEliteRegen', (event) => {
+        const ring = this.add.circle(event.x, event.y - 12, 8, 0x5be7ff, 0.2).setStrokeStyle(1, 0x5be7ff, 0.9).setDepth(455)
+        this.world.add(ring)
+        this.tweens.add({ targets: ring, scale: 2.4, alpha: 0, duration: 360, onComplete: () => ring.destroy() })
+      }),
+      session.bus.on('onWaveEvent', (event) => {
+        this.showNibBark(`Alert: ${event.label}!`)
+        if (!readSettings().reducedMotion) this.juiceRig?.nudge(1.4, 140)
       }),
       session.bus.on('onWarHorn', () => {
         this.spawnWarHornFx()
@@ -460,17 +492,9 @@ export class GameScene extends Phaser.Scene {
         if (event.defaultPrevented) return
         event.preventDefault()
         if (sim.phase === 'ended') return
-        if (this.overlay === 'none') this.setOverlay('pause')
-        else if (this.overlay === 'dice') requestLeaveGamble()
-        else if (
-          this.overlay === 'settings' ||
-          this.overlay === 'controls' ||
-          this.overlay === 'stats' ||
-          this.overlay === 'retreat' ||
-          this.overlay === 'quit'
-        )
-          this.setOverlay(sim.phase === 'combat' || this.overlay === 'controls' ? 'pause' : 'none')
-        else this.setOverlay('none')
+        const tr = resolveOverlayOnEscape(this.overlay, sim.phase)
+        if (tr.leaveGamble) requestLeaveGamble()
+        else this.setOverlay(tr.next)
         return
       }
       const k = event.key.toLowerCase()
@@ -858,8 +882,9 @@ export class GameScene extends Phaser.Scene {
       (sim.godMode ? ' QA god' : '')
     const featVisible = Boolean(this.featToastRoot?.visible)
     const favoritesSig = (session.save?.data.quickBuySlots ?? DEFAULT_QUICK_BUY).join(',')
+    const bdSummary = formatDamageSplit(sim.damageBySource)
     const bd = sim.damageBySource
-    const bdTotal = bd.tap + bd.crit + bd.tower
+    const bdTotal = bdSummary.total
     const splitSig =
       bdTotal > 0
         ? `${Math.round((bd.tap / bdTotal) * 100)}-${Math.round((bd.crit / bdTotal) * 100)}-${Math.round((bd.tower / bdTotal) * 100)}`
@@ -1087,8 +1112,15 @@ export class GameScene extends Phaser.Scene {
     }
     this.tickAmbientMotes(delta, this.envLook ?? resolveEnvLook(sim, (k) => this.textures.exists(k)))
     if (this.autoNextWave && sim.phase === 'recap' && this.overlay === 'none' && this.splashQueue.length === 0 && sim.pendingRelicSplashes.length === 0) {
-      if (this.autoNextTimerMs <= 0) this.autoNextTimerMs = 1400
-      else {
+      const gate = evaluateAutoNextGate(sim, this.autoNextAckWave)
+      if (gate.shouldPause) {
+        this.autoNextWave = false
+        this.autoNextTimerMs = 0
+        this.autoNextAckWave = sim.wave + 1
+        if (gate.message) this.showNibBark(gate.message)
+      } else if (this.autoNextTimerMs <= 0) {
+        this.autoNextTimerMs = 1400
+      } else {
         this.autoNextTimerMs -= delta
         if (this.autoNextTimerMs <= 0) {
           sim.openShop()
@@ -1136,9 +1168,7 @@ export class GameScene extends Phaser.Scene {
     session.wheel = null
     this.shopRoot.removeAll(true)
     this.refreshRelicBar()
-    if (sim.phase === 'ended') this.overlay = 'none'
-    // Mid-wave only the pause family of overlays applies.
-    if (sim.phase !== 'intermission' && (this.overlay === 'tavern' || this.overlay === 'dice' || this.overlay === 'lab' || this.overlay === 'chamber')) this.overlay = 'none'
+    this.overlay = sanitizeOverlayForPhase(this.overlay, sim.phase)
     sim.paused = sim.phase === 'combat' && this.overlay !== 'none'
     // With no overlay the HUD (pause, quick-buy, relic strip) stays live above the shop/recap modal.
     const hudOnTop = this.overlay === 'none'
@@ -1444,6 +1474,7 @@ export class GameScene extends Phaser.Scene {
   private syncActors(delta: number): void {
     const sim = session.sim
     if (!sim) return
+    this.syncKeepArchers()
     const activeUids = this.liveActorUids
     activeUids.clear()
     for (const enemy of sim.enemies) activeUids.add(enemy.uid)
@@ -1506,6 +1537,8 @@ export class GameScene extends Phaser.Scene {
       } else if (!actor.dying) {
         if (sim.warHornActive > 0) {
           if (!actor.sprite.isTinted) actor.sprite.setTint(0xffe08a)
+        } else if (enemy.enraged) {
+          actor.sprite.setTint(0xff8b7a)
         } else if (actor.sprite.isTinted) {
           actor.sprite.clearTint()
         }
@@ -1556,33 +1589,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawBar(enemy: EnemyInst): void {
-    const maxHp = Math.max(1, enemy.maxHp.toNumber())
-    const ratio = Math.max(0, Math.min(1, enemy.hp.toNumber() / maxHp))
-    const width = enemy.boss ? 36 : 16
-    const height = enemy.boss ? 40 : enemyById(enemy.defId).size === 'elite' ? 28 : 20
-    const x = Math.round(enemy.x - width / 2)
-    const y = Math.round(enemy.y - height - 5)
-    this.bars.fillStyle(0x241820, 1)
-    this.bars.fillRect(x - 1, y, width + 2, 3)
-    this.bars.fillStyle(ratio > 0.35 ? 0x6fbf45 : 0xd4534c, 1)
-    this.bars.fillRect(x, y + 1, Math.round(width * ratio), 1)
-    if (enemy.siegeStacks > 0) {
-      this.bars.fillStyle(0xff4a4a, 1)
-      for (let i = 0; i < enemy.siegeStacks; i++) {
-        this.bars.fillRect(x + i * 3, y - 3, 2, 2)
-      }
-    }
-    if (enemy.explodesOnContact && enemy.x < CONTACT_X + 165) {
-      const pulse = Math.floor(this.time.now / 120) % 2 === 0
-      const wx = Math.round(enemy.x)
-      const wy = y - 10
-      this.bars.fillStyle(pulse ? 0xff4a3d : 0xffd35a, 1)
-      this.bars.fillRect(wx - 1, wy, 2, 5)
-      this.bars.fillRect(wx - 1, wy + 6, 2, 2)
-      // Sparking fuse dot
-      this.bars.fillStyle(pulse ? 0xfff0a0 : 0xff8a2b, 1)
-      this.bars.fillRect(wx + 5, y + 6, 2, 2)
-    }
+    drawEnemyBar(this.bars, enemy, this.time.now)
   }
 
   private initNibBubble(): void {
@@ -1657,20 +1664,47 @@ export class GameScene extends Phaser.Scene {
     })
   }
 
+  private legacyTowerPillarRanks(): number {
+    const ranks = session.sim?.metaRanks
+    if (!ranks) return 0
+    let sum = 0
+    for (const [k, v] of Object.entries(ranks)) {
+      if (k.startsWith('leg_tower_') || k.startsWith('leg_bastion_')) sum += Number(v) || 0
+    }
+    return sum
+  }
+
+  private syncKeepArchers(): void {
+    const visible = visibleKeepArcherCount(session.sim?.stats.towerDps ?? 0, this.legacyTowerPillarRanks())
+    for (let i = 0; i < this.keepArchers.length; i++) {
+      this.keepArchers[i]?.setVisible(i < visible)
+    }
+  }
+
   private spawnTowerVolley(tx: number, ty: number): void {
     const dps = session.sim?.stats.towerDps ?? 0
-    const count = readSettings().reducedMotion ? 1 : Math.max(1, Math.min(5, 1 + Math.floor(dps / 8)))
+    const legacyTower = this.legacyTowerPillarRanks()
+    const reduced = readSettings().reducedMotion
+    const count = reduced ? 1 : Math.max(1, Math.min(6, 1 + Math.floor(dps / 8) + Math.min(2, legacyTower)))
+    const active = this.keepArchers.filter((a) => a.visible)
     for (let i = 0; i < count; i++) {
+      const archer = active.length > 0 ? active[i % active.length] : undefined
+      const ox = archer ? archer.x + 8 : CASTLE_X + 22
+      const oy0 = archer ? archer.y - 12 : GROUND_Y - 62
       const oy = -4 + (i - count / 2) * 6
-      if (i === 0) this.spawnTowerArrow(tx, ty + oy, CASTLE_X + 22, GROUND_Y - 62)
-      else {
-        this.time.delayedCall(i * 45, () => {
-          if (!this.scene) return
-          this.spawnTowerArrow(tx, ty + oy, CASTLE_X + 18 + i * 3, GROUND_Y - 58 - (i % 3) * 4)
-        })
+      const fire = () => {
+        if (!this.scene) return
+        this.spawnTowerArrow(tx, ty + oy, ox, oy0)
+        if (archer && !reduced) {
+          this.tweens.killTweensOf(archer)
+          archer.setScale(0.92, 1.06)
+          this.tweens.add({ targets: archer, scaleX: 1, scaleY: 1, duration: 90, ease: 'Quad.easeOut' })
+        }
       }
+      if (i === 0) fire()
+      else this.time.delayedCall(i * (legacyTower > 0 ? 32 : 45), fire)
     }
-    this.juiceRig?.burst(tx, ty, readSettings().reducedMotion ? 1 : 3, 0xf6e6c2)
+    this.juiceRig?.burst(tx, ty, reduced ? 1 : 3, 0xf6e6c2)
   }
 
   private spawnTowerArrow(tx: number, ty: number, originX = CASTLE_X + 22, originY = GROUND_Y - 62): void {
@@ -1778,8 +1812,17 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private spawnBossSpecialFx(x: number, y: number, kind: 'rally' | 'slam' | 'silence'): void {
-    const col = kind === 'rally' ? 0xffd35a : kind === 'silence' ? 0xb48cff : 0xff7a45
+  private spawnBossSpecialFx(x: number, y: number, kind: BossSpecialKind): void {
+    const col =
+      kind === 'rally'
+        ? 0xffd35a
+        : kind === 'silence'
+          ? 0xb48cff
+          : kind === 'shield_break'
+            ? 0x5be7ff
+            : kind === 'colossus_slam'
+              ? 0xff5a6a
+              : 0xff7a45
     const ring = this.add.circle(x, y, 14, col, 0.25).setStrokeStyle(2, col, 0.95).setDepth(456)
     this.world.add(ring)
     this.tweens.add({
@@ -1810,7 +1853,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Staged wind-up on the boss sprite so specials read as attacks, not only FX rings. */
-  private playBossSpecialAnim(defId: string, x: number, y: number, kind: 'rally' | 'slam' | 'silence'): void {
+  private playBossSpecialAnim(defId: string, x: number, y: number, kind: BossSpecialKind): void {
     let actor: Actor | undefined
     let best = 1e9
     for (const [uid, a] of this.actors) {
@@ -1824,7 +1867,10 @@ export class GameScene extends Phaser.Scene {
     }
     if (!actor || actor.dying) return
     const reduced = readSettings().reducedMotion
-    actor.specialLockMs = reduced ? 280 : kind === 'slam' ? 620 : 480
+    actor.specialLockMs = reduced ? 280 : kind === 'slam' || kind === 'colossus_slam' ? 620 : 480
+    if (this.anims.exists(`${actor.art.key}:special`)) {
+      actor.sprite.play(`${actor.art.key}:special`)
+    }
     this.tweens.killTweensOf(actor.sprite)
     if (kind === 'rally') {
       // King: rise + gold flash, then settle.

@@ -1,5 +1,6 @@
 import legacyJson from '../game/data/json/legacy_prestige.json'
 import { Big } from '../game/num/Big'
+import { ascensionEssenceMult } from './ascension'
 import { session } from '../game/session'
 
 export type LegacyBranchId = 'center' | 'defense' | 'fortune' | 'might' | 'tower' | 'age'
@@ -52,7 +53,7 @@ export const LEGACY_DATA = legacyJson
 export const LEGACY_NODES: LegacyNodeDef[] = legacyJson.nodes as LegacyNodeDef[]
 export const LEGACY_MIN_WAVE = legacyJson.minWaveToPrestige
 export const LEGACY_MAX_STAGE = legacyJson.maxStage ?? 5
-const STAGE_COST_MULTS: number[] = legacyJson.stageCostMultipliers ?? [1, 2.2, 4.5, 9, 18]
+const STAGE_COST_MULTS: number[] = legacyJson.stageCostMultipliers ?? [1, 1.9, 3.6, 6.8, 12.5]
 
 export function legacyNodeById(id: string): LegacyNodeDef | undefined {
   return LEGACY_NODES.find((n) => n.id === id)
@@ -112,16 +113,22 @@ export function legacyChildrenOf(parentId: string): LegacyNodeDef[] {
 }
 
 /** Calculate Legacy Essence earned if the player prestiges now. */
-export function projectedLegacyEssence(input: { bestWave: number; crowns: Big; bossKills: number }): number {
+export function projectedLegacyEssence(input: {
+  bestWave: number
+  crowns: Big
+  bossKills: number
+  ascensionMods?: string[]
+}): number {
   if (input.bestWave < LEGACY_MIN_WAVE && input.crowns.lt(10)) return 0
-  const waveScore = Math.max(0, input.bestWave - (LEGACY_MIN_WAVE - 1)) * 1.15
-  const crownScore = Math.floor(Math.sqrt(Math.max(0, input.crowns.toNumber())) * 0.45)
-  const bossScore = Math.max(0, input.bossKills) * 2
-  return Math.max(1, Math.floor(waveScore + crownScore + bossScore))
+  const waveScore = Math.max(0, input.bestWave - (LEGACY_MIN_WAVE - 1)) * 1.55
+  const crownScore = Math.floor(Math.sqrt(Math.max(0, input.crowns.toNumber())) * 0.62)
+  const bossScore = Math.max(0, input.bossKills) * 3
+  const ascMult = input.ascensionMods ? ascensionEssenceMult(input.ascensionMods) : 1
+  return Math.max(1, Math.floor((waveScore + crownScore + bossScore) * ascMult))
 }
 
 /** Breakdown of the prestige payout for Sanctum readability. */
-export function projectedLegacyEssenceParts(input: { bestWave: number; crowns: Big; bossKills: number }): {
+export function projectedLegacyEssenceParts(input: { bestWave: number; crowns: Big; bossKills: number; ascensionMods?: string[] }): {
   total: number
   waves: number
   crowns: number
@@ -130,10 +137,11 @@ export function projectedLegacyEssenceParts(input: { bestWave: number; crowns: B
   if (input.bestWave < LEGACY_MIN_WAVE && input.crowns.lt(10)) {
     return { total: 0, waves: 0, crowns: 0, bosses: 0 }
   }
-  const waves = Math.floor(Math.max(0, input.bestWave - (LEGACY_MIN_WAVE - 1)) * 1.15)
-  const crowns = Math.floor(Math.sqrt(Math.max(0, input.crowns.toNumber())) * 0.45)
-  const bosses = Math.max(0, input.bossKills) * 2
-  const total = Math.max(1, Math.floor(waves + crowns + bosses))
+  const waves = Math.floor(Math.max(0, input.bestWave - (LEGACY_MIN_WAVE - 1)) * 1.55)
+  const crowns = Math.floor(Math.sqrt(Math.max(0, input.crowns.toNumber())) * 0.62)
+  const bosses = Math.max(0, input.bossKills) * 3
+  const ascMult = input.ascensionMods ? ascensionEssenceMult(input.ascensionMods) : 1
+  const total = Math.max(1, Math.floor((waves + crowns + bosses) * ascMult))
   return { total, waves, crowns, bosses }
 }
 

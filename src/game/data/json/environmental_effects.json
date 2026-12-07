@@ -223,61 +223,6 @@
       }
     },
     {
-      "id": "env_goblin_payday",
-      "name": "Goblin Payday",
-      "category": "environment",
-      "description": "Goblins carry pocket money: +30% gold, but +12% goblin HP.",
-      "currency": "gems",
-      "base_cost": 2,
-      "cost_curve": {
-        "type": "exponential",
-        "params": {
-          "growth": 1.6
-        }
-      },
-      "max_level": 3,
-      "effect": [
-        {
-          "stat": "gold_mult",
-          "op": "mult",
-          "base": 0.3,
-          "per_level": {
-            "type": "linear",
-            "params": {
-              "step": 0.2
-            }
-          },
-          "source": "environment"
-        },
-        {
-          "stat": "enemy_hp_mult",
-          "op": "mult",
-          "base": 0.12,
-          "per_level": {
-            "type": "linear",
-            "params": {
-              "step": 0.08
-            }
-          },
-          "source": "environment"
-        }
-      ],
-      "prereqs": [],
-      "tags": [
-        "event",
-        "economy",
-        "greed"
-      ],
-      "wave_scaling": {
-        "per_depth": 0.02,
-        "max_mult": 1.5,
-        "applies_to": [
-          "gold_mult",
-          "enemy_hp_mult"
-        ]
-      }
-    },
-    {
       "id": "env_full_moon",
       "name": "Full Moon",
       "category": "environment",
@@ -430,59 +375,6 @@
         "max_mult": 1.6,
         "applies_to": [
           "crown_mult"
-        ]
-      }
-    },
-    {
-      "id": "env_harvest_festival",
-      "name": "Harvest Festival",
-      "category": "environment",
-      "description": "+8% repair between waves, but +10% goblins per wave.",
-      "currency": "gems",
-      "base_cost": 1,
-      "cost_curve": {
-        "type": "exponential",
-        "params": {
-          "growth": 1.6
-        }
-      },
-      "max_level": 3,
-      "effect": [
-        {
-          "stat": "repair_pct",
-          "op": "add",
-          "base": 0.08,
-          "per_level": {
-            "type": "linear",
-            "params": {
-              "step": 0.04
-            }
-          },
-          "source": "environment"
-        },
-        {
-          "stat": "enemy_count_mult",
-          "op": "mult",
-          "base": 0.1,
-          "per_level": {
-            "type": "linear",
-            "params": {
-              "step": 0.05
-            }
-          },
-          "source": "environment"
-        }
-      ],
-      "prereqs": [],
-      "tags": [
-        "event",
-        "sustain"
-      ],
-      "wave_scaling": {
-        "per_depth": 0.02,
-        "max_mult": 1.5,
-        "applies_to": [
-          "repair_pct"
         ]
       }
     },

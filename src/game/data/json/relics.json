@@ -3,7 +3,7 @@
   "title": "Run relics: rare enemy drops, base-stat adds only, dissolve on loss",
   "modifier_shape": "{stat, op: 'add', value, source: 'relic'}. Relics never use op:mult. Adds go onto base stats, then existing upgrade/crown multipliers and economy.json caps apply as usual.",
   "gameHooks": {
-    "catalogPath": "relics.json — load this catalog into src/game/data/relics.ts (RelicDef + drop rules). Do not keep percent-multiplier relics from the Gemini stub.",
+    "catalogPath": "relics.json \u2014 load this catalog into src/game/data/relics.ts (RelicDef + drop rules). Do not keep percent-multiplier relics from the Gemini stub.",
     "saveDiscoveryKey": "discovered",
     "saveDiscoveryType": "string[] of relic ids, persisted on the meta save. discover(id) on pickup. Undiscovered entries render as silhouettes in the main-menu collection. Discovery is a flag only: no power carries across runs.",
     "heldRunKey": "relics",
@@ -52,28 +52,28 @@
   "tiers": {
     "common": {
       "minWave": 10,
-      "weight": 62,
+      "weight": 56,
       "frame": "common frame (wood)",
       "maxCopies": 3,
       "maxStacks": 3
     },
     "rare": {
-      "minWave": 20,
-      "weight": 27,
+      "minWave": 18,
+      "weight": 28,
       "frame": "rare frame (silver)",
       "maxCopies": 2,
       "maxStacks": 2
     },
     "epic": {
-      "minWave": 35,
-      "weight": 9,
+      "minWave": 28,
+      "weight": 12,
       "frame": "epic frame (purple) - Art Director: needs its own frame",
       "maxCopies": 2,
       "maxStacks": 2
     },
     "legendary": {
-      "minWave": 50,
-      "weight": 2,
+      "minWave": 42,
+      "weight": 4,
       "frame": "legendary frame (gold, animated glint)",
       "maxCopies": 1,
       "maxStacks": 1
@@ -84,15 +84,15 @@
     "minWave": 10,
     "minWaveDoc": "No relic can drop before wave 10. Wave 10 itself is not guaranteed to drop one.",
     "formula": "min(chanceCap, baseChance * (1 + luckScale * luck) * luck_mult)",
-    "baseChance": 0.05,
+    "baseChance": 0.06,
     "luckScale": 2,
-    "chanceCap": 0.15,
+    "chanceCap": 0.16,
     "luck_mult_default": 1,
     "formulaDoc": "luck is economy.json player.base_stats.luck after adds (Royal Rabbit's Foot +0.10/level, max 3) and caps (hard cap 1.0). luck_mult is any luck multiplier from the stat pipeline (none yet, default 1). Default luck 0 => 5% per wave. Rabbit's Foot x3 (luck 0.30, a typical luck build) => 8%. Luck hard cap 1.0 => 15% (hits chanceCap). The cap is applied last and cannot be exceeded.",
     "firstBossGuaranteed": false,
-    "pityWaves": 5,
+    "pityWaves": 6,
     "chancePerKill": null,
-    "maxPerRun": 4,
+    "maxPerRun": 6,
     "maxPerRunDoc": "Kept. At the 15% cap a long run (about 40 eligible waves) expects ~6 relics; a lucky streak can go higher. maxPerRun 4 keeps stacked base-stat adds from blowing the +-15% best-wave luck limit and holds midgame expected relics in the 1-3 band even at the cap.",
     "expectedPerRun": "Default luck (5%): about 0-1 on run 1 (2 eligible waves), under 1 on run 5, about 1 on run 9 (waves 10-30). Typical luck (8%): a little higher. Max luck (15% cap): about 0-1 / 1-2 / 2-4 on runs 1/5/9, soft-capped at 4.",
     "tierRollDoc": "If the wave roll hits, pick a tier by weight among tiers whose minWave <= current wave (luck L multiplies rare/epic/legendary weights by 1+L), then pick an item of that tier by item.weight. A capped duplicate (stacks at maxStacks, or a held unique) rerolls the item within the tier once, then falls back to gold (10x kill gold) with no relic.",
@@ -387,43 +387,6 @@
       ]
     },
     {
-      "id": "tinWhistle",
-      "name": "Tin Whistle",
-      "description": "The archers swear it helps them aim.",
-      "flavor": "The archers swear it helps them aim.",
-      "blurb": "+1 base tower DPS",
-      "effectSubtext": "+1 base tower DPS",
-      "rarity": "common",
-      "tier": "common",
-      "minWave": 10,
-      "weight": 24,
-      "maxStacks": 3,
-      "stackable": true,
-      "unique": false,
-      "modifiers": [
-        {
-          "stat": "tower_dps",
-          "op": "add",
-          "value": 1,
-          "source": "relic"
-        }
-      ],
-      "effects": [
-        {
-          "kind": "towerFlat",
-          "amount": 1
-        }
-      ],
-      "iconKey": "relic_tinWhistle_16",
-      "splashKey": "relic_tinWhistle_48",
-      "iconBrief": "tiny dented tin whistle on a frayed green ribbon",
-      "splashBrief": "48x48 whistle with a musical puff, ribbon trailing, on a wood plinth",
-      "tags": [
-        "castle",
-        "tower"
-      ]
-    },
-    {
       "id": "rubberDuckOfRage",
       "name": "Rubber Duck of Rage",
       "description": "It squeaks in anger. Goblins hate it.",
@@ -546,43 +509,6 @@
       ]
     },
     {
-      "id": "trollBaneToothpick",
-      "name": "Troll-Bane Toothpick",
-      "description": "Small, sharp, and deeply offensive to trolls.",
-      "flavor": "Small, sharp, and deeply offensive to trolls.",
-      "blurb": "+4 base tap damage vs bosses and elites",
-      "effectSubtext": "+4 base tap damage vs bosses and elites",
-      "rarity": "rare",
-      "tier": "rare",
-      "minWave": 20,
-      "weight": 18,
-      "maxStacks": 2,
-      "stackable": true,
-      "unique": false,
-      "modifiers": [
-        {
-          "stat": "boss_damage_flat",
-          "op": "add",
-          "value": 4,
-          "source": "relic"
-        }
-      ],
-      "effects": [
-        {
-          "kind": "bossTapFlat",
-          "amount": 4
-        }
-      ],
-      "iconKey": "relic_trollBaneToothpick_16",
-      "splashKey": "relic_trollBaneToothpick_48",
-      "iconBrief": "splintered wooden toothpick with a red tip",
-      "splashBrief": "48x48 toothpick like a tiny lance, red tip gleam, silver frame",
-      "tags": [
-        "tap",
-        "boss"
-      ]
-    },
-    {
       "id": "spicedMortar",
       "name": "Spiced Mortar",
       "description": "Smells like cinnamon. Holds like iron.",
@@ -664,43 +590,6 @@
       "tags": [
         "castle",
         "slow"
-      ]
-    },
-    {
-      "id": "dragonPepper",
-      "name": "Dragon Pepper",
-      "description": "One bite and your fingers are on fire.",
-      "flavor": "One bite and your fingers are on fire.",
-      "blurb": "+3 base tap damage",
-      "effectSubtext": "+3 base tap damage",
-      "rarity": "epic",
-      "tier": "epic",
-      "minWave": 35,
-      "weight": 14,
-      "maxStacks": 2,
-      "stackable": true,
-      "unique": false,
-      "modifiers": [
-        {
-          "stat": "tap_damage",
-          "op": "add",
-          "value": 3,
-          "source": "relic"
-        }
-      ],
-      "effects": [
-        {
-          "kind": "tapFlat",
-          "amount": 3
-        }
-      ],
-      "iconKey": "relic_dragonPepper_16",
-      "splashKey": "relic_dragonPepper_48",
-      "iconBrief": "curly red chili pepper with a tiny flame",
-      "splashBrief": "48x48 pepper with a lively flame tongue, purple-frame splash",
-      "tags": [
-        "tap",
-        "base_damage"
       ]
     },
     {
@@ -916,46 +805,6 @@
       "tags": [
         "tap",
         "multi"
-      ]
-    },
-    {
-      "id": "crownShard",
-      "name": "Shard of the First Crown",
-      "description": "Hums when goblins are near. Hums loudly.",
-      "flavor": "Hums when goblins are near. Hums loudly.",
-      "blurb": "+4 base tap damage",
-      "effectSubtext": "+4 base tap damage",
-      "rarity": "legendary",
-      "tier": "legendary",
-      "minWave": 50,
-      "weight": 8,
-      "maxStacks": 1,
-      "stackable": false,
-      "unique": true,
-      "modifiers": [
-        {
-          "stat": "tap_damage",
-          "op": "add",
-          "value": 4,
-          "source": "relic"
-        }
-      ],
-      "effects": [
-        {
-          "kind": "tapFlat",
-          "amount": 4
-        }
-      ],
-      "iconKey": "relic_crownShard_16",
-      "splashKey": "relic_crownShard_48",
-      "iconBrief": "jagged gold crown fragment with a ruby glint",
-      "splashBrief": "48x48 crown shard, ruby catching an animated gold glint, gold frame",
-      "tags": [
-        "tap",
-        "base_damage"
-      ],
-      "aliases": [
-        "rel_crown_shard"
       ]
     },
     {
@@ -1353,6 +1202,82 @@
         "crit",
         "pierce"
       ]
+    },
+    {
+      "id": "gildedReaperCoin",
+      "name": "Gilded Reaper Coin",
+      "description": "On kill, 25% chance to burst bonus kill gold.",
+      "blurb": "Warm from a goblin pocket \u2014 clinks louder on a streak.",
+      "effectSubtext": "25% on-kill +45% gold pulse (capped)",
+      "tier": "epic",
+      "minWave": 24,
+      "weight": 4,
+      "maxStacks": 3,
+      "iconKey": "relic_goldenGooseEgg_16",
+      "splashKey": "relic_goldenGooseEgg_48",
+      "effects": [
+        {
+          "kind": "onKillGoldPulse",
+          "amount": 0.45
+        }
+      ]
+    },
+    {
+      "id": "frostbiteTuningFork",
+      "name": "Frostbite Tuning Fork",
+      "description": "Critical hits emit a 2.2s chill aura to nearby enemies.",
+      "blurb": "Rings at a pitch that freezes goblin knees.",
+      "effectSubtext": "Crits chill nearby 16% for 2.2s",
+      "tier": "epic",
+      "minWave": 26,
+      "weight": 4,
+      "maxStacks": 3,
+      "iconKey": "relic_ironRivet_16",
+      "splashKey": "relic_ironRivet_48",
+      "effects": [
+        {
+          "kind": "critSlowAura",
+          "amount": 0.16
+        }
+      ]
+    },
+    {
+      "id": "echoingWarBell",
+      "name": "Echoing War Bell",
+      "description": "Sounding the War Horn unleashes a tap-scaled shockwave across the field.",
+      "blurb": "One blast rattles every helmet from gate to treeline.",
+      "effectSubtext": "War Horn deals 5x tap shockwave to all foes",
+      "tier": "legendary",
+      "minWave": 34,
+      "weight": 2,
+      "maxStacks": 2,
+      "iconKey": "relic_thunderousMedal_16",
+      "splashKey": "relic_thunderousMedal_48",
+      "effects": [
+        {
+          "kind": "hornEchoDmg",
+          "amount": 5.0
+        }
+      ]
+    },
+    {
+      "id": "executionersSignet",
+      "name": "Executioner's Signet",
+      "description": "Taps deal bonus shatter damage to enemies below 25% HP.",
+      "blurb": "Heavy iron ring built for finishing bruised elites.",
+      "effectSubtext": "+35% tap damage vs <25% HP foes",
+      "tier": "legendary",
+      "minWave": 36,
+      "weight": 2,
+      "maxStacks": 2,
+      "iconKey": "relic_royalWaxSeal_16",
+      "splashKey": "relic_royalWaxSeal_48",
+      "effects": [
+        {
+          "kind": "executeShatter",
+          "amount": 0.35
+        }
+      ]
     }
   ],
   "sets": [
@@ -1458,7 +1383,8 @@
         "crackedBugle",
         "rallyBannerPin",
         "captainsEpaulette",
-        "thunderousMedal"
+        "thunderousMedal",
+        "echoingWarBell"
       ],
       "thresholds": [
         {

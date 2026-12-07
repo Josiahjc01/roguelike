@@ -70,3 +70,18 @@ Included: gold and crowns (including a 1.5M gold button so the formatter is visi
 ## Layout
 
 `src/game/sim` is the headless run. `src/game/view` is Phaser. `src/game/dev` is the QA bench. `electron/` is the desktop shell.
+
+## Data / Art Enemy Atlas Toolchain (`tools/art/enemy_pack.py`)
+
+Use `tools/art/enemy_pack.py` to scaffold, pack, and CI-validate enemy sprite sheets (24×24 grunts, 32×32 elites/summoners, 48×48 bosses):
+
+```bash
+# Scaffold a stub enemy pack (PNG + Phaser JSON Hash with idle/walk/hit/death + optional special)
+python3 tools/art/enemy_pack.py scaffold <enemy_id> --size 32 --special
+
+# Pack a Nano Banana / raster character image into an animated horizontal strip + JSON Hash
+python3 tools/art/enemy_pack.py pack <enemy_id> <input_image> --size 48 --special --flip-x
+
+# Validate all enemies in economy.json (frame counts, pivot (0.5, 1), PNG/JSON bounds, special_0..2 requirement)
+python3 tools/art/enemy_pack.py validate
+```

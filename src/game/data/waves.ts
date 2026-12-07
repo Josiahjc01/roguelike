@@ -7,7 +7,7 @@ export type SpawnOrder = { id: string; delay: number }
 export function spawnList(
   wave: number,
   rng?: () => number,
-  mods?: { enemyCountMult?: number; shamanWeightMult?: number; batWeightMult?: number },
+  mods?: { enemyCountMult?: number; shamanWeightMult?: number; batWeightMult?: number; moleWeightMult?: number; wardenWeightMult?: number },
 ): SpawnOrder[] {
   const totalCount = totalWaveEnemyCount(wave, mods?.enemyCountMult ?? 1)
   const bossId = waveBossId(wave)
@@ -23,6 +23,8 @@ export function spawnList(
     let w = e.weight
     if (e.id === 'mushroom_shaman') w *= mods?.shamanWeightMult ?? 1
     if (e.id === 'bat_swarm') w *= mods?.batWeightMult ?? 1
+    if (e.id === 'mole_burrower') w *= mods?.moleWeightMult ?? 1
+    if (e.id === 'iron_warden') w *= mods?.wardenWeightMult ?? 1
     return { id: e.id, weight: Math.max(0.1, w) }
   })
 
@@ -42,8 +44,13 @@ export function spawnList(
     idx++
   }
 
-  // Add elites
-  for (let i = 0; i < elites; i++) bag.push(eliteId)
+  // Add elites (rotate across unlocked elite roles: Ogre Brute, Aegis Warden, Frenzy Raider)
+  const unlockedElites = ENEMIES.filter((e) => e.elite && e.unlockWave <= wave).map((e) => e.id)
+  const elitePool = unlockedElites.length > 0 ? unlockedElites : [eliteId]
+  for (let i = 0; i < elites; i++) {
+    const pick = elitePool[(wave + i) % elitePool.length] ?? eliteId
+    bag.push(pick)
+  }
 
   // Deterministic Fisher-Yates shuffle when rng is provided
   if (rng) {
@@ -64,4 +71,24 @@ export function spawnList(
     const delay = i === 0 ? 0.5 : Math.max(0.25, baseInterval + jitter)
     return { id, delay }
   })
+}
+
+export type ScriptedWaveEventDef = {
+  id: string
+  label: string
+  min_wave: number
+  trigger_remaining_frac: number
+  spawns: string[]
+  scout: string
+}
+
+/** Deterministic mid-wave scripted event for mid/late waves (returns null on early or boss waves). */
+export function scriptedEventForWave(wave: number): ScriptedWaveEventDef | null {
+  const list = (economyJson.waves as { scripted_events?: ScriptedWaveEventDef[] }).scripted_events ?? []
+  if (waveBossId(wave)) return null
+  const eligible = list.filter((ev) => wave >= ev.min_wave)
+  if (eligible.length === 0) return null
+  // Trigger on every 3rd non-boss wave once eligible (W28, W31, W34, W37, W41, W44, W47...)
+  if ((wave - 28) % 3 !== 0) return null
+  return eligible[Math.floor((wave - 28) / 3) % eligible.length] ?? null
 }

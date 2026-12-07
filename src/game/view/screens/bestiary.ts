@@ -18,7 +18,11 @@ const TACTIC_TIP: Record<string, string> = {
   mossy_siege_troll: 'Wave 20/50 Boss — heavy armored slammer; stack Giant\'s Bane & crits.',
   mole_burrower: 'Digs under moat & briars — armored dirt clod; pierce or raw taps melt it.',
   iron_warden: 'Armored flier over moat/briar — late soft-wall refresher; pierce helps.',
-  wraith_queen: 'Wave 30/60 Boss — silence aura mutes War Horn; save burst for the mute window.',
+  wraith_queen: 'Wave 30/70 Boss — silence aura mutes War Horn; save burst for the mute window.',
+  dread_colossus: 'Wave 40/80 Boss — Phase 1 cyan shield (Armor Pierce shreds fast); shatter spawns 2 escorts & unlocks gate-slam.',
+  blight_nest: 'Mid-wave summoner — spawns sprinters on a timer until destroyed; burst it down early.',
+  aegis_warden: 'Regenerating armored elite — restores HP every few seconds; pair Pierce with War Horn bursts.',
+  frenzy_raider: 'Enrages below 50% HP for a fierce speed & bite spike — finish it before it reaches the gate!',
 }
 
 /** Bestiary: 3x3 cards with idle art (or a locked silhouette), name, title and lifetime kills. */
@@ -26,10 +30,10 @@ export function drawBestiary(ctx: ScreenCtx): void {
   const { scene, root, ui } = ctx
   const save = session.save?.data
   const seen = new Set(save?.discovered ?? [])
-  const f = modal(scene, root, ui, { w: 500, h: 312, title: 'Bestiary', onClose: ctx.close })
+  const f = modal(scene, root, ui, { w: 500, h: 326, title: 'Bestiary', onClose: ctx.close })
   root.add(txt(scene, f.right - 20, f.y + 14, `${ENEMIES.filter((e) => seen.has(e.id)).length}/${ENEMIES.length}`, 'bold').setOrigin(1, 0))
   const cw = 116
-  const ch = 56
+  const ch = 48
   ENEMIES.forEach((enemy, i) => {
     const x = f.left + (i % 4) * (cw + 4)
     const y = f.top + Math.floor(i / 4) * (ch + 3)
@@ -44,8 +48,8 @@ export function drawBestiary(ctx: ScreenCtx): void {
     if (art) {
       const sprite = scene.add.sprite(x + 22, y + ch - 4, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
       const big = art.frameHeight > 40
-      if (big) sprite.setScale(0.7)
-      else sprite.setScale(0.9)
+      if (big) sprite.setScale(0.62)
+      else sprite.setScale(0.82)
       if (known) sprite.play(`${enemy.artKey}:idle`)
       else sprite.setTintFill(0x6e5a48)
       root.add(sprite)
@@ -57,10 +61,10 @@ export function drawBestiary(ctx: ScreenCtx): void {
       : '???'
     root.add(txt(scene, textX, y + 4, shortName, 'bold', known ? C.woodDark : C.steelDark).setMaxWidth(textW))
     const kills = save?.killsByType[enemy.id] ?? 0
-    root.add(scene.add.image(textX, y + 20, 'icons', 'icon_skull').setOrigin(0, 0).setScale(0.7))
-    root.add(txt(scene, textX + 14, y + 22, known ? String(kills) : '-', 'body', C.woodMid))
+    root.add(scene.add.image(textX, y + 18, 'icons', 'icon_skull').setOrigin(0, 0).setScale(0.7))
+    root.add(txt(scene, textX + 14, y + 19, known ? String(kills) : '-', 'body', C.woodMid))
     root.add(
-      txt(scene, textX, y + 36, known ? enemy.title : 'Not yet seen', 'body', C.woodMid).setMaxWidth(textW),
+      txt(scene, textX, y + 32, known ? enemy.title : 'Not yet seen', 'body', C.woodMid).setMaxWidth(textW),
     )
     ui.add({ x, y, w: cw, h: ch, onPress: () => { selected = enemy.id; ctx.redraw() } })
   })

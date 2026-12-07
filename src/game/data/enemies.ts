@@ -24,6 +24,10 @@ export type EnemyDef = {
   elite: boolean
   unlockWave: number
   weight: number
+  shieldFrac?: number
+  summoner?: boolean
+  eliteRole?: 'regen_shield' | 'enrage'
+  requiresSpecialAnim?: boolean
 }
 
 type RawEnemy = {
@@ -40,6 +44,10 @@ type RawEnemy = {
   explodes_on_contact?: boolean
   elite?: boolean
   boss?: boolean
+  shield_frac?: number
+  summoner?: boolean
+  elite_role?: 'regen_shield' | 'enrage'
+  requires_special_anim?: boolean
 }
 
 const RAW_ENEMIES = economyJson.enemies as Record<string, RawEnemy>
@@ -79,6 +87,10 @@ function makeEnemy(
     elite: Boolean(raw.elite),
     unlockWave: raw.unlock_wave,
     weight: raw.weight,
+    shieldFrac: raw.shield_frac,
+    summoner: Boolean(raw.summoner),
+    eliteRole: raw.elite_role,
+    requiresSpecialAnim: Boolean(raw.requires_special_anim),
   }
 }
 
@@ -148,6 +160,26 @@ export const ENEMIES: EnemyDef[] = [
     title: 'Boss (waves 30, 60...)',
     blurb: 'Spectral sovereign. Her silence aura mutes the War Horn mid-roar.',
     barks: ['HUSH.', 'KNEEL.', 'FADE.'],
+  }),
+  makeEnemy('dread_colossus', 'dread_colossus', {
+    title: 'Boss (waves 40, 80...)',
+    blurb: 'Multi-phase siege golem. Shatter its arcane shield, brace for escorts, then dodge the slam.',
+    barks: ['WARD.', 'BREAK.', 'CRUSH!'],
+  }),
+  makeEnemy('blight_nest', 'blight_nest', {
+    title: 'Spore brood',
+    blurb: 'Living fungal nest that births mid-wave goblin adds until burned down.',
+    barks: ['Pop!', 'Hatch!', 'Skitter!'],
+  }),
+  makeEnemy('aegis_warden', 'aegis_warden', {
+    title: 'Regen elite',
+    blurb: 'Armored elite shieldbearer that mends its own wounds every few seconds.',
+    barks: ['Mend!', 'Hold!', 'Clang!'],
+  }),
+  makeEnemy('frenzy_raider', 'frenzy_raider', {
+    title: 'Enrage elite',
+    blurb: 'Wild berserker that surges with speed and fury once below half health.',
+    barks: ['RAGE!', 'FASTER!', 'CHOP!'],
   }),
 ]
 

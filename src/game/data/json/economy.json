@@ -156,7 +156,7 @@
       "formula": "min(max, floor(base + per_wave*(w-1)))",
       "base": 6,
       "per_wave": 0.82,
-      "max": 42,
+      "max": 44,
       "legacy_note": "v1.5 slight count bump so maxed Legacy pillars stay contested past the soft wall."
     },
     "spawn_window_s": {
@@ -192,13 +192,17 @@
           "growth": 1.145
         },
         {
+          "from_wave": 46,
+          "growth": 1.152
+        },
+        {
           "from_wave": 61,
-          "growth": 1.158
+          "growth": 1.164
         },
         {
           "from_wave": 66,
-          "growth": 1.165,
-          "growth_accel_per_wave": 0.011
+          "growth": 1.172,
+          "growth_accel_per_wave": 0.012
         }
       ],
       "endless": true,
@@ -255,7 +259,8 @@
     "boss_rotation": [
       "goblin_king",
       "mossy_siege_troll",
-      "wraith_queen"
+      "wraith_queen",
+      "dread_colossus"
     ],
     "boss_wave_trash_fraction": 0.75,
     "spawn_mix": "shuffle-bag: each wave spawns counts proportional to unlocked weights (largest-remainder rounding), in shuffled order. Keeps wave-to-wave castle damage variance low (QA 2x tripwire).",
@@ -287,7 +292,45 @@
       "per_shaman_hp_bonus": 0.04,
       "max_bonus": 0.3,
       "doc": "Shamans heal allies; modeled as +4% effective HP to the rest of the wave per shaman (cap +30%)."
-    }
+    },
+    "scripted_events": [
+      {
+        "id": "pulse_pack",
+        "label": "SPRINTER PULSE!",
+        "min_wave": 28,
+        "trigger_remaining_frac": 0.55,
+        "spawns": [
+          "goblin_sprinter",
+          "goblin_sprinter",
+          "goblin_sprinter",
+          "goblin_sprinter"
+        ],
+        "scout": "Mid-wave Sprinter Pulse incoming!"
+      },
+      {
+        "id": "sapper_rush",
+        "label": "SAPPER RUSH!",
+        "min_wave": 34,
+        "trigger_remaining_frac": 0.45,
+        "spawns": [
+          "bomb_goblin",
+          "bomb_goblin",
+          "bomb_goblin"
+        ],
+        "scout": "Mid-wave Sapper Rush \u2014 guard the gate!"
+      },
+      {
+        "id": "elite_train",
+        "label": "ELITE TRAIN!",
+        "min_wave": 42,
+        "trigger_remaining_frac": 0.4,
+        "spawns": [
+          "aegis_warden",
+          "frenzy_raider"
+        ],
+        "scout": "Mid-wave Elite Train \u2014 save War Horn [Q]!"
+      }
+    ]
   },
   "enemies": {
     "goblin_grunt": {
@@ -438,6 +481,63 @@
       "unlock_wave": 30,
       "weight": 0,
       "boss": true
+    },
+    "dread_colossus": {
+      "name": "Dread Colossus",
+      "role": "multi-phase boss (waves 40, 80...): arcane shield -> split rally + gate slam",
+      "hp_mult": 11.5,
+      "speed_mult": 0.28,
+      "damage_mult": 3.5,
+      "gold_mult": 22.0,
+      "armor": 0.3,
+      "flying": false,
+      "unlock_wave": 40,
+      "weight": 0,
+      "boss": true,
+      "shield_frac": 0.45,
+      "requires_special_anim": true
+    },
+    "blight_nest": {
+      "name": "Blight Nest",
+      "role": "summoner; spawns mid-wave goblin adds until destroyed",
+      "hp_mult": 2.2,
+      "speed_mult": 0.45,
+      "damage_mult": 0.7,
+      "gold_mult": 3.2,
+      "armor": 0.05,
+      "flying": false,
+      "unlock_wave": 38,
+      "weight": 6,
+      "summoner": true,
+      "requires_special_anim": true
+    },
+    "aegis_warden": {
+      "name": "Aegis Warden",
+      "role": "elite regenerating shieldbearer; mends HP every 3.5s",
+      "hp_mult": 3.6,
+      "speed_mult": 0.65,
+      "damage_mult": 1.6,
+      "gold_mult": 4.5,
+      "armor": 0.45,
+      "flying": false,
+      "unlock_wave": 26,
+      "weight": 0,
+      "elite": true,
+      "elite_role": "regen_shield"
+    },
+    "frenzy_raider": {
+      "name": "Frenzy Raider",
+      "role": "elite enrage sprinter; speeds up and hits harder below 50% HP",
+      "hp_mult": 2.8,
+      "speed_mult": 1.25,
+      "damage_mult": 1.8,
+      "gold_mult": 4.5,
+      "armor": 0.05,
+      "flying": false,
+      "unlock_wave": 32,
+      "weight": 0,
+      "elite": true,
+      "elite_role": "enrage"
     }
   },
   "prestige": {
