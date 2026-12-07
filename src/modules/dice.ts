@@ -4,6 +4,7 @@ import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { session } from '../game/session'
 import { COPY } from './copy'
+import { gambleUnlocked } from './featureUnlocks'
 
 const GAMBLE = tavernJson.gamble
 
@@ -163,6 +164,7 @@ export function bindDice(bus: EventBus<GameEventMap>): void {
   bus.on('onRequestEnterGamble', () => {
     const sim = session.sim
     if (!sim || sim.phase !== 'intermission') return
+    if (!gambleUnlocked(sim.highestCleared)) return
     bus.emit('onEnterGamble', {})
   })
 
@@ -173,6 +175,10 @@ export function bindDice(bus: EventBus<GameEventMap>): void {
   bus.on('onRequestDiceBet', (event) => {
     const sim = session.sim
     if (!sim || sim.phase !== 'intermission') {
+      bus.emit('onDiceDenied', { reason: 'wrong_phase' })
+      return
+    }
+    if (!gambleUnlocked(sim.highestCleared)) {
       bus.emit('onDiceDenied', { reason: 'wrong_phase' })
       return
     }

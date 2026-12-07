@@ -93,6 +93,7 @@ describe('Wave 2 systems (Doctrines, Ascension I-III, Proc Relics, Biome Rules, 
       { id: 'executionersSignet', stacks: 1 },
     ]
     run.jumpToWave(12)
+    run.bossKills = 1
     run.enemies = []
     run.spawn('ogre_brute')
     const ogre = run.enemies[0]!

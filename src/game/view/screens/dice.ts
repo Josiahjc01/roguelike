@@ -1,12 +1,24 @@
 import Phaser from 'phaser'
-import { canPlaceDiceBet, diceScreenModel, type DiceDenyReason, type DiceResult } from '../../../modules/dice'
+import {
+  canPlaceDiceBet,
+  DICE_MAX_PER_VISIT,
+  DICE_MAX_WAGER_FRACTION,
+  DICE_WIN_MULTIPLIER,
+  diceScreenModel,
+  maxAllowedBet,
+  type DiceDenyReason,
+  type DiceResult,
+} from '../../../modules/dice'
 import { requestDiceBet, requestLeaveGamble } from '../../../modules/tavern'
 import type { Big } from '../../num/Big'
 import { playDiceResultMotion, resetDiceFaces } from '../diceMotion'
-import { Btn, C, chromeNine, I, txt } from '../kit3'
+import { Btn, C, chromeNine, I, modal, txt } from '../kit3'
 import { attachFlicker, enterOverlay, paintDieFace, playDealerReact, type DieTarget } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
+
+let showRules = false
+let typedWager = ''
 
 /** Last settled roll adapted for the dice shell (Logic DiceResult fields). */
 export type DiceUiResult = {
@@ -180,9 +192,60 @@ export function drawDice(
       label: chip.label,
       icon: I.gold,
       variant: o.bet === chip.amount ? 'gold' : 'brown',
-      onPress: () => o.setBet(chip.amount),
+      onPress: () => {
+        typedWager = String(chip.amount)
+        o.setBet(chip.amount)
+      },
     })
   })
+
+  // Typed wager field (DOM overlay) — always available alongside chips.
+  const maxBet = maxAllowedBet(sim.gold).toNumber()
+  const wagerLabel = typedWager || String(o.bet)
+  new Btn(scene, shell, ui, 8, bottom - 26, 120, 20, {
+    label: `Wager ${wagerLabel}`,
+    variant: 'brown',
+    a11y: 'Type a custom wager',
+    onPress: () => {
+      const raw = window.prompt(`Enter wager (1–${Math.max(1, Math.floor(maxBet))})`, String(o.bet))
+      if (raw == null) return
+      const n = Math.floor(Number(String(raw).replace(/[^\d]/g, '')))
+      if (!Number.isFinite(n) || n <= 0) return
+      typedWager = String(n)
+      o.setBet(n)
+    },
+  })
+  new Btn(scene, shell, ui, 132, bottom - 26, 64, 20, {
+    label: 'Rules',
+    icon: I.scroll,
+    variant: showRules ? 'gold' : 'brown',
+    onPress: () => {
+      showRules = !showRules
+      ctx.redraw()
+    },
+  })
+
+  if (showRules) {
+    const f = modal(scene, shell, ui, {
+      w: 360,
+      h: 160,
+      title: 'Dice Rules',
+      dim: 0.45,
+      onClose: () => {
+        showRules = false
+        ctx.redraw()
+      },
+    })
+    rootRules(scene, shell, f.left, f.top, f.w - 24, DICE_WIN_MULTIPLIER, DICE_MAX_PER_VISIT, DICE_MAX_WAGER_FRACTION)
+    new Btn(scene, shell, ui, f.x + f.w / 2 - 60, f.y + f.h - 30, 120, 22, {
+      label: 'Got it',
+      variant: 'gold',
+      onPress: () => {
+        showRules = false
+        ctx.redraw()
+      },
+    })
+  }
 
   const deny = canPlaceDiceBet(sim.gold, o.bet, sim.tavernGamblesThisVisit)
   const rollArmed = !deny
@@ -198,7 +261,10 @@ export function drawDice(
   new Btn(scene, shell, ui, LAYOUT.bufferW - d.backW - 8, bottom + 3, d.backW, d.betH, {
     label: model.backLabel,
     icon: I.back,
-    onPress: () => requestLeaveGamble(),
+    onPress: () => {
+      showRules = false
+      requestLeaveGamble()
+    },
   })
 
   enterOverlay(scene, shell, { fromY: 8, fromScale: 0.96 })
@@ -315,6 +381,28 @@ function denyCopy(reason: DiceDenyReason): string {
     default:
       return 'Cannot roll now'
   }
+}
+
+function rootRules(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  x: number,
+  y: number,
+  w: number,
+  winMult: number,
+  maxPerVisit: number,
+  maxFrac: number,
+): void {
+  const lines = [
+    `Player vs house, ${2}d6 — higher sum wins.`,
+    `Win pays ×${winMult} your stake. Ties push the stake back.`,
+    `Up to ${maxPerVisit} rolls per shop visit.`,
+    `Max wager is ${Math.round(maxFrac * 100)}% of your gold (or chips).`,
+    'Type a custom wager or use the Bet chips anytime.',
+  ]
+  lines.forEach((line, i) => {
+    root.add(txt(scene, x, y + i * 14, line, 'body').setMaxWidth(w))
+  })
 }
 
 function ensureDealerAnim(scene: Phaser.Scene): void {

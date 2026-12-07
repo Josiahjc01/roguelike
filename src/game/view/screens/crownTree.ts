@@ -10,8 +10,13 @@ import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
 let selected = 'cr_royal_seal'
+let panX = 0
+let panY = 0
+let dragOrigin: { x: number; y: number; panX: number; panY: number } | null = null
 
 const CHIP = LAYOUT.crownChip
+const TIER_STEP = 42
+const FOOTER_H = 72
 
 /** Art `icons_crown_tree` frames by node id (24×24 chips as of Art #5 `8d5970a`). */
 const CROWN_ICON: Record<string, string> = {
@@ -54,7 +59,6 @@ function crownIcon(node: MetaNode, scene: Phaser.Scene): IconRef {
   return iconForEffects(node.effects)
 }
 
-/** Art 24×24 chips already carry a frame — draw them raw; kit fallbacks keep iconTile. */
 function placeCrownChip(
   scene: Phaser.Scene,
   root: Phaser.GameObjects.Container,
@@ -93,10 +97,16 @@ function layout(f: { x: number; w: number; top: number }): Map<string, { x: numb
   for (const [key, nodes] of groups) {
     const [branch, tierStr] = key.split(':')
     const tier = Number(tierStr)
-    const step = CHIP + 14
-    const total = nodes.length * step - 14
+    const step = CHIP + 16
+    const total = nodes.length * step - 16
     const cx = colX[branch] ?? f.x + f.w / 2
-    nodes.forEach((node, i) => out.set(node.id, { x: Math.round(cx - total / 2 + i * step), y: f.top + 8 + tier * 35 }))
+    // Extra top padding so branch labels never sit under chips.
+    nodes.forEach((node, i) =>
+      out.set(node.id, {
+        x: Math.round(cx - total / 2 + i * step),
+        y: f.top + 18 + tier * TIER_STEP,
+      }),
+    )
   }
   return out
 }
@@ -112,7 +122,7 @@ export function nodeEffectLabel(node: MetaNode): string {
   return node.blurb
 }
 
-/** Crown Tree (still 02): riveted modal, 24px chips, Logic inspectCrownNode footer. */
+/** Crown Tree (still 02): riveted modal, drag-to-pan tree, detail footer clear of nodes. */
 export function drawCrownTree(ctx: ScreenCtx): void {
   const { scene, root, ui } = ctx
   const save = session.save
@@ -120,7 +130,6 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   const ranks = save.data.ranks
   const crowns = save.data.crowns
   const f = modal(scene, root, ui, { x: 0, y: 0, w: LAYOUT.bufferW, h: LAYOUT.bufferH, title: COPY.crownTree, onClose: ctx.close, dim: 0 })
-  // Art notes: parchment/HUD chrome stays Code-owned (kit modal rivets). Skip oversized still chrome slices.
   root.add(scene.add.image(f.right - 96, f.y + 10, 'icons', 'icon_crown').setOrigin(0, 0))
   root.add(txt(scene, f.right - 76, f.y + 13, crowns.format(), 'bold'))
   if (crowns.toNumber() <= 0) {
@@ -128,14 +137,33 @@ export function drawCrownTree(ctx: ScreenCtx): void {
       txt(
         scene,
         f.x + f.w / 2,
-        f.top + 12,
+        f.top + 4,
         'Clear waves to earn Crowns, then buy lasting power here.',
         'body',
         C.woodMid,
       ).setOrigin(0.5, 0),
     )
   }
-  const pos = layout(f)
+
+  const treeTop = f.top + 14
+  const treeH = f.h - (treeTop - f.y) - FOOTER_H - 8
+  const treeLayer = scene.add.container(panX, panY)
+  root.add(treeLayer)
+  const maskGfx = scene.make.graphics({})
+  maskGfx.fillStyle(0xffffff, 1)
+  maskGfx.fillRect(f.left - 4, treeTop, f.w - 16, treeH)
+  treeLayer.setMask(maskGfx.createGeometryMask())
+  root.once('destroy', () => maskGfx.destroy())
+
+  const pos = layout({ ...f, top: treeTop })
+  const maxTier = Math.max(...META_NODES.map((n) => n.tier), 0)
+  const contentH = 18 + (maxTier + 1) * TIER_STEP + CHIP + 8
+  const maxPanY = 0
+  const minPanY = Math.min(0, treeH - contentH)
+  panY = Math.max(minPanY, Math.min(maxPanY, panY))
+  panX = Math.max(-40, Math.min(40, panX))
+  treeLayer.setPosition(panX, panY)
+
   const g = scene.add.graphics()
   for (const node of META_NODES) {
     const to = pos.get(node.id)
@@ -147,13 +175,15 @@ export function drawCrownTree(ctx: ScreenCtx): void {
       pixelLine(g, from.x + CHIP / 2, from.y + CHIP + 3, to.x + CHIP / 2, to.y - 1)
     }
   }
-  root.add(g)
+  treeLayer.add(g)
+
   for (const [branch, xFrac] of [
     ['scepter', 0.17],
     ['bulwark', 0.5],
     ['treasury', 0.83],
   ] as const) {
-    root.add(txt(scene, f.x + f.w * xFrac, f.top - 2, CROWN_BRANCH_LABEL[branch], 'bold', C.woodMid).setOrigin(0.5, 0))
+    // Labels live above the chip column (not under nodes).
+    treeLayer.add(txt(scene, f.x + f.w * xFrac, treeTop - 2, CROWN_BRANCH_LABEL[branch], 'bold', C.woodMid).setOrigin(0.5, 0))
   }
 
   const buy = (node: MetaNode) => {
@@ -167,6 +197,29 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     ctx.redraw()
   }
 
+  // Pan hit-target first so later node controls sit above it in PointerUi.
+  ui.add({
+    x: f.left,
+    y: treeTop,
+    w: f.w - 24,
+    h: treeH,
+    silent: true,
+    onDrag: (x, y) => {
+      if (!dragOrigin) dragOrigin = { x, y, panX, panY }
+      panX = Math.max(-40, Math.min(40, dragOrigin.panX + (x - dragOrigin.x)))
+      panY = Math.max(minPanY, Math.min(maxPanY, dragOrigin.panY + (y - dragOrigin.y)))
+      treeLayer.setPosition(panX, panY)
+    },
+    setDown: (down) => {
+      if (!down) dragOrigin = null
+    },
+  })
+  session.wheel = (dy) => {
+    panY = Math.max(minPanY, Math.min(maxPanY, panY - dy * 0.35))
+    treeLayer.setPosition(panX, panY)
+    ctx.redraw()
+  }
+
   for (const node of META_NODES) {
     const p = pos.get(node.id)
     if (!p) continue
@@ -174,43 +227,49 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     const open = metaRequirementsMet(node, ranks)
     const maxed = rank >= node.maxRank
     const affordable = !maxed && open && crowns.gte(node.costs[rank] ?? Infinity)
-    placeCrownChip(scene, root, p.x, p.y, crownIcon(node, scene), maxed ? 'gold' : open ? 'norm' : 'lock', !(open || rank > 0))
-    root.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, CHIP - 2, 2, C.parchShadow).setOrigin(0, 0))
+    placeCrownChip(scene, treeLayer, p.x, p.y, crownIcon(node, scene), maxed ? 'gold' : open ? 'norm' : 'lock', !(open || rank > 0))
+    treeLayer.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, CHIP - 2, 2, C.parchShadow).setOrigin(0, 0))
     const fill = Math.round(((CHIP - 2) * rank) / node.maxRank)
-    if (fill > 0) root.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, fill, 2, maxed ? C.gold : C.woodMid).setOrigin(0, 0))
-    if (affordable) root.add(scene.add.image(p.x + CHIP - 4, p.y - 2, 'ui_kit3', 'sparkle').setOrigin(0, 0))
+    if (fill > 0) treeLayer.add(scene.add.rectangle(p.x + 1, p.y + CHIP + 1, fill, 2, maxed ? C.gold : C.woodMid).setOrigin(0, 0))
+    if (affordable) treeLayer.add(scene.add.image(p.x + CHIP - 4, p.y - 2, 'ui_kit3', 'sparkle').setOrigin(0, 0))
     if (node.id === selected) {
       const ring = scene.add.graphics()
       ring.lineStyle(1, C.gold, 1).strokeRect(p.x - 1.5, p.y - 1.5, CHIP + 3, CHIP + 3)
-      root.add(ring)
+      treeLayer.add(ring)
     }
-    const a11y = [
-      node.name,
-      maxed ? 'fully upgraded' : open ? `rank ${rank} of ${node.maxRank}` : 'locked',
-      affordable ? `buy for ${node.costs[rank]} crowns` : open && !maxed ? 'cannot afford' : null,
-    ]
-      .filter(Boolean)
-      .join(', ')
-    ui.add({
-      x: p.x - 2,
-      y: p.y - 2,
-      w: CHIP + 4,
-      h: CHIP + 6,
-      label: a11y,
-      onPress: () => {
-        if (selected === node.id) buy(node)
-        else {
-          selected = node.id
-          ctx.redraw()
-        }
-      },
-    })
+    const screenX = p.x + panX
+    const screenY = p.y + panY
+    if (screenY + CHIP > treeTop && screenY < treeTop + treeH) {
+      const a11y = [
+        node.name,
+        maxed ? 'fully upgraded' : open ? `rank ${rank} of ${node.maxRank}` : 'locked',
+        affordable ? `buy for ${node.costs[rank]} crowns` : open && !maxed ? 'cannot afford' : null,
+      ]
+        .filter(Boolean)
+        .join(', ')
+      ui.add({
+        x: screenX - 2,
+        y: screenY - 2,
+        w: CHIP + 4,
+        h: CHIP + 6,
+        label: a11y,
+        onPress: () => {
+          if (selected === node.id) buy(node)
+          else {
+            selected = node.id
+            ctx.redraw()
+          }
+        },
+      })
+    }
   }
 
-  // Detail footer from Logic inspectCrownNode: icon + levelLabel/pips, Needs… (C.warn), Locked grey+lock
+  root.add(txt(scene, f.left, treeTop + treeH - 12, 'Drag or scroll to pan', 'body', C.woodMid))
+
+  // Detail footer — reserved band so nodes never cover this text.
   const node = META_NODES.find((n) => n.id === selected) ?? META_NODES[0]
   const status = inspectCrownNode(node.id, ranks, crowns)
-  const dy = f.y + f.h - 68
+  const dy = f.y + f.h - FOOTER_H
   divider(scene, root, f.left, dy, f.w - 24)
   placeCrownChip(scene, root, f.left, dy + 8, crownIcon(node, scene), status.maxed ? 'gold' : status.open ? 'norm' : 'lock')
   root.add(txt(scene, f.left + 30, dy + 8, status.name, 'bold'))
@@ -220,7 +279,6 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   if (status.requirementLine) {
     root.add(txt(scene, f.left + 200, dy + 34, status.requirementLine, 'body', C.warn).setMaxWidth(f.w - 24 - 200 - 110))
   }
-  // Still/Design: Locked = grey + lock + Logic `buttonLabel` ("Locked"); open shows crown cost.
   const locked = status.locked
   const variant = status.maxed ? 'brown' : locked || !status.affordable ? 'grey' : 'gold'
   new Btn(scene, root, ui, f.right - 100, dy + 12, 100, LAYOUT.btn.secondaryH, {

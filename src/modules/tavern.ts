@@ -5,6 +5,7 @@ import type { EventBus } from '../game/events/bus'
 import type { GameEventMap } from '../game/events/types'
 import { session } from '../game/session'
 import { COPY } from './copy'
+import { gambleUnlocked, loansUnlocked, spyUnlocked } from './featureUnlocks'
 import { waveClearBonusGold } from './waveScaling'
 
 export const TAVERN_DATA = tavernJson
@@ -82,29 +83,40 @@ export function tavernActions(sim: {
   tavernDebt: Big
   tavernSpyState: TavernSpyState | null
   phase: string
+  highestCleared: number
 } | null): TavernAction[] {
   const intermission = sim?.phase === 'intermission'
+  const cleared = sim?.highestCleared ?? 0
   const hasDebt = Boolean(sim && sim.tavernDebt.gt(0))
   const spySent = Boolean(sim?.tavernSpyState)
   const spyCost = sim ? tavernSpyCostForWave(sim.wave) : TAVERN_SPY_COST
   const principal = sim ? scaledLoanPrincipal(sim.wave) : TAVERN_LOAN
+  const loansOpen = loansUnlocked(cleared)
+  const spyOpen = spyUnlocked(cleared)
+  const gambleOpen = gambleUnlocked(cleared)
   return [
     { id: 'bar', label: TAVERN_COPY.bar, bind: 'tab', enabled: true },
     {
       id: 'borrow',
-      label: TAVERN_COPY.borrowGold,
+      label: loansOpen ? TAVERN_COPY.borrowGold : `Loans W10`,
       bind: 'onRequestTavernLoan',
-      enabled: Boolean(intermission && !hasDebt),
-      detail: `+${principal.format()}`,
+      enabled: Boolean(intermission && loansOpen && !hasDebt),
+      detail: loansOpen ? `+${principal.format()}` : 'Locked',
     },
     {
       id: 'spy',
-      label: TAVERN_COPY.sendASpy,
+      label: spyOpen ? TAVERN_COPY.sendASpy : 'Spy W13',
       bind: 'onRequestTavernSpy',
-      enabled: Boolean(intermission && !spySent && sim && sim.gold.gte(spyCost)),
-      detail: spySent ? 'Sent' : spyCost.format(),
+      enabled: Boolean(intermission && spyOpen && !spySent && sim && sim.gold.gte(spyCost)),
+      detail: !spyOpen ? 'Locked' : spySent ? 'Sent' : spyCost.format(),
     },
-    { id: 'gamble', label: TAVERN_COPY.gamble, bind: 'onRequestEnterGamble', enabled: Boolean(intermission) },
+    {
+      id: 'gamble',
+      label: gambleOpen ? TAVERN_COPY.gamble : 'Gamble W15',
+      bind: 'onRequestEnterGamble',
+      enabled: Boolean(intermission && gambleOpen),
+      detail: gambleOpen ? undefined : 'Locked',
+    },
     { id: 'nextWave', label: TAVERN_COPY.nextWave, bind: 'beginNextWave', enabled: Boolean(intermission) },
     { id: 'backToShop', label: TAVERN_COPY.backToShop, bind: 'closeTavern', enabled: true },
   ]
@@ -135,6 +147,7 @@ export function bindTavern(bus: EventBus<GameEventMap>): void {
   bus.on('onRequestTavernLoan', (payload) => {
     const sim = session.sim
     if (!sim || sim.phase !== 'intermission') return
+    if (!loansUnlocked(sim.highestCleared)) return
     if (sim.tavernDebt.gt(0)) return
     const tierIndex = Math.max(0, Math.min(tavernJson.loan.tiers.length - 1, payload?.tierIndex ?? 0))
     const tier = tavernJson.loan.tiers[tierIndex] ?? DEFAULT_LOAN_TIER
@@ -169,6 +182,7 @@ export function bindTavern(bus: EventBus<GameEventMap>): void {
   bus.on('onRequestTavernSpy', () => {
     const sim = session.sim
     if (!sim || sim.phase !== 'intermission' || sim.tavernSpyState !== null) return
+    if (!spyUnlocked(sim.highestCleared)) return
     const cost = tavernSpyCostForWave(sim.wave)
     if (!sim.spendGold(cost)) return
     const spyChance = Math.min(0.95, TAVERN_SPY_SUCCESS_CHANCE + activeLegacyBonuses().spySuccessFlat)

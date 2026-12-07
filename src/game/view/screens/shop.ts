@@ -73,7 +73,7 @@ function buildLean(sim: RunSim): string | null {
 
 export const SHOP_TABS: Array<{ id: ShopTab; icon: typeof I.sword; title: string; short: string }> = [
   { id: 'tap', icon: I.sword, title: 'Tap', short: 'Tap' },
-  { id: 'castle', icon: I.shield, title: 'Castle', short: 'Keep' },
+  { id: 'castle', icon: I.shield, title: 'Castle', short: 'Castle' },
   { id: 'env', icon: I.weather, title: 'Environment', short: 'Env' },
   { id: 'stats', icon: I.crown, title: 'Stats', short: 'Info' },
 ]
@@ -330,11 +330,10 @@ export function drawShop(
   const needDoctrine = sim.needsDoctrinePick()
   // One footer cue only — hub synergies win over the pin tip when both would share this row.
   if (!scout && hubSyns.length > 0) {
-    root.add(
-      txt(scene, f.left, by - 14, `Hub: ${hubSyns.map((h) => h.name).join(' · ')}`, 'body', C.rust)
-        .setOrigin(0, 0.5)
-        .setMaxWidth(f.w - 220),
-    )
+    const tip = hubSyns
+      .map((h) => `${h.name}: ${h.blurb} (${h.hubs})`)
+      .join(' · ')
+    root.add(txt(scene, f.left, by - 14, tip, 'body', C.rust).setOrigin(0, 0.5).setMaxWidth(f.w - 220))
   } else if (!scout && favorites.length > 0 && (o.tab === 'tap' || o.tab === 'castle')) {
     root.add(txt(scene, f.left, by - 14, '★ pin → bottom quick-buy', 'body', C.woodMid).setOrigin(0, 0.5))
   }
@@ -350,7 +349,7 @@ export function drawShop(
     label: needDoctrine ? 'Pick a Doctrine first' : `Next wave ${sim.wave + 1}`,
     icon: I.flag,
     variant: needDoctrine ? 'grey' : 'gold',
-    a11y: needDoctrine ? 'Choose a Build Doctrine on the Tap or Keep tab before continuing' : `Begin wave ${sim.wave + 1}`,
+    a11y: needDoctrine ? 'Choose a Build Doctrine on the Tap or Castle tab before continuing' : `Begin wave ${sim.wave + 1}`,
     onPress: () => {
       if (needDoctrine) {
         if (o.tab !== 'tap' && o.tab !== 'castle') o.setTab('tap')
@@ -468,7 +467,11 @@ function drawRunStats(ctx: ScreenCtx, sim: RunSim, x: number, y: number): void {
         `Relics held: ${relics} (${session.save?.data.discoveredRelics.length ?? 0}/${RELICS.length} found).`,
         setBits.length ? `Sets: ${setBits.join(' · ')}` : null,
         lean ? `Build: ${lean}` : null,
-        hubs.length ? `Hub synergies: ${hubs.map((h) => `${h.name} (${h.blurb})`).join(' · ')}` : null,
+        hubs.length
+          ? `Hub synergies (what + how): ${hubs
+              .map((h) => `${h.name} — ${h.blurb}. Keep ${h.hubs} active together.`)
+              .join(' ')}`
+          : 'Hub synergies: pair Lab ranks + Tavern spy/loan/dice + Env weather for cross bonuses.',
         'Crowns are spent in the Crown Tree between runs.',
       ]
         .filter(Boolean)

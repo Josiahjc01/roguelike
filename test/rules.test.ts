@@ -26,13 +26,13 @@ describe('phase 1 rules', () => {
   })
 
   it('integer-scales when the viewport can hold the buffer', () => {
-    expect(computeDisplayScale(1920, 1080)).toEqual({ scale: 3, integer: true })
-    expect(computeDisplayScale(1280, 720)).toEqual({ scale: 2, integer: true })
+    expect(computeDisplayScale(1920, 1080)).toMatchObject({ scale: 3, integer: true, cssW: 1920, cssH: 1080 })
+    expect(computeDisplayScale(1280, 720)).toMatchObject({ scale: 2, integer: true, cssW: 1280, cssH: 720 })
     expect(computeDisplayScale(800, 600).integer).toBe(true)
     expect(computeDisplayScale(390, 844).integer).toBe(false)
-    expect(computeDisplayScale(844, 390)).toEqual({ scale: 1, integer: true })
-    expect(computeDisplayScale(1920, 1080, 1)).toEqual({ scale: 1, integer: true })
-    expect(computeDisplayScale(1920, 1080, 4)).toEqual({ scale: 3, integer: true })
+    expect(computeDisplayScale(844, 390)).toMatchObject({ scale: 1, integer: true })
+    expect(computeDisplayScale(1920, 1080, 1)).toMatchObject({ scale: 1, integer: true })
+    expect(computeDisplayScale(1920, 1080, 4)).toMatchObject({ scale: 3, integer: true })
     expect(INTERNAL_WIDTH).toBe(640)
     expect(INTERNAL_HEIGHT).toBe(360)
     expect(MENU_LABEL.crown).toBe('Crown Tree')

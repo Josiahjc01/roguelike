@@ -15,23 +15,27 @@ const TILE_ICON: Record<WaveClearTileId, IconRef> = {
   goldEarned: I.goldEarned,
 }
 
-/** Wave cleared modal: recessed 2x2 stat cards, run status strip, animated defeated enemies, To the shop. */
+/** Wave cleared modal: player stats left, defeated right — fills the mid-screen. */
 export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
   const { scene, root, ui, sim } = ctx
   if (!sim) return
   const summary = latestWaveClear(sim.waveStats)
-  const f = modal(scene, root, ui, { y: 34, w: 444, h: 294, title: summary.title || `Wave ${sim.wave} cleared`, dim: 0.35 })
+  const f = modal(scene, root, ui, { y: 28, w: 560, h: 308, title: summary.title || `Wave ${sim.wave} cleared`, dim: 0.35 })
   const best = session.save?.data.bestWave ?? 0
   const isBest = sim.wave > best
 
-  const cardW = 204
+  // Left column: player / run stats
+  const leftW = 248
+  const rightX = f.left + leftW + 12
+  const rightW = f.w - 24 - leftW - 12
+
+  root.add(txt(scene, f.left, f.top, 'YOUR STATS', 'bold', C.woodMid))
   summary.tiles.forEach((tile, i) => {
-    const x = f.left + (i % 2) * (cardW + 12)
-    const y = f.top + Math.floor(i / 2) * 38
-    card(scene, root, x, y, cardW, 34)
-    iconTile(scene, root, x + 5, y + 5, TILE_ICON[tile.id], 'norm', 24)
-    root.add(txt(scene, x + 34, y + 4, tile.label.toUpperCase(), 'body', C.woodMid))
-    const num = txt(scene, x + 34, y + 16, tile.id === 'tapAccuracy' ? '0%' : '0', 'bold')
+    const y = f.top + 16 + i * 36
+    card(scene, root, f.left, y, leftW, 32)
+    iconTile(scene, root, f.left + 5, y + 4, TILE_ICON[tile.id], 'norm', 24)
+    root.add(txt(scene, f.left + 34, y + 3, tile.label.toUpperCase(), 'body', C.woodMid))
+    const num = txt(scene, f.left + 34, y + 15, tile.id === 'tapAccuracy' ? '0%' : '0', 'bold')
     root.add(num)
     countUpValue(scene, 0, tile.raw, (v) => {
       if (!num.scene) return
@@ -39,11 +43,10 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     }, { durationMs: 520, delayMs: 120 + i * 90 })
   })
 
-  // Useful Run Status strip: Gate HP, Gold, Kills, Gems — damage split sits under gems when present
-  const sy = f.top + 80
+  const sy = f.top + 164
+  card(scene, root, f.left, sy, leftW, 54)
   const bd = sim.damageBySource
   const bdTotal = bd.tap + bd.crit + bd.tower
-  card(scene, root, f.left, sy, f.w - 24, bdTotal > 0 ? 34 : 24)
   const statusItems: Array<[IconRef, string]> = [
     [I.heart, `${sim.castleHp.format()}/${sim.stats.maxHp.format()}`],
     [I.gold, `${sim.gold.format()}g`],
@@ -51,35 +54,40 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     [I.gem, `${sim.gems}`],
   ]
   statusItems.forEach(([ic, label], idx) => {
-    const sx = f.left + 8 + idx * 100
-    root.add(scene.add.image(sx, sy + 4, ic.key, ic.frame).setOrigin(0, 0))
-    root.add(txt(scene, sx + 19, sy + 12, label, 'bold', C.woodDark).setOrigin(0, 0.5))
+    const sx = f.left + 8 + (idx % 2) * 118
+    const sy0 = sy + 6 + Math.floor(idx / 2) * 22
+    root.add(scene.add.image(sx, sy0, ic.key, ic.frame).setOrigin(0, 0))
+    root.add(txt(scene, sx + 19, sy0 + 8, label, 'bold', C.woodDark).setOrigin(0, 0.5))
   })
   if (bdTotal > 0) {
     const tapPct = Math.round((bd.tap / bdTotal) * 100)
     const critPct = Math.round((bd.crit / bdTotal) * 100)
     const twrPct = Math.max(0, 100 - tapPct - critPct)
     root.add(
-      txt(scene, f.left + 8, sy + 22, `Damage split  Tap ${tapPct}% · Crit ${critPct}% · Tower ${twrPct}%`, 'body', C.woodMid),
+      txt(scene, f.left, sy + 58, `Split  Tap ${tapPct}% · Crit ${critPct}% · Tower ${twrPct}%`, 'body', C.woodMid).setMaxWidth(leftW),
     )
   }
 
-  const ey = f.top + 110
-  card(scene, root, f.left, ey, f.w - 24, 78)
-  root.add(txt(scene, f.left + 8, ey + 5, `${summary.defeatedHeading} (${summary.kills} TOTAL)`, 'body', C.woodMid))
+  // Right column: defeated enemies
+  root.add(txt(scene, rightX, f.top, `${summary.defeatedHeading} (${summary.kills})`, 'bold', C.woodMid))
+  card(scene, root, rightX, f.top + 16, rightW, 198)
   const defeated = summary.defeated
     .map((row) => ({ enemy: ENEMIES.find((e) => e.id === row.id), countLabel: row.countLabel }))
     .filter((row): row is { enemy: (typeof ENEMIES)[number]; countLabel: string } => Boolean(row.enemy))
-  defeated.slice(0, 7).forEach(({ enemy, countLabel }, index) => {
-    const x = f.left + 32 + index * 56
+  defeated.slice(0, 12).forEach(({ enemy, countLabel }, index) => {
+    const col = index % 4
+    const row = Math.floor(index / 4)
+    const x = rightX + 28 + col * 58
+    const y = f.top + 70 + row * 48
     const art = atlases(scene).get(enemy.artKey)
-    const sprite = scene.add.sprite(x, ey + 66, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
-    if ((art?.frameHeight ?? 0) > 40) sprite.setScale(0.6)
+    const sprite = scene.add.sprite(x, y, enemy.artKey, `${enemy.artKey}_idle_0`).setOrigin(0.5, 1)
+    if ((art?.frameHeight ?? 0) > 40) sprite.setScale(0.55)
     playNpcIdle(sprite, enemy.artKey)
     root.add(sprite)
-    badge(scene, root, x + 8, ey + 46, countLabel)
+    badge(scene, root, x + 6, y - 18, countLabel)
   })
-  if (defeated.length === 0) root.add(txt(scene, f.left + 8, ey + 34, 'Nothing defeated.', 'body'))
+  if (defeated.length === 0) root.add(txt(scene, rightX + 10, f.top + 80, 'Nothing defeated.', 'body'))
+
   if (isBest) {
     root.add(
       txt(scene, f.right - 8, f.top + 2, `NEW BEST · Wave ${Math.max(best, sim.wave)}`, 'bold', C.goldDark).setOrigin(1, 0),

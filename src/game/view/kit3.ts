@@ -99,6 +99,16 @@ export type HighResText = Phaser.GameObjects.Text & {
   setCenterAlign: () => HighResText
 }
 
+function bitmapFontKey(style: TextStyle): string | null {
+  if (style === 'title') return 'font_ui_title'
+  if (style === 'body') return 'font_ui'
+  return 'font_ui_bold'
+}
+
+/**
+ * Prefer authored bitmap UI fonts (nearest, integer sizes) so text stays crisp at 1×–4×.
+ * Falls back to Silkscreen canvas text only when the bitmap pack is missing.
+ */
 export function txt(
   scene: Phaser.Scene,
   x: number,
@@ -109,23 +119,36 @@ export function txt(
 ): HighResText {
   const display = style === 'title' ? text.toUpperCase() : text
   const colorNum = tint ?? (style === 'title' ? 0xf2bc42 : INK[style])
+  const fontKey = bitmapFontKey(style)
+  const size = style === 'title' ? 15 : style === 'body' ? 7 : 8
+  if (fontKey && scene.cache.bitmapFont.exists(fontKey)) {
+    const bmp = scene.add.bitmapText(Math.round(x), Math.round(y), fontKey, display, size) as unknown as HighResText
+    bmp.setTint(colorNum)
+    bmp.setCenterAlign = () => {
+      ;(bmp as unknown as Phaser.GameObjects.BitmapText).setCenterAlign()
+      return bmp
+    }
+    bmp.setMaxWidth = (w: number) => {
+      const bt = bmp as unknown as Phaser.GameObjects.BitmapText
+      if (typeof bt.setMaxWidth === 'function') bt.setMaxWidth(w)
+      return bmp
+    }
+    return bmp
+  }
   const colorHex = `#${colorNum.toString(16).padStart(6, '0')}`
-  const fontSize = style === 'title' ? '15px' : style === 'body' ? '7px' : '8px'
   const label = scene.add.text(Math.round(x), Math.round(y), display, {
     fontFamily: '"Silkscreen", "Courier New", monospace',
-    fontSize,
+    fontSize: `${size}px`,
     fontStyle: style === 'body' ? 'normal' : 'bold',
     color: colorHex,
-    stroke: style === 'title' ? '#2a1a14' : style === 'light' ? '#2a1a14' : undefined,
+    stroke: style === 'title' || style === 'light' ? '#2a1a14' : undefined,
     strokeThickness: style === 'title' ? 3 : style === 'light' ? 2 : 0,
-    resolution: 2,
+    // resolution 1 + roundPixels keeps canvas glyphs on the pixel grid (avoids soft stretch).
+    resolution: 1,
     lineSpacing: 2,
   }) as HighResText
-  if (style === 'title') {
-    label.setShadow(0, 2, '#2a1a14', 0.9, true, true)
-  } else if (style === 'light') {
-    label.setShadow(1, 1, '#2a1a14', 0.9, false, true)
-  }
+  if (style === 'title') label.setShadow(0, 2, '#2a1a14', 0.9, true, true)
+  else if (style === 'light') label.setShadow(1, 1, '#2a1a14', 0.9, false, true)
   label.setCenterAlign = () => {
     label.setAlign('center')
     return label
@@ -219,20 +242,35 @@ export class Btn {
     if (!this.image.scene) return
     this.down = down
     this.image.setTexture(btnTex(this.scene, down ? BTN[this.variant].pressed : BTN[this.variant].normal, this.w, this.h))
-    const dy = down ? 1 : 0
+    // Push-in: content shifts down 2px and the plate squashes while held.
+    const dy = down ? 2 : 0
     if (this.label) this.label.y = Math.round(this.y + this.h / 2) + dy
     if (this.iconImg) this.iconImg.y = Math.round(this.y + this.h / 2 - 8) + dy
-    // Still-energy press: brief squash (skipped when Reduced motion).
     if (down && !prefersReducedMotion()) {
-      this.image.setScale(1, 0.94)
+      this.image.setScale(0.98, 0.9)
+      this.image.y = this.y + 1
+      this.scene.tweens.killTweensOf(this.image)
       this.scene.tweens.add({
         targets: this.image,
-        scaleY: 1,
-        duration: 90,
-        ease: 'Back.easeOut',
+        scaleX: 0.98,
+        scaleY: 0.9,
+        duration: 40,
+        ease: 'Quad.easeOut',
       })
     } else if (!down) {
-      this.image.setScale(1, 1)
+      this.image.y = this.y
+      if (!prefersReducedMotion()) {
+        this.scene.tweens.killTweensOf(this.image)
+        this.scene.tweens.add({
+          targets: this.image,
+          scaleX: 1,
+          scaleY: 1,
+          duration: 100,
+          ease: 'Back.easeOut',
+        })
+      } else {
+        this.image.setScale(1, 1)
+      }
     }
   }
 
@@ -644,25 +682,43 @@ export function slider(
   w: number,
   value: number,
   onChange: (v: number) => void,
+  opts?: { liveLabel?: HighResText; format?: (v: number) => string },
 ): void {
   const stillChrome = scene.textures.exists('chrome_still') && scene.textures.get('chrome_still').has('slider_knob_notched')
+  const knobW = stillChrome ? 14 : 9
+  let current = value
+  let fill: Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image | null = null
+
+  const placeKnob = (v: number) => Math.round(x + (w - knobW) * v)
+
   if (stillChrome) {
-    // Art notched knob + gold track (Design gap still 04)
     const track = kitSlice(scene, { key: 'chrome_still:slider_track_gold', l: 8, r: 8, t: 0, b: 0 }, `chrome-slider-${w}`, w, 6)
     root.add(scene.add.image(x, y + 4, track).setOrigin(0, 0))
     const fillW = Math.round((w - 4) * value)
-    if (fillW > 0) root.add(scene.add.rectangle(x + 2, y + 5, fillW, 4, C.gold).setOrigin(0, 0))
-    // Trimmed chrome_still knob is already 14×14 (notched).
-    const knob = scene.add.image(x + Math.round((w - 14) * value), y, 'chrome_still', 'slider_knob_notched').setOrigin(0, 0)
+    fill = scene.add.rectangle(x + 2, y + 5, Math.max(0, fillW), 4, C.gold).setOrigin(0, 0)
+    root.add(fill)
+    const knob = scene.add.image(placeKnob(value), y, 'chrome_still', 'slider_knob_notched').setOrigin(0, 0)
     root.add(knob)
+    const apply = (px: number) => {
+      // Smooth continuous value (no 5% quantize while dragging).
+      const v = Math.max(0, Math.min(1, (px - x) / w))
+      if (Math.abs(v - current) < 0.001) return
+      current = v
+      knob.x = placeKnob(v)
+      const fw = Math.round((w - 4) * v)
+      fill?.setDisplaySize(Math.max(0, fw), 4)
+      if (opts?.liveLabel) opts.liveLabel.setText(opts.format ? opts.format(v) : `${Math.round(v * 100)}%`)
+      onChange(v)
+    }
     ui.add({
       x: x - 4,
       y: y - 4,
       w: w + 8,
       h: 22,
-      onDrag: (px) => {
-        const v = Math.round(Math.max(0, Math.min(1, (px - x) / w)) * 20) / 20
-        if (Math.abs(v - value) > 0.001) onChange(v)
+      onDrag: apply,
+      setDown: (d) => {
+        if (!knob.scene || prefersReducedMotion()) return
+        knob.setFrame(d ? 'slider_knob_notched_press' : 'slider_knob_notched')
       },
       setHover: (o) => {
         if (!knob.scene || prefersReducedMotion()) return
@@ -674,18 +730,25 @@ export function slider(
   const track = kitSlice(scene, { key: 'ui_kit2:slider_track', l: 4, r: 4, t: 0, b: 0 }, `k2-slider-${w}`, w, 8)
   root.add(scene.add.image(x, y + 3, track).setOrigin(0, 0))
   const fillW = Math.round((w - 4) * value)
-  if (fillW > 0) root.add(scene.add.image(x + 2, y + 5, 'ui_kit2', 'slider_fill').setOrigin(0, 0).setDisplaySize(fillW, 4))
-  const knob = scene.add.image(x + Math.round((w - 9) * value), y, 'ui_kit2', 'slider_knob_normal').setOrigin(0, 0)
+  fill = scene.add.image(x + 2, y + 5, 'ui_kit2', 'slider_fill').setOrigin(0, 0).setDisplaySize(Math.max(0, fillW), 4)
+  root.add(fill)
+  const knob = scene.add.image(placeKnob(value), y, 'ui_kit2', 'slider_knob_normal').setOrigin(0, 0)
   root.add(knob)
+  const apply = (px: number) => {
+    const v = Math.max(0, Math.min(1, (px - x) / w))
+    if (Math.abs(v - current) < 0.001) return
+    current = v
+    knob.x = placeKnob(v)
+    fill?.setDisplaySize(Math.max(0, Math.round((w - 4) * v)), 4)
+    if (opts?.liveLabel) opts.liveLabel.setText(opts.format ? opts.format(v) : `${Math.round(v * 100)}%`)
+    onChange(v)
+  }
   ui.add({
     x: x - 4,
     y: y - 4,
     w: w + 8,
     h: 22,
-    onDrag: (px) => {
-      const v = Math.round(Math.max(0, Math.min(1, (px - x) / w)) * 20) / 20
-      if (Math.abs(v - value) > 0.001) onChange(v)
-    },
+    onDrag: apply,
     setHover: (o) => {
       if (!knob.scene || prefersReducedMotion()) return
       knob.setFrame(o ? 'slider_knob_hover' : 'slider_knob_normal')
