@@ -1,5 +1,11 @@
-import { BUILD_DOCTRINES, DOCTRINE_UNLOCK_WAVE, doctrineById } from '../../../modules/buildIdentity'
+import {
+  doctrineAvailableAtWave,
+  doctrineById,
+  doctrinesAvailableAtWave,
+} from '../../../modules/buildIdentity'
 import { biomeCombatRule } from '../../../modules/biomeRules'
+import { ascensionBlocksDoctrines } from '../../../modules/ascension'
+import { activeHubSynergies } from '../../../modules/hubSynergies'
 import { crownsFor } from '../../balance'
 import { ENVIRONMENTAL_EFFECTS, type EnvironmentalEffectDef } from '../../data/environment'
 import { nextThreatScout } from '../../data/scout'
@@ -11,6 +17,9 @@ import { Big } from '../../num/Big'
 import { Btn, C, I, modal, row, ROW_H, scrollList, statCell, txt, type BtnVariant } from '../kit3'
 import { iconForEffects, iconForUpgrade, nextGain, shortEffect } from '../labels'
 import type { ScreenCtx } from './common'
+
+/** Preview which doctrine trade-off the player is considering before they commit. */
+let doctrineHoverId: string | null = null
 
 export type ShopTab = 'tap' | 'castle' | 'env' | 'stats'
 type BuyMode = 1 | 5 | 'max'
@@ -148,27 +157,60 @@ export function drawShop(
   let listY = f.top + 18
   const listW = f.w - 34
   let visibleRows = 5
-  if ((o.tab === 'tap' || o.tab === 'castle') && sim.wave >= DOCTRINE_UNLOCK_WAVE) {
+  const doctrinesOpen =
+    (o.tab === 'tap' || o.tab === 'castle') &&
+    doctrineAvailableAtWave(sim.wave) &&
+    !ascensionBlocksDoctrines(sim.ascensionMods ?? [])
+  const availableDoctrines = doctrinesOpen ? doctrinesAvailableAtWave(sim.wave) : []
+  if (doctrinesOpen) {
     if (sim.doctrine === null) {
       root.add(txt(scene, f.left, listY, 'Choose Build Doctrine (exclusive this run):', 'bold', C.rust))
-      const bw = 140
-      BUILD_DOCTRINES.forEach((doc, idx) => {
-        new Btn(scene, root, ui, f.left + idx * (bw + 6), listY + 13, bw, 18, {
-          label: doc.name,
-          variant: 'gold',
+      const cols = Math.min(2, availableDoctrines.length)
+      const bw = cols === 1 ? 200 : Math.floor((listW - 6) / cols)
+      if (doctrineHoverId && !availableDoctrines.some((d) => d.id === doctrineHoverId)) {
+        doctrineHoverId = null
+      }
+      availableDoctrines.forEach((doc, idx) => {
+        const col = idx % cols
+        const rowIdx = Math.floor(idx / cols)
+        const selected = doctrineHoverId === doc.id
+        new Btn(scene, root, ui, f.left + col * (bw + 6), listY + 13 + rowIdx * 20, bw, 18, {
+          label: selected ? `Lock ${doc.name}` : doc.name,
+          variant: selected ? 'gold' : 'brown',
           a11y: doc.blurb,
           onPress: () => {
-            if (sim.chooseDoctrine(doc.id)) ctx.redraw()
+            if (doctrineHoverId === doc.id) {
+              if (sim.chooseDoctrine(doc.id)) doctrineHoverId = null
+              ctx.redraw()
+              return
+            }
+            doctrineHoverId = doc.id
+            ctx.redraw()
           },
         })
       })
-      listY += 35
-      visibleRows = 4
+      const rowsUsed = Math.max(1, Math.ceil(availableDoctrines.length / Math.max(1, cols)))
+      const preview = doctrineById(doctrineHoverId)
+      const previewY = listY + 13 + rowsUsed * 20 + 2
+      root.add(
+        txt(
+          scene,
+          f.left,
+          previewY,
+          preview ? `${preview.tagline} — ${preview.blurb}` : 'Tap a doctrine to preview; Lock to commit.',
+          'body',
+          C.woodMid,
+        ).setMaxWidth(listW),
+      )
+      listY = previewY + 12
+      visibleRows = Math.max(2, 5 - rowsUsed)
     } else {
       const chosen = doctrineById(sim.doctrine)
       if (chosen) {
-        root.add(txt(scene, f.left, listY, `Doctrine: ${chosen.name} — ${chosen.tagline}`, 'bold', C.woodDark))
-        listY += 15
+        root.add(
+          txt(scene, f.left, listY, `Doctrine: ${chosen.name} — ${chosen.tagline}`, 'bold', C.woodDark).setMaxWidth(listW),
+        )
+        listY += 14
       }
     }
   }
@@ -177,6 +219,26 @@ export function drawShop(
     const synTxt = bRule.synergyActive ? ` [Synergy ON: ${bRule.synergyBlurb}]` : ''
     root.add(txt(scene, f.left, listY, `${bRule.name}: ${bRule.blurb}${synTxt}`, 'body', bRule.synergyActive ? C.rust : C.woodMid).setMaxWidth(listW))
     listY += 16
+    const hubs = activeHubSynergies({
+      researchRanks: sim.researchRanks,
+      envRanks: sim.envRanks,
+      tavernSpy: sim.tavernSpyState,
+      tavernHasLoan: sim.tavernDebt.gt(0),
+      tavernGambles: sim.tavernGamblesThisVisit,
+    })
+    if (hubs.length > 0) {
+      root.add(
+        txt(
+          scene,
+          f.left,
+          listY,
+          `Hub synergies: ${hubs.map((h) => h.name).join(' · ')}`,
+          'body',
+          C.rust,
+        ).setMaxWidth(listW),
+      )
+      listY += 14
+    }
   }
   if (o.tab === 'tap' || o.tab === 'castle') {
     const list = o.tab === 'tap' ? TAP_UPGRADES : CASTLE_UPGRADES
@@ -258,7 +320,22 @@ export function drawShop(
   const relicCount = sim.relics.reduce((n, r) => n + r.stacks, 0)
   const tavernReady = sim.wave >= 3 && sim.gold.gte(20) && sim.tavernGamblesThisVisit === 0
   const favorites = session.save?.data.quickBuySlots ?? []
-  if (!scout && favorites.length > 0 && (o.tab === 'tap' || o.tab === 'castle')) {
+  const hubSyns = activeHubSynergies({
+    researchRanks: sim.researchRanks,
+    envRanks: sim.envRanks,
+    tavernSpy: sim.tavernSpyState,
+    tavernHasLoan: sim.tavernDebt.gt(0),
+    tavernGambles: sim.tavernGamblesThisVisit,
+  })
+  const needDoctrine = sim.needsDoctrinePick()
+  // One footer cue only — hub synergies win over the pin tip when both would share this row.
+  if (!scout && hubSyns.length > 0) {
+    root.add(
+      txt(scene, f.left, by - 14, `Hub: ${hubSyns.map((h) => h.name).join(' · ')}`, 'body', C.rust)
+        .setOrigin(0, 0.5)
+        .setMaxWidth(f.w - 220),
+    )
+  } else if (!scout && favorites.length > 0 && (o.tab === 'tap' || o.tab === 'castle')) {
     root.add(txt(scene, f.left, by - 14, '★ pin → bottom quick-buy', 'body', C.woodMid).setOrigin(0, 0.5))
   }
   new Btn(scene, root, ui, f.left, by, 74, 22, {
@@ -270,10 +347,18 @@ export function drawShop(
   new Btn(scene, root, ui, f.left + 78, by, 60, 22, { label: 'Lab', icon: I.flask, onPress: o.openLab })
   new Btn(scene, root, ui, f.left + 142, by, 92, 22, { label: `Relics ${relicCount}`, icon: I.chest, onPress: o.openRelics })
   new Btn(scene, root, ui, f.right - 200, by, 200, 22, {
-    label: `Next wave ${sim.wave + 1}`,
+    label: needDoctrine ? 'Pick a Doctrine first' : `Next wave ${sim.wave + 1}`,
     icon: I.flag,
-    variant: 'gold',
-    onPress: () => sim.beginNextWave(),
+    variant: needDoctrine ? 'grey' : 'gold',
+    a11y: needDoctrine ? 'Choose a Build Doctrine on the Tap or Keep tab before continuing' : `Begin wave ${sim.wave + 1}`,
+    onPress: () => {
+      if (needDoctrine) {
+        if (o.tab !== 'tap' && o.tab !== 'castle') o.setTab('tap')
+        else ctx.redraw()
+        return
+      }
+      sim.beginNextWave()
+    },
   })
 }
 
@@ -367,6 +452,13 @@ function drawRunStats(ctx: ScreenCtx, sim: RunSim, x: number, y: number): void {
     return n > 0 ? `${set.name} ${n}/${set.pieces.length}` : null
   }).filter(Boolean)
   const lean = buildLean(sim)
+  const hubs = activeHubSynergies({
+    researchRanks: sim.researchRanks,
+    envRanks: sim.envRanks,
+    tavernSpy: sim.tavernSpyState,
+    tavernHasLoan: sim.tavernDebt.gt(0),
+    tavernGambles: sim.tavernGamblesThisVisit,
+  })
   root.add(
     txt(
       scene,
@@ -376,6 +468,7 @@ function drawRunStats(ctx: ScreenCtx, sim: RunSim, x: number, y: number): void {
         `Relics held: ${relics} (${session.save?.data.discoveredRelics.length ?? 0}/${RELICS.length} found).`,
         setBits.length ? `Sets: ${setBits.join(' · ')}` : null,
         lean ? `Build: ${lean}` : null,
+        hubs.length ? `Hub synergies: ${hubs.map((h) => `${h.name} (${h.blurb})`).join(' · ')}` : null,
         'Crowns are spent in the Crown Tree between runs.',
       ]
         .filter(Boolean)

@@ -5,7 +5,7 @@ import { UPGRADES } from '../data/upgrades'
 import { EventBus } from '../events/bus'
 import type { GameEventMap } from '../events/types'
 import { LEGACY_MAX_STAGE, LEGACY_NODES } from '../../modules/legacyPrestige'
-import { DOCTRINE_UNLOCK_WAVE, type BuildDoctrineId } from '../../modules/buildIdentity'
+import { doctrineAvailableAtWave, type BuildDoctrineId } from '../../modules/buildIdentity'
 import { SaveGame } from '../save/save'
 import { MemoryBackend } from '../save/storage'
 import { session } from '../session'
@@ -150,7 +150,7 @@ export function simulateFreshRun(
     while (sim.phase !== 'ended' && guard < 160000) {
       guard++
       if (opts.maxWaves && sim.highestCleared >= opts.maxWaves) break
-      if (opts.doctrine && sim.doctrine === null && sim.wave >= DOCTRINE_UNLOCK_WAVE) {
+      if (opts.doctrine && sim.doctrine === null && doctrineAvailableAtWave(sim.wave)) {
         sim.chooseDoctrine(opts.doctrine)
       }
       if (sim.phase === 'recap') {

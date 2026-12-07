@@ -116,6 +116,19 @@ export function isValidDoctrineId(id: unknown): id is BuildDoctrineId {
   return typeof id === 'string' && BY_ID.has(id as BuildDoctrineId)
 }
 
+/**
+ * Doctrine is choosable in the shop after clearing `unlockWave - 1`
+ * (intermission before that wave's combat), matching Auto-Next's pre-wave gate.
+ */
+export function doctrineAvailableAtWave(wave: number, unlockWave = DOCTRINE_UNLOCK_WAVE): boolean {
+  return wave >= Math.max(1, unlockWave - 1)
+}
+
+/** Doctrines the player may commit to at the current shop wave. */
+export function doctrinesAvailableAtWave(wave: number): BuildDoctrineDef[] {
+  return BUILD_DOCTRINES.filter((d) => doctrineAvailableAtWave(wave, d.unlockWave))
+}
+
 /** Doctrine Rank-Ups II / III (#26): deepen bonuses & penalties at mid/late run milestones. */
 export function doctrineRankForWave(wave: number, researchBonusWaves = 0): { rank: 1 | 2 | 3; mult: number } {
   const eff = wave + Math.max(0, researchBonusWaves)

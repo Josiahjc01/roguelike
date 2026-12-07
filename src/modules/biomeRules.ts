@@ -129,14 +129,20 @@ export function biomeCombatRule(
     }
   }
 
-  if (biome === 'field_twilight' && (wave >= 20 || hasAny(['env_twilight', 'env_full_moon']))) {
+  // Always label the visual band (never fall through to "Sunlit Meadow" while dusk/mire is up).
+  // Full combat teeth land at Wave 20 or when a matching env is owned; earlier waves get a lighter taste
+  // so first-run pacing stays in the 5–7 minute band.
+  if (biome === 'field_twilight') {
     const synergyEnvs = ['env_twilight', 'env_full_moon']
     const synergyActive = hasAny(synergyEnvs)
+    const deep = wave >= 20 || synergyActive
     return {
       biome,
       name: 'Twilight Reach',
-      blurb: '+4% crit chance; Bat Swarms surge under dusk.',
-      critChanceAdd: 0.04 + (synergyActive ? 0.03 : 0),
+      blurb: deep
+        ? '+4% crit chance; Bat Swarms surge under dusk.'
+        : 'Early dusk on the field — full crit edge at Wave 20 or Twilight/Moon env.',
+      critChanceAdd: deep ? 0.04 + (synergyActive ? 0.03 : 0) : 0,
       critMultAdd: synergyActive ? 0.25 : 0,
       globalSlowAdd: 0,
       moatDpsMultAdd: 0,
@@ -153,23 +159,26 @@ export function biomeCombatRule(
     }
   }
 
-  if (biome === 'field_swamp' && (wave >= 20 || hasAny(['env_mushroom_grove', 'env_mudslide', 'env_cursed_fog', 'env_hive_wind']))) {
+  if (biome === 'field_swamp') {
     const synergyEnvs = ['env_mushroom_grove', 'env_mudslide', 'env_cursed_fog', 'env_hive_wind']
     const synergyActive = hasAny(synergyEnvs)
+    const deep = wave >= 20 || synergyActive
     return {
       biome,
       name: 'Mire & Spores',
-      blurb: '+8% ground slow; Moles +35%, Shamans +25%.',
+      blurb: deep
+        ? '+8% ground slow; Moles +35%, Shamans +25%.'
+        : 'Mire settles in — full slow & mole surge at Wave 20 or swamp env.',
       critChanceAdd: 0,
       critMultAdd: 0,
-      globalSlowAdd: 0.08 + (synergyActive ? 0.05 : 0),
+      globalSlowAdd: deep ? 0.08 + (synergyActive ? 0.05 : 0) : 0,
       moatDpsMultAdd: synergyActive ? 0.2 : 0,
       towerMultAdd: 0,
       flyingMultAdd: 0,
       enemySpeedMult: 1,
       batWeightMult: 1,
-      shamanWeightMult: (wave >= 20 || synergyActive ? 1.25 : 1) * tierDamp,
-      moleWeightMult: 1.35 * tierDamp,
+      shamanWeightMult: (deep ? 1.25 : 1) * tierDamp,
+      moleWeightMult: (deep ? 1.35 : 1) * tierDamp,
       wardenWeightMult: 1,
       synergyEnvs,
       synergyActive,
