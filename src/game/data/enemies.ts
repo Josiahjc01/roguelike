@@ -1,6 +1,8 @@
 import economyJson from './json/economy.json'
 
 export type EnemySize = 'standard' | 'elite' | 'boss'
+export type EnemyFaction = 'goblin_court' | 'spore_cabal' | 'iron_legion'
+export type EliteRole = 'regen_shield' | 'enrage' | 'hex_curse' | 'siphon_aura' | 'armor_break'
 
 export type EnemyDef = {
   id: string
@@ -26,7 +28,17 @@ export type EnemyDef = {
   weight: number
   shieldFrac?: number
   summoner?: boolean
-  eliteRole?: 'regen_shield' | 'enrage'
+  faction: EnemyFaction
+  counters: string[]
+  eliteRole?: EliteRole
+  midboss?: boolean
+  reflectFrac?: number
+  headSplitThresholds?: number[]
+  warrantSec?: number
+  lifestealOnHit?: number
+  flierArmorAura?: number
+  moatThrives?: boolean
+  summonAddId?: string
   requiresSpecialAnim?: boolean
 }
 
@@ -46,7 +58,17 @@ type RawEnemy = {
   boss?: boolean
   shield_frac?: number
   summoner?: boolean
-  elite_role?: 'regen_shield' | 'enrage'
+  faction?: EnemyFaction
+  counters?: string[]
+  elite_role?: EliteRole
+  midboss?: boolean
+  reflect_frac?: number
+  head_split_thresholds?: number[]
+  warrant_sec?: number
+  lifesteal_on_hit?: number
+  flier_armor_aura?: number
+  moat_thrives?: boolean
+  summon_add_id?: string
   requires_special_anim?: boolean
 }
 
@@ -89,7 +111,17 @@ function makeEnemy(
     weight: raw.weight,
     shieldFrac: raw.shield_frac,
     summoner: Boolean(raw.summoner),
+    faction: raw.faction ?? 'goblin_court',
+    counters: Array.isArray(raw.counters) ? raw.counters : [],
     eliteRole: raw.elite_role,
+    midboss: Boolean(raw.midboss),
+    reflectFrac: raw.reflect_frac,
+    headSplitThresholds: raw.head_split_thresholds,
+    warrantSec: raw.warrant_sec,
+    lifestealOnHit: raw.lifesteal_on_hit,
+    flierArmorAura: raw.flier_armor_aura,
+    moatThrives: Boolean(raw.moat_thrives),
+    summonAddId: raw.summon_add_id,
     requiresSpecialAnim: Boolean(raw.requires_special_anim),
   }
 }
@@ -180,6 +212,49 @@ export const ENEMIES: EnemyDef[] = [
     title: 'Enrage elite',
     blurb: 'Wild berserker that surges with speed and fury once below half health.',
     barks: ['RAGE!', 'FASTER!', 'CHOP!'],
+  }),
+  makeEnemy('mirror_matriarch', 'mirror_matriarch', {
+    title: 'Glass Sovereign',
+    blurb: 'Phase 1 reflects tap damage as gate ticks; Phase 2 spawns a mirror clone sharing HP until shattered.',
+    barks: ['Strike yourself!', 'Which of us is real?', 'Shattered glass bites back!'],
+    slowResist: 0.5,
+  }),
+  makeEnemy('siege_hydra', 'siege_hydra', {
+    title: 'Three-Headed Bog Siege',
+    blurb: 'Sheds elite heads at 65% and 35% HP; wave will not clear until every head falls.',
+    barks: ['Cut one, face two!', 'The bog keeps its heads!'],
+    slowResist: 0.5,
+  }),
+  makeEnemy('clockwork_bailiff', 'clockwork_bailiff', {
+    title: 'Timed Warrant',
+    blurb: 'Midboss with a 12s warrant countdown — kill before 0 or suffer wave-long gold drought & haste.',
+    barks: ['Pay your arrears!', 'Time is nearly up!'],
+    slowResist: 0.4,
+  }),
+  makeEnemy('hex_channeler', 'hex_channeler', {
+    title: 'Curse Lantern',
+    blurb: 'Stacking hex aura weakens tap power & crit chance until sniped.',
+    barks: ['Hex upon your fingers!', 'Dim the crown!'],
+  }),
+  makeEnemy('gate_leech', 'gate_leech', {
+    title: 'Wall Siphon',
+    blurb: 'Heals itself and nearby allies on every gate bite — burst before contact.',
+    barks: ['Slurp!', 'Sweet mortar!'],
+  }),
+  makeEnemy('sky_raft', 'sky_raft', {
+    title: 'Iron Flotilla',
+    blurb: 'Armored flier that shields nearby bats and Iron Wardens with an armor aura.',
+    barks: ['Hoist the plates!', 'Airspace is ours!'],
+  }),
+  makeEnemy('briar_mite', 'briar_mite', {
+    title: 'Thorn Thrives',
+    blurb: 'Gains speed and armor inside moat/briar zones — tap it down directly!',
+    barks: ['Love these thorns!', 'Scratchy snack!'],
+  }),
+  makeEnemy('blight_cathedral', 'blight_cathedral', {
+    title: 'Spore Spire',
+    blurb: 'Evolved summoner that injects armored Shieldbearers mid-wave.',
+    barks: ['March, armored kin!', 'The spire blooms!'],
   }),
 ]
 

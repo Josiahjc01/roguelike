@@ -1,6 +1,6 @@
 import type { RunSim } from '../sim/sim'
 
-export type BiomeKey = 'field' | 'field_twilight' | 'field_swamp' | 'field_night'
+export type BiomeKey = 'field' | 'field_twilight' | 'field_swamp' | 'field_night' | 'field_storm' | 'field_ash'
 
 export type EnvLook = {
   biome: BiomeKey
@@ -34,7 +34,16 @@ export function resolveEnvLook(sim: RunSim, texturesExist: (key: string) => bool
   let look: EnvLook = { ...DEFAULT }
 
   // Wave-band plates when nothing stronger is owned: field → twilight (≥11) → swamp (≥16) → night (≥21).
-  if (sim.wave >= 21 && texturesExist('field_night')) {
+  if (sim.wave >= 30 && texturesExist('field_storm')) {
+    look = {
+      ...look,
+      biome: 'field_storm',
+      moteColor: 0xffe08a,
+      moteAlpha: 0.55,
+      tint: 0x9aa4c4,
+      thunder: true,
+    }
+  } else if (sim.wave >= 21 && texturesExist('field_night')) {
     look = {
       ...look,
       biome: 'field_night',
@@ -131,6 +140,22 @@ export function resolveEnvLook(sim: RunSim, texturesExist: (key: string) => bool
       case 'env_goblin_payday':
         look.moteColor = 0xffd35a
         look.moteAlpha = Math.max(look.moteAlpha, 0.45)
+        break
+      case 'env_blood_tide':
+        look.tint = 0xd89090
+        look.moteColor = 0xff7a7a
+        look.moteAlpha = 0.5
+        break
+      case 'env_hive_wind':
+        look.fog = true
+        look.tint = 0xb4d888
+        look.moteColor = 0x8ef078
+        look.moteAlpha = 0.55
+        break
+      case 'env_mirror_frost':
+        look.tint = 0xb8d8f8
+        look.moteColor = 0xd8f0ff
+        look.moteAlpha = 0.65
         break
       default:
         break

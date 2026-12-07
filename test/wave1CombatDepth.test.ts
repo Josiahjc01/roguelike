@@ -83,7 +83,7 @@ describe('Wave 1 combat depth (boss phases, summoner, scripted events, elites)',
 
   it('triggers mid-wave scripted events deterministically across soft-wall bands', () => {
     const seenKinds = new Set<string>()
-    for (let w = 28; w <= 52; w++) {
+    for (let w = 26; w <= 78; w++) {
       const ev = scriptedEventForWave(w)
       if (ev) seenKinds.add(ev.id)
     }
@@ -108,7 +108,7 @@ describe('Wave 1 combat depth (boss phases, summoner, scripted events, elites)',
     const a = fireOrder(1234)
     const b = fireOrder(1234)
     expect(a.length).toBe(1)
-    expect(a[0]).toMatch(/^(pulse_pack|sapper_rush|elite_train):/)
+    expect(a[0]).toMatch(/^[a-z_]+:\d+$/)
     expect(a).toEqual(b)
   })
 

@@ -1069,6 +1069,80 @@
       ],
       "branch": "capstone",
       "tier": 5
+    },
+    {
+      "id": "cr_gate_storm_plate",
+      "name": "Storm Plateau Charter",
+      "category": "crown_keep",
+      "description": "Unlocks Storm Keep battlement mastery: +15% flying damage vs Storm/Night packs.",
+      "currency": "crowns",
+      "base_cost": 18,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.8
+        }
+      },
+      "max_level": 3,
+      "effect": {
+        "stat": "flying_damage_mult",
+        "op": "mult",
+        "base": 0.15,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.15
+          }
+        },
+        "source": "meta"
+      },
+      "prereqs": [
+        {
+          "id": "cr_kp_veterans",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "content_gate",
+        "biome"
+      ]
+    },
+    {
+      "id": "cr_gate_iron_bounty",
+      "name": "Iron Legion Warrant",
+      "category": "crown_treasury",
+      "description": "Unlocks Iron Legion invasion bounty: +6% armor pierce against armored sieges.",
+      "currency": "crowns",
+      "base_cost": 20,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.8
+        }
+      },
+      "max_level": 3,
+      "effect": {
+        "stat": "armor_pierce",
+        "op": "add",
+        "base": 0.06,
+        "per_level": {
+          "type": "linear",
+          "params": {
+            "step": 0.05
+          }
+        },
+        "source": "meta"
+      },
+      "prereqs": [
+        {
+          "id": "cr_tr_tithe",
+          "level": 1
+        }
+      ],
+      "tags": [
+        "content_gate",
+        "faction"
+      ]
     }
   ]
 }

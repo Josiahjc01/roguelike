@@ -1,38 +1,39 @@
 import type { BiomeKey } from '../game/view/biome'
+import type { BuildDoctrineId } from './buildIdentity'
 
 export type BiomeCombatRule = {
   biome: BiomeKey
   name: string
   blurb: string
-  /** Additive crit chance bonus from the biome. */
   critChanceAdd: number
-  /** Additive crit mult bonus from matching env synergy. */
   critMultAdd: number
-  /** Additive global slow from the biome (e.g. swamp mire). */
   globalSlowAdd: number
-  /** Additive moat DPS multiplier bonus from matching env synergy. */
   moatDpsMultAdd: number
-  /** Additive tower DPS multiplier bonus from matching env synergy. */
   towerMultAdd: number
-  /** Additive flying damage multiplier from matching env synergy. */
   flyingMultAdd: number
-  /** Multiplicative enemy speed factor (1 = neutral). */
+  goldPctAdd?: number
+  hornDurationAdd?: number
+  enemyCountMultAdd?: number
   enemySpeedMult: number
-  /** Enemy composition weight multipliers. */
   batWeightMult: number
   shamanWeightMult: number
   moleWeightMult: number
   wardenWeightMult: number
-  /** Env IDs that trigger this biome's synergy bonus when owned. */
   synergyEnvs: string[]
   synergyActive: boolean
   synergyBlurb: string
 }
 
-/** Resolve active biome purely from wave band + owned env ranks (headless-safe for sim & tests). */
-export function resolveBiomeKey(wave: number, envRanks: Record<string, number> = {}): BiomeKey {
+/** Resolve active biome purely from wave band, owned envs, and optional Legacy stage depth (#22, #23). */
+export function resolveBiomeKey(
+  wave: number,
+  envRanks: Record<string, number> = {},
+  legacyStageTotal = 0,
+): BiomeKey {
   let biome: BiomeKey = 'field'
-  if (wave >= 21) biome = 'field_night'
+  if (wave >= 45 && legacyStageTotal >= 8) biome = 'field_ash'
+  else if (wave >= 30) biome = 'field_storm'
+  else if (wave >= 21) biome = 'field_night'
   else if (wave >= 16) biome = 'field_swamp'
   else if (wave >= 11) biome = 'field_twilight'
 
@@ -44,6 +45,7 @@ export function resolveBiomeKey(wave: number, envRanks: Record<string, number> =
   for (const id of owned) {
     if (id === 'env_twilight') biome = 'field_twilight'
     else if (id === 'env_full_moon') biome = 'field_night'
+    else if (id === 'env_thunder_season') biome = 'field_storm'
     else if (id === 'env_cursed_fog' || id === 'env_mushroom_grove') {
       if (wave >= 16) biome = 'field_swamp'
     }
@@ -51,10 +53,81 @@ export function resolveBiomeKey(wave: number, envRanks: Record<string, number> =
   return biome
 }
 
-/** Compute active biome combat modifiers and env synergy bonuses for a wave. */
-export function biomeCombatRule(wave: number, envRanks: Record<string, number> = {}): BiomeCombatRule {
-  const biome = resolveBiomeKey(wave, envRanks)
+/** Doctrine x Biome "Field Manual" synergy (#44): tiny capped bonus when doctrine matches biome. */
+export function doctrineBiomeBonus(
+  doctrine: BuildDoctrineId | null | undefined,
+  biome: BiomeKey,
+): { critChanceAdd?: number; moatDpsMultAdd?: number; towerMultAdd?: number; goldPctAdd?: number } {
+  if (!doctrine) return {}
+  if (doctrine === 'briar_gate' && biome === 'field_swamp') return { moatDpsMultAdd: 0.1 }
+  if (doctrine === 'keep_bulwark' && (biome === 'field_night' || biome === 'field_storm')) return { towerMultAdd: 0.1 }
+  if (doctrine === 'crit_chorus' && biome === 'field_twilight') return { critChanceAdd: 0.03 }
+  if (doctrine === 'treasury_scald' && biome === 'field_ash') return { goldPctAdd: 0.1 }
+  return {}
+}
+
+/** Compute active biome combat modifiers, env synergies, and Ascension Tier II+ weight moderation (#22, #23, #24). */
+export function biomeCombatRule(
+  wave: number,
+  envRanks: Record<string, number> = {},
+  ascensionTier = 0,
+  legacyStageTotal = 0,
+): BiomeCombatRule {
+  const biome = resolveBiomeKey(wave, envRanks, legacyStageTotal)
   const hasAny = (ids: string[]) => ids.some((id) => (envRanks[id] ?? 0) > 0)
+  // #24 Prevent biome enemy weight amps from double-dipping harshly with Ascension Tier II+
+  const tierDamp = ascensionTier >= 2 ? 0.85 : 1
+
+  if (biome === 'field_ash') {
+    const synergyEnvs = ['env_blood_tide', 'env_cursed_fog']
+    const synergyActive = hasAny(synergyEnvs)
+    return {
+      biome,
+      name: 'Ash Meadow',
+      blurb: 'Post-prestige scars: +10% enemy count, -8% gold, +1s War Horn duration.',
+      critChanceAdd: 0,
+      critMultAdd: 0,
+      globalSlowAdd: 0,
+      moatDpsMultAdd: 0,
+      towerMultAdd: 0,
+      flyingMultAdd: 0,
+      goldPctAdd: -0.08,
+      hornDurationAdd: 1.0 + (synergyActive ? 0.5 : 0),
+      enemyCountMultAdd: 0.1,
+      enemySpeedMult: 1,
+      batWeightMult: 1,
+      shamanWeightMult: 1,
+      moleWeightMult: 1,
+      wardenWeightMult: 1.15 * tierDamp,
+      synergyEnvs,
+      synergyActive,
+      synergyBlurb: 'Ash Synergy: +0.5s extra War Horn duration.',
+    }
+  }
+
+  if (biome === 'field_storm') {
+    const synergyEnvs = ['env_thunder_season', 'env_rainstorm']
+    const synergyActive = hasAny(synergyEnvs)
+    return {
+      biome,
+      name: 'Storm Keep Plateau',
+      blurb: '+18% tower DPS, -3% crit edge; Wardens & Bombs surge.',
+      critChanceAdd: -0.03,
+      critMultAdd: 0,
+      globalSlowAdd: 0,
+      moatDpsMultAdd: 0,
+      towerMultAdd: 0.18 + (synergyActive ? 0.15 : 0),
+      flyingMultAdd: synergyActive ? 0.15 : 0,
+      enemySpeedMult: 1,
+      batWeightMult: 1.15 * tierDamp,
+      shamanWeightMult: 1,
+      moleWeightMult: 1,
+      wardenWeightMult: 1.25 * tierDamp,
+      synergyEnvs,
+      synergyActive,
+      synergyBlurb: 'Storm Synergy: +15% tower DPS, +15% vs fliers.',
+    }
+  }
 
   if (biome === 'field_twilight' && (wave >= 20 || hasAny(['env_twilight', 'env_full_moon']))) {
     const synergyEnvs = ['env_twilight', 'env_full_moon']
@@ -62,7 +135,7 @@ export function biomeCombatRule(wave: number, envRanks: Record<string, number> =
     return {
       biome,
       name: 'Twilight Reach',
-      blurb: '+2% crit edge; Bat Swarms +15% more common.',
+      blurb: '+4% crit chance; Bat Swarms surge under dusk.',
       critChanceAdd: 0.04 + (synergyActive ? 0.03 : 0),
       critMultAdd: synergyActive ? 0.25 : 0,
       globalSlowAdd: 0,
@@ -70,18 +143,18 @@ export function biomeCombatRule(wave: number, envRanks: Record<string, number> =
       towerMultAdd: 0,
       flyingMultAdd: 0,
       enemySpeedMult: 1,
-      batWeightMult: synergyActive ? 1.2 : 1,
+      batWeightMult: (synergyActive ? 1.2 : 1) * tierDamp,
       shamanWeightMult: 1,
       moleWeightMult: 1,
       wardenWeightMult: 1,
       synergyEnvs,
       synergyActive,
-      synergyBlurb: 'Twilight Synergy: +5% crit chance, +0.25x crit power.',
+      synergyBlurb: 'Twilight Synergy: +3% crit chance, +0.25x crit power.',
     }
   }
 
-  if (biome === 'field_swamp' && (wave >= 20 || hasAny(['env_mushroom_grove', 'env_mudslide', 'env_cursed_fog']))) {
-    const synergyEnvs = ['env_mushroom_grove', 'env_mudslide', 'env_cursed_fog']
+  if (biome === 'field_swamp' && (wave >= 20 || hasAny(['env_mushroom_grove', 'env_mudslide', 'env_cursed_fog', 'env_hive_wind']))) {
+    const synergyEnvs = ['env_mushroom_grove', 'env_mudslide', 'env_cursed_fog', 'env_hive_wind']
     const synergyActive = hasAny(synergyEnvs)
     return {
       biome,
@@ -95,8 +168,8 @@ export function biomeCombatRule(wave: number, envRanks: Record<string, number> =
       flyingMultAdd: 0,
       enemySpeedMult: 1,
       batWeightMult: 1,
-      shamanWeightMult: wave >= 20 || synergyActive ? 1.25 : 1,
-      moleWeightMult: 1.35,
+      shamanWeightMult: (wave >= 20 || synergyActive ? 1.25 : 1) * tierDamp,
+      moleWeightMult: 1.35 * tierDamp,
       wardenWeightMult: 1,
       synergyEnvs,
       synergyActive,
@@ -105,7 +178,7 @@ export function biomeCombatRule(wave: number, envRanks: Record<string, number> =
   }
 
   if (biome === 'field_night') {
-    const synergyEnvs = ['env_full_moon', 'env_thunder_season']
+    const synergyEnvs = ['env_full_moon', 'env_thunder_season', 'env_mirror_frost']
     const synergyActive = hasAny(synergyEnvs)
     return {
       biome,
@@ -118,10 +191,10 @@ export function biomeCombatRule(wave: number, envRanks: Record<string, number> =
       towerMultAdd: synergyActive ? 0.12 : 0,
       flyingMultAdd: synergyActive ? 0.25 : 0,
       enemySpeedMult: 1.08,
-      batWeightMult: 1.35,
+      batWeightMult: 1.35 * tierDamp,
       shamanWeightMult: 1,
       moleWeightMult: 1,
-      wardenWeightMult: 1.3,
+      wardenWeightMult: 1.3 * tierDamp,
       synergyEnvs,
       synergyActive,
       synergyBlurb: 'Night Synergy: +25% vs fliers, +12% tower DPS.',

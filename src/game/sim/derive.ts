@@ -1,7 +1,8 @@
 import { activeLegacyBonuses, type LegacyBonuses } from '../../modules/legacyPrestige'
-import { biomeCombatRule } from '../../modules/biomeRules'
-import { doctrineById, type BuildDoctrineId } from '../../modules/buildIdentity'
+import { biomeCombatRule, doctrineBiomeBonus } from '../../modules/biomeRules'
+import { doctrineById, doctrineRankForWave, type BuildDoctrineId } from '../../modules/buildIdentity'
 import { activeHubSynergies } from '../../modules/hubSynergies'
+import { writById } from '../../modules/royalWrits'
 import economyJson from '../data/json/economy.json'
 import {
   applySoftHardCap,
@@ -27,7 +28,7 @@ import { Big } from '../num/Big'
 import { effectValue, type Effect } from '../data/effects'
 import { envEffectById } from '../data/environment'
 import { META_NODES } from '../data/meta'
-import { activeSetEffects, relicById, relicStackedScale, type HeldRelic } from '../data/relics'
+import { activeSetEffects, heldSetPieceCount, RELIC_SETS, relicById, relicStackedScale, type HeldRelic } from '../data/relics'
 import { researchEffects } from '../../modules/researchLab'
 import type { TavernSpyState } from '../../modules/tavern'
 import { UPGRADES } from '../data/upgrades'
@@ -77,6 +78,10 @@ export type Derived = {
   critSlowAura: number
   hornEchoDmg: number
   executeShatter: number
+  bossPhaseShatter: number
+  towerHornVolley: number
+  nestBurnAura: number
+  doctrineResonant: boolean
   lightningInterval: number
   lightningDamage: Big
   comboMax: number
@@ -109,6 +114,7 @@ export function derive(
     doctrine?: BuildDoctrineId | null
     tavernHasLoan?: boolean
     tavernGambles?: number
+    writs?: string[]
   },
 ): Derived {
   const leg = run?.legacy ?? activeLegacyBonuses()
@@ -171,6 +177,10 @@ export function derive(
   let critSlowAura = 0
   let hornEchoDmg = 0
   let executeShatter = 0
+  let bossPhaseShatter = 0
+  let towerHornVolley = 0
+  let nestBurnAura = 0
+  let doctrineResonant = false
   let tapMultProduct = 1
   let comboMax = 0
   let interest = 0
@@ -236,6 +246,15 @@ export function derive(
           break
         case 'executeShatter':
           executeShatter += value
+          break
+        case 'bossPhaseShatter':
+          bossPhaseShatter += value
+          break
+        case 'towerHornVolley':
+          towerHornVolley += value
+          break
+        case 'nestBurnAura':
+          nestBurnAura += value
           break
         default:
           break
@@ -394,6 +413,15 @@ export function derive(
         case 'executeShatter':
           executeShatter += value
           break
+        case 'bossPhaseShatter':
+          bossPhaseShatter += value
+          break
+        case 'towerHornVolley':
+          towerHornVolley += value
+          break
+        case 'nestBurnAura':
+          nestBurnAura += value
+          break
         default:
           break
       }
@@ -451,19 +479,42 @@ export function derive(
     wardenWeightMult *= bRule.wardenWeightMult
   }
 
-  // Exclusive mid-run build-identity doctrine (Item #5)
+  // Exclusive mid-run build-identity doctrine + Rank-Ups II/III (#5, #25, #26) + Resonance (#15) + Field Manuals (#44)
   const doc = doctrineById(run?.doctrine)
   if (doc) {
-    critChanceAdd += (doc.bonuses.critChanceAdd ?? 0) - (doc.penalties.critChanceSub ?? 0)
-    critMultAdd += (doc.bonuses.critMultAdd ?? 0) - (doc.penalties.critMultSub ?? 0)
-    hornPower += doc.bonuses.hornPowerAdd ?? 0
-    zoneSlow += doc.bonuses.zoneSlowAdd ?? 0
-    moatDpsMultAdd += (doc.bonuses.moatDpsMultAdd ?? 0) - (doc.penalties.moatDpsMultSub ?? 0)
-    pierceAdd += doc.bonuses.pierceAdd ?? 0
-    towerMultAdd += (doc.bonuses.towerMultAdd ?? 0) - (doc.penalties.towerMultSub ?? 0)
-    hpMultAdd += doc.bonuses.hpMultAdd ?? 0
-    armorAdd += doc.bonuses.armorAdd ?? 0
-    tapPct -= doc.penalties.tapPctSub ?? 0
+    const { mult: rankMult } = doctrineRankForWave(run?.wave ?? 15)
+    critChanceAdd += ((doc.bonuses.critChanceAdd ?? 0) - (doc.penalties.critChanceSub ?? 0)) * rankMult
+    critMultAdd += ((doc.bonuses.critMultAdd ?? 0) - (doc.penalties.critMultSub ?? 0)) * rankMult
+    hornPower += (doc.bonuses.hornPowerAdd ?? 0) * rankMult
+    zoneSlow += (doc.bonuses.zoneSlowAdd ?? 0) * rankMult
+    moatDpsMultAdd += ((doc.bonuses.moatDpsMultAdd ?? 0) - (doc.penalties.moatDpsMultSub ?? 0)) * rankMult
+    pierceAdd += (doc.bonuses.pierceAdd ?? 0) * rankMult
+    towerMultAdd += ((doc.bonuses.towerMultAdd ?? 0) - (doc.penalties.towerMultSub ?? 0)) * rankMult
+    hpMultAdd += ((doc.bonuses.hpMultAdd ?? 0) - (doc.penalties.hpMultSub ?? 0)) * rankMult
+    armorAdd += (doc.bonuses.armorAdd ?? 0) * rankMult
+    goldPct += (doc.bonuses.goldPctAdd ?? 0) * rankMult
+    interest += (doc.bonuses.interestAdd ?? 0) * rankMult
+    tapPct -= (doc.penalties.tapPctSub ?? 0) * rankMult
+
+    // Doctrine Resonance (#15): small capped bonus when >= 2 pieces of matching set held
+    const matchSet = RELIC_SETS.find((s) => s.id === doc.resonantSetId)
+    if (matchSet && heldSetPieceCount(relics, matchSet) >= 2) {
+      doctrineResonant = true
+      if (doc.id === 'crit_chorus') hornPower += 0.1
+      else if (doc.id === 'briar_gate') moatDpsMultAdd += 0.12
+      else if (doc.id === 'keep_bulwark') towerMultAdd += 0.12
+      else if (doc.id === 'treasury_scald') goldPct += 0.12
+    }
+
+    // Doctrine x Biome Field Manuals (#44)
+    if (run?.wave && run.wave > 0) {
+      const bRuleNow = biomeCombatRule(run.wave, run.envRanks ?? {})
+      const fm = doctrineBiomeBonus(doc.id, bRuleNow.biome)
+      critChanceAdd += fm.critChanceAdd ?? 0
+      moatDpsMultAdd += fm.moatDpsMultAdd ?? 0
+      towerMultAdd += fm.towerMultAdd ?? 0
+      goldPct += fm.goldPctAdd ?? 0
+    }
   }
 
   // Lab <-> Tavern <-> Env cross-hub synergies (#24)
@@ -482,6 +533,26 @@ export function derive(
     moatDpsMultAdd += syn.moatDpsMultAdd ?? 0
     bossTapMultAdd += syn.bossTapMultAdd ?? 0
     luck += syn.luckAdd ?? 0
+    crownMultAdd += syn.crownMultAdd ?? 0
+    pierceAdd += syn.pierceAdd ?? 0
+    towerMultAdd += syn.towerMultAdd ?? 0
+    shamanWeightMult += syn.shamanWeightMultAdd ?? 0
+  }
+
+  // Royal Writs run-only choices (#10)
+  for (const wid of run?.writs ?? []) {
+    const w = writById(wid)
+    if (!w) continue
+    pierceAdd += w.effects.pierceAdd ?? 0
+    enemyCountMult += w.effects.enemyCountMultAdd ?? 0
+    luck += w.effects.luckAdd ?? 0
+    hpMultAdd += w.effects.hpMultAdd ?? 0
+    moatDpsMultAdd += w.effects.moatDpsMultAdd ?? 0
+    goldPct += w.effects.goldPctAdd ?? 0
+    enemySpeedMult += w.effects.enemySpeedMultAdd ?? 0
+    towerMultAdd += w.effects.towerMultAdd ?? 0
+    hornDuration += w.effects.hornDurationAdd ?? 0
+    repairAdd += w.effects.repairAdd ?? 0
   }
 
   // Tavern Spy (next combat wave only)
@@ -554,10 +625,14 @@ export function derive(
     batWeightMult: Math.max(0.25, batWeightMult),
     moleWeightMult: Math.max(0.25, moleWeightMult),
     wardenWeightMult: Math.max(0.25, wardenWeightMult),
-    onKillGoldPulse: clamp(onKillGoldPulse, 0, 1.2),
-    critSlowAura: clamp(critSlowAura, 0, 0.35),
-    hornEchoDmg: clamp(hornEchoDmg, 0, 12),
-    executeShatter: clamp(executeShatter, 0, 0.8),
+    onKillGoldPulse: onKillGoldPulse > 0 ? Math.min(1.2, 1.2 * (1 - Math.exp(-onKillGoldPulse / 1.2))) : 0,
+    critSlowAura: critSlowAura > 0 ? Math.min(0.35, 0.35 * (1 - Math.exp(-critSlowAura / 0.35))) : 0,
+    hornEchoDmg: hornEchoDmg > 0 ? Math.min(12, 12 * (1 - Math.exp(-hornEchoDmg / 12))) : 0,
+    executeShatter: executeShatter > 0 ? Math.min(0.8, 0.8 * (1 - Math.exp(-executeShatter / 0.8))) : 0,
+    bossPhaseShatter: bossPhaseShatter > 0 ? Math.min(8, 8 * (1 - Math.exp(-bossPhaseShatter / 8))) : 0,
+    towerHornVolley: Math.min(3, Math.max(0, Math.floor(towerHornVolley))),
+    nestBurnAura: nestBurnAura > 0 ? Math.min(0.6, 0.6 * (1 - Math.exp(-nestBurnAura / 0.6))) : 0,
+    doctrineResonant,
     lightningInterval: lightningFraction > 0 ? LIGHTNING_INTERVAL : 0,
     lightningDamage: lightningFraction > 0 ? tapDamage.times(lightningFraction) : Big.zero,
     comboMax: clamp(comboMax, 0, 0.4),

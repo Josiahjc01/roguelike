@@ -1,11 +1,13 @@
-export type BuildDoctrineId = 'crit_chorus' | 'briar_gate' | 'keep_bulwark'
+export type BuildDoctrineId = 'crit_chorus' | 'briar_gate' | 'keep_bulwark' | 'treasury_scald'
 
 export type BuildDoctrineDef = {
   id: BuildDoctrineId
   name: string
   tagline: string
   unlockWave: number
-  /** Positive identity bonuses. */
+  /** Matching Relic Set ID for Doctrine Resonance (#15). */
+  resonantSetId: string
+  /** Positive identity bonuses (Rank I base; scaled at Rank II/III). */
   bonuses: {
     critChanceAdd?: number
     critMultAdd?: number
@@ -16,6 +18,8 @@ export type BuildDoctrineDef = {
     towerMultAdd?: number
     hpMultAdd?: number
     armorAdd?: number
+    goldPctAdd?: number
+    interestAdd?: number
   }
   /** Trade-off penalties that punish unfocused hybrid builds. */
   penalties: {
@@ -24,6 +28,7 @@ export type BuildDoctrineDef = {
     critMultSub?: number
     tapPctSub?: number
     critChanceSub?: number
+    hpMultSub?: number
   }
   blurb: string
 }
@@ -36,6 +41,7 @@ export const BUILD_DOCTRINES: BuildDoctrineDef[] = [
     name: 'Crit Chorus',
     tagline: 'Tap-burst & War Horn spikes',
     unlockWave: DOCTRINE_UNLOCK_WAVE,
+    resonantSetId: 'set_war_chorus',
     bonuses: {
       critChanceAdd: 0.12,
       critMultAdd: 0.6,
@@ -45,13 +51,14 @@ export const BUILD_DOCTRINES: BuildDoctrineDef[] = [
       towerMultSub: 0.3,
       moatDpsMultSub: 0.25,
     },
-    blurb: '+12% crit chance, +0.6x crit power, +20% Horn power. Trade-off: -30% tower & -25% moat DPS.',
+    blurb: '+12% crit, +0.6x crit power, +20% Horn power. Trade-off: -30% tower & -25% moat DPS.',
   },
   {
     id: 'briar_gate',
     name: 'Briar Gate',
     tagline: 'Moat shred, slow-lock & armor pierce',
     unlockWave: DOCTRINE_UNLOCK_WAVE,
+    resonantSetId: 'set_moat_canticle',
     bonuses: {
       zoneSlowAdd: 0.18,
       moatDpsMultAdd: 0.65,
@@ -67,6 +74,7 @@ export const BUILD_DOCTRINES: BuildDoctrineDef[] = [
     name: 'Keep Bulwark',
     tagline: 'Archer volleys & iron battlements',
     unlockWave: DOCTRINE_UNLOCK_WAVE,
+    resonantSetId: 'set_sky_ledger',
     bonuses: {
       towerMultAdd: 0.55,
       hpMultAdd: 0.25,
@@ -77,6 +85,23 @@ export const BUILD_DOCTRINES: BuildDoctrineDef[] = [
       critChanceSub: 0.08,
     },
     blurb: '+55% tower DPS, +25% gate HP, +8% armor. Trade-off: -15% tap damage & -8% crit chance.',
+  },
+  {
+    id: 'treasury_scald',
+    name: 'Treasury Scald',
+    tagline: 'Gold-fueled burst & interest spikes',
+    unlockWave: 18,
+    resonantSetId: 'set_debt_crown',
+    bonuses: {
+      goldPctAdd: 0.22,
+      hornPowerAdd: 0.25,
+      interestAdd: 0.08,
+    },
+    penalties: {
+      hpMultSub: 0.2,
+      towerMultSub: 0.15,
+    },
+    blurb: '+22% gold, +25% Horn power, +8% interest. Trade-off: -20% gate HP & -15% tower DPS.',
   },
 ]
 
@@ -89,4 +114,12 @@ export function doctrineById(id: string | null | undefined): BuildDoctrineDef | 
 
 export function isValidDoctrineId(id: unknown): id is BuildDoctrineId {
   return typeof id === 'string' && BY_ID.has(id as BuildDoctrineId)
+}
+
+/** Doctrine Rank-Ups II / III (#26): deepen bonuses & penalties at mid/late run milestones. */
+export function doctrineRankForWave(wave: number, researchBonusWaves = 0): { rank: 1 | 2 | 3; mult: number } {
+  const eff = wave + Math.max(0, researchBonusWaves)
+  if (eff >= 50) return { rank: 3, mult: 1.65 }
+  if (eff >= 30) return { rank: 2, mult: 1.3 }
+  return { rank: 1, mult: 1.0 }
 }

@@ -5,6 +5,8 @@ export type HubSynergyId =
   | 'field_botanist'
   | 'tavern_weather_watch'
   | 'grand_keep_council'
+  | 'shadow_syndicate'
+  | 'storm_accord'
 
 export type HubSynergyDef = {
   id: HubSynergyId
@@ -19,6 +21,10 @@ export type HubSynergyDef = {
   moatDpsMultAdd?: number
   bossTapMultAdd?: number
   luckAdd?: number
+  crownMultAdd?: number
+  pierceAdd?: number
+  towerMultAdd?: number
+  shamanWeightMultAdd?: number
 }
 
 export type HubSynergyInput = {
@@ -81,6 +87,28 @@ export function activeHubSynergies(input: HubSynergyInput): HubSynergyDef[] {
       blurb: '+12% boss damage & +6% relic luck.',
       bossTapMultAdd: 0.12,
       luckAdd: 0.06,
+    })
+  }
+
+  if (envOwned >= 1 && (Boolean(input.tavernSpy) || (input.tavernGambles ?? 0) > 0)) {
+    out.push({
+      id: 'shadow_syndicate',
+      name: 'Shadow Syndicate',
+      hubs: 'Tavern + Env Conspiracy',
+      blurb: '+15% crowns & +20% shaman rate for high-stakes bounty farming.',
+      crownMultAdd: 0.15,
+      shamanWeightMultAdd: 0.2,
+    })
+  }
+
+  if (labRanks >= 2 && (input.envRanks?.['env_thunder_season'] ?? 0) > 0) {
+    out.push({
+      id: 'storm_accord',
+      name: 'Storm Accord',
+      hubs: 'Lab + Thunder Season',
+      blurb: '+15% tower DPS & +8% armor pierce during storm sieges.',
+      towerMultAdd: 0.15,
+      pierceAdd: 0.08,
     })
   }
 

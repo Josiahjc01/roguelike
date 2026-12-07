@@ -337,7 +337,7 @@
           "growth": 1.6
         }
       },
-      "max_level": 3,
+      "max_level": 4,
       "effect": [
         {
           "stat": "crown_mult",
@@ -391,7 +391,7 @@
           "growth": 1.6
         }
       },
-      "max_level": 3,
+      "max_level": 4,
       "effect": [
         {
           "stat": "tower_dps_mult",
@@ -430,6 +430,156 @@
           "tower_dps_mult"
         ]
       }
+    },
+    {
+      "id": "env_blood_tide",
+      "name": "Blood Tide",
+      "category": "environment",
+      "description": "Crimson gale: +5% repair rate, but enemies have +12% HP.",
+      "currency": "gems",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "repair_pct",
+          "op": "add",
+          "base": 0.05,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.03
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "enemy_hp_mult",
+          "op": "mult",
+          "base": 0.12,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.06
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "weather",
+        "sustain"
+      ]
+    },
+    {
+      "id": "env_hive_wind",
+      "name": "Hive Wind",
+      "category": "environment",
+      "description": "Spore draft: +18% crowns, but Shamans & summoners surge (+45%).",
+      "currency": "gems",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "crown_mult",
+          "op": "mult",
+          "base": 0.18,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.14
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "shaman_weight_mult",
+          "op": "mult",
+          "base": 0.45,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.35
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "biome",
+        "meta"
+      ]
+    },
+    {
+      "id": "env_mirror_frost",
+      "name": "Mirror Frost",
+      "category": "environment",
+      "description": "Rime glaze: enemies 12% slower and +4% gate armor, but -8% gold.",
+      "currency": "gems",
+      "base_cost": 2,
+      "cost_curve": {
+        "type": "exponential",
+        "params": {
+          "growth": 1.6
+        }
+      },
+      "max_level": 3,
+      "effect": [
+        {
+          "stat": "enemy_speed_mult",
+          "op": "mult",
+          "base": -0.12,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": -0.06
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "castle_armor_pct",
+          "op": "add",
+          "base": 0.04,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": 0.02
+            }
+          },
+          "source": "environment"
+        },
+        {
+          "stat": "gold_mult",
+          "op": "mult",
+          "base": -0.08,
+          "per_level": {
+            "type": "linear",
+            "params": {
+              "step": -0.04
+            }
+          },
+          "source": "environment"
+        }
+      ],
+      "prereqs": [],
+      "tags": [
+        "weather",
+        "control"
+      ]
     }
   ]
 }

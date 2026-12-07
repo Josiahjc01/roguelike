@@ -189,47 +189,6 @@
       ]
     },
     {
-      "id": "luckyClover",
-      "name": "Four-Leaf Briar",
-      "description": "Slightly used. Still lucky.",
-      "flavor": "Slightly used. Still lucky.",
-      "blurb": "+2 base crit chance pts",
-      "effectSubtext": "+2 base crit chance pts",
-      "rarity": "common",
-      "tier": "common",
-      "minWave": 10,
-      "weight": 30,
-      "maxStacks": 3,
-      "stackable": true,
-      "unique": false,
-      "modifiers": [
-        {
-          "stat": "crit_chance",
-          "op": "add",
-          "value": 0.02,
-          "source": "relic"
-        }
-      ],
-      "effects": [
-        {
-          "kind": "critChance",
-          "amount": 0.02
-        }
-      ],
-      "iconKey": "relic_luckyClover_16",
-      "splashKey": "relic_luckyClover_48",
-      "iconBrief": "four-leaf green briar sticker with a peeling corner",
-      "splashBrief": "48x48 clover on a torn sticker backing, dew on the leaves, soft green glow",
-      "tags": [
-        "tap",
-        "crit"
-      ],
-      "aliases": [
-        "fourLeafBriar",
-        "rel_four_leaf_sticker"
-      ]
-    },
-    {
       "id": "squeakyMallet",
       "name": "Squeaky Mallet",
       "description": "Bonk. Squeak. Bonk.",
@@ -1278,6 +1237,212 @@
           "amount": 0.35
         }
       ]
+    },
+    {
+      "id": "thornChime",
+      "name": "Thorn Chime",
+      "description": "Briars hum when foes wade in, deepening zone slow.",
+      "blurb": "Rings softly every time a goblin trips.",
+      "effectSubtext": "+8% briar slow",
+      "tier": "rare",
+      "minWave": 20,
+      "weight": 6,
+      "maxStacks": 2,
+      "iconKey": "relic_briarHeart_16",
+      "splashKey": "relic_briarHeart_48",
+      "effects": [
+        {
+          "kind": "zoneSlow",
+          "amount": 0.08
+        }
+      ]
+    },
+    {
+      "id": "leechBaneVial",
+      "name": "Leech-Bane Vial",
+      "description": "Bitter sap that shatters weakened bog beasts.",
+      "blurb": "Smells awful; Gate Leeches hate it.",
+      "effectSubtext": "+22% dmg vs <25% HP foes",
+      "tier": "epic",
+      "minWave": 30,
+      "weight": 4,
+      "maxStacks": 2,
+      "iconKey": "relic_spicedMortar_16",
+      "splashKey": "relic_spicedMortar_48",
+      "effects": [
+        {
+          "kind": "executeShatter",
+          "amount": 0.22
+        }
+      ]
+    },
+    {
+      "id": "canticleRoot",
+      "name": "Canticle Root",
+      "description": "Living thorn root that scorches enemy summoners and nests.",
+      "blurb": "Blight Nests wither on sight.",
+      "effectSubtext": "+35% dmg vs summoners",
+      "tier": "legendary",
+      "minWave": 44,
+      "weight": 2,
+      "maxStacks": 2,
+      "iconKey": "relic_briarHeart_16",
+      "splashKey": "relic_briarHeart_48",
+      "effects": [
+        {
+          "kind": "nestBurnAura",
+          "amount": 0.35
+        }
+      ]
+    },
+    {
+      "id": "skyboltQuiver",
+      "name": "Skybolt Quiver",
+      "description": "Iron-tipped bolts fletched for Night Keep fliers.",
+      "blurb": "Keeps Sky Rafts and Wardens grounded.",
+      "effectSubtext": "+25% vs fliers, +15% tower DPS",
+      "tier": "epic",
+      "minWave": 32,
+      "weight": 4,
+      "maxStacks": 2,
+      "iconKey": "relic_ironRivet_16",
+      "splashKey": "relic_ironRivet_48",
+      "effects": [
+        {
+          "kind": "flyingMult",
+          "amount": 0.25
+        },
+        {
+          "kind": "towerMult",
+          "amount": 0.15
+        }
+      ]
+    },
+    {
+      "id": "stormVaneCrest",
+      "name": "Storm Vane Crest",
+      "description": "Sounding War Horn triggers an immediate battlement archer barrage.",
+      "blurb": "Archers loose in chorus with the brass.",
+      "effectSubtext": "+2 tower volleys on War Horn",
+      "tier": "legendary",
+      "minWave": 46,
+      "weight": 2,
+      "maxStacks": 1,
+      "iconKey": "relic_thunderShard_16",
+      "splashKey": "relic_thunderShard_48",
+      "effects": [
+        {
+          "kind": "towerHornVolley",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "bailiffLedger",
+      "name": "Bailiff's Ledger",
+      "description": "Compound interest on banked gold after every cleared wave.",
+      "blurb": "Every copper accounted for \u2014 with interest.",
+      "effectSubtext": "+4% wave interest",
+      "tier": "rare",
+      "minWave": 22,
+      "weight": 6,
+      "maxStacks": 2,
+      "iconKey": "relic_pocketLintPouch_16",
+      "splashKey": "relic_pocketLintPouch_48",
+      "effects": [
+        {
+          "kind": "interest",
+          "amount": 0.04
+        }
+      ]
+    },
+    {
+      "id": "usurerSignet",
+      "name": "Usurer's Signet",
+      "description": "Triggers a tap-scaled shatter burst whenever a boss shifts phase.",
+      "blurb": "Collects double whenever a sovereign cracks.",
+      "effectSubtext": "4x tap burst on boss phase break",
+      "tier": "epic",
+      "minWave": 34,
+      "weight": 4,
+      "maxStacks": 2,
+      "iconKey": "relic_royalWaxSeal_16",
+      "splashKey": "relic_royalWaxSeal_48",
+      "effects": [
+        {
+          "kind": "bossPhaseShatter",
+          "amount": 4.0
+        }
+      ]
+    },
+    {
+      "id": "debtCrownRelic",
+      "name": "Gilded Debt Crown",
+      "description": "High-variance treasury relic: spikes interest and kill pulses.",
+      "blurb": "Heavy on the brow, heavier on the purse.",
+      "effectSubtext": "+5% wave interest, +30% on-kill gold pulse",
+      "tier": "legendary",
+      "minWave": 48,
+      "weight": 2,
+      "maxStacks": 1,
+      "iconKey": "relic_rustyCrown_16",
+      "splashKey": "relic_rustyCrown_48",
+      "effects": [
+        {
+          "kind": "interest",
+          "amount": 0.05
+        },
+        {
+          "kind": "onKillGoldPulse",
+          "amount": 0.3
+        }
+      ]
+    },
+    {
+      "id": "reviveEchoBell",
+      "name": "Revive Echo Bell",
+      "description": "Grants an extra gate revive and shatters boss phases.",
+      "blurb": "Tolls once when the wall refuses to fall.",
+      "effectSubtext": "+1 revive, 3x boss phase burst",
+      "tier": "legendary",
+      "minWave": 46,
+      "weight": 2,
+      "maxStacks": 1,
+      "iconKey": "relic_echoBell_16",
+      "splashKey": "relic_echoBell_48",
+      "effects": [
+        {
+          "kind": "revive",
+          "amount": 1
+        },
+        {
+          "kind": "bossPhaseShatter",
+          "amount": 3.0
+        }
+      ]
+    },
+    {
+      "id": "gildedAegisIngot",
+      "name": "Gilded Aegis Ingot",
+      "description": "Reinforces the keep with solid treasury plating.",
+      "blurb": "Turns spare gold bullion into gate armor.",
+      "effectSubtext": "+6% gate armor, +18% gate HP",
+      "tier": "legendary",
+      "minWave": 48,
+      "weight": 2,
+      "maxStacks": 1,
+      "iconKey": "relic_mossyBrick_16",
+      "splashKey": "relic_mossyBrick_48",
+      "effects": [
+        {
+          "kind": "armor",
+          "amount": 0.06
+        },
+        {
+          "kind": "hpMult",
+          "amount": 0.18
+        }
+      ]
     }
   ],
   "sets": [
@@ -1415,6 +1580,111 @@
             {
               "kind": "hornPower",
               "amount": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set_moat_canticle",
+      "name": "Moat Canticle",
+      "description": "Briar slow, execute shatter, and summoner burn for Briar Gate.",
+      "pieces": [
+        "briarHeart",
+        "thornChime",
+        "leechBaneVial",
+        "canticleRoot"
+      ],
+      "thresholds": [
+        {
+          "count": 2,
+          "effects": [
+            {
+              "kind": "moatDps",
+              "amount": 6
+            }
+          ]
+        },
+        {
+          "count": 4,
+          "effects": [
+            {
+              "kind": "executeShatter",
+              "amount": 0.25
+            },
+            {
+              "kind": "nestBurnAura",
+              "amount": 0.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set_sky_ledger",
+      "name": "Sky Ledger",
+      "description": "Anti-flier pierce and tower volleys for Keep Bulwark.",
+      "pieces": [
+        "owlMonocle",
+        "nightKeepLens",
+        "skyboltQuiver",
+        "stormVaneCrest"
+      ],
+      "thresholds": [
+        {
+          "count": 2,
+          "effects": [
+            {
+              "kind": "pierce",
+              "amount": 0.08
+            }
+          ]
+        },
+        {
+          "count": 4,
+          "effects": [
+            {
+              "kind": "flyingMult",
+              "amount": 0.35
+            },
+            {
+              "kind": "towerMult",
+              "amount": 0.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set_debt_crown",
+      "name": "Debt Crown",
+      "description": "High-risk gold interest & kill pulses with a full-set enemy speed tax.",
+      "pieces": [
+        "gildedReaperCoin",
+        "bailiffLedger",
+        "usurerSignet",
+        "debtCrownRelic"
+      ],
+      "thresholds": [
+        {
+          "count": 2,
+          "effects": [
+            {
+              "kind": "interest",
+              "amount": 0.04
+            }
+          ]
+        },
+        {
+          "count": 4,
+          "effects": [
+            {
+              "kind": "onKillGoldPulse",
+              "amount": 0.35
+            },
+            {
+              "kind": "enemySpeedMult",
+              "amount": 0.1
             }
           ]
         }

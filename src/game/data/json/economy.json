@@ -260,7 +260,9 @@
       "goblin_king",
       "mossy_siege_troll",
       "wraith_queen",
-      "dread_colossus"
+      "dread_colossus",
+      "mirror_matriarch",
+      "siege_hydra"
     ],
     "boss_wave_trash_fraction": 0.75,
     "spawn_mix": "shuffle-bag: each wave spawns counts proportional to unlocked weights (largest-remainder rounding), in shuffled order. Keeps wave-to-wave castle damage variance low (QA 2x tripwire).",
@@ -329,6 +331,72 @@
           "frenzy_raider"
         ],
         "scout": "Mid-wave Elite Train \u2014 save War Horn [Q]!"
+      },
+      {
+        "id": "shaman_choir",
+        "label": "Shaman Choir",
+        "min_wave": 26,
+        "trigger_remaining_frac": 0.5,
+        "spawns": [
+          "mushroom_shaman",
+          "mushroom_shaman",
+          "mushroom_shaman",
+          "goblin_grunt",
+          "goblin_grunt"
+        ],
+        "scout": "Mid-wave Shaman Choir incoming \u2014 snipe the backline healers!"
+      },
+      {
+        "id": "bat_eclipse",
+        "label": "Bat Eclipse",
+        "min_wave": 30,
+        "trigger_remaining_frac": 0.45,
+        "spawns": [
+          "bat_swarm",
+          "bat_swarm",
+          "bat_swarm",
+          "bat_swarm",
+          "goblin_sprinter"
+        ],
+        "scout": "Mid-wave Bat Eclipse \u2014 tower volleys & rapid taps clear the sky!"
+      },
+      {
+        "id": "shield_wall",
+        "label": "Shield Wall",
+        "min_wave": 32,
+        "trigger_remaining_frac": 0.45,
+        "spawns": [
+          "goblin_shieldbearer",
+          "goblin_shieldbearer",
+          "goblin_shieldbearer",
+          "aegis_warden"
+        ],
+        "scout": "Mid-wave Shield Wall \u2014 Armor Pierce shreds the phalanx!"
+      },
+      {
+        "id": "nest_hatch_storm",
+        "label": "Nest Hatch Storm",
+        "min_wave": 40,
+        "trigger_remaining_frac": 0.48,
+        "spawns": [
+          "blight_nest",
+          "blight_nest",
+          "briar_mite",
+          "briar_mite"
+        ],
+        "scout": "Mid-wave Nest Hatch Storm \u2014 burn both Blight Nests before adds flood!"
+      },
+      {
+        "id": "silence_flicker",
+        "label": "Silence Flicker",
+        "min_wave": 44,
+        "trigger_remaining_frac": 0.42,
+        "spawns": [
+          "hex_channeler",
+          "iron_warden",
+          "iron_warden"
+        ],
+        "scout": "Mid-wave Silence Flicker \u2014 snipe the Hex Channeler to restore tap power!"
       }
     ]
   },
@@ -343,7 +411,11 @@
       "armor": 0.0,
       "flying": false,
       "unlock_wave": 1,
-      "weight": 40
+      "weight": 40,
+      "faction": "goblin_court",
+      "counters": [
+        "tap"
+      ]
     },
     "goblin_sprinter": {
       "name": "Goblin Sprinter",
@@ -355,7 +427,12 @@
       "armor": 0.0,
       "flying": false,
       "unlock_wave": 3,
-      "weight": 15
+      "weight": 15,
+      "faction": "goblin_court",
+      "counters": [
+        "tap",
+        "slow"
+      ]
     },
     "shieldbearer": {
       "name": "Shieldbearer",
@@ -367,7 +444,11 @@
       "armor": 0.5,
       "flying": false,
       "unlock_wave": 5,
-      "weight": 12
+      "weight": 12,
+      "faction": "iron_legion",
+      "counters": [
+        "pierce"
+      ]
     },
     "bomb_goblin": {
       "name": "Bomb Goblin",
@@ -380,7 +461,12 @@
       "flying": false,
       "unlock_wave": 7,
       "weight": 8,
-      "explodes_on_contact": true
+      "explodes_on_contact": true,
+      "faction": "goblin_court",
+      "counters": [
+        "snipe",
+        "bomb_resist"
+      ]
     },
     "mushroom_shaman": {
       "name": "Mushroom Shaman",
@@ -392,7 +478,12 @@
       "armor": 0.0,
       "flying": false,
       "unlock_wave": 9,
-      "weight": 8
+      "weight": 8,
+      "faction": "spore_cabal",
+      "counters": [
+        "snipe",
+        "burst"
+      ]
     },
     "bat_swarm": {
       "name": "Bat Swarm",
@@ -404,7 +495,12 @@
       "armor": 0.0,
       "flying": true,
       "unlock_wave": 11,
-      "weight": 12
+      "weight": 12,
+      "faction": "spore_cabal",
+      "counters": [
+        "tower",
+        "flying"
+      ]
     },
     "ogre_brute": {
       "name": "Ogre Brute",
@@ -417,7 +513,12 @@
       "flying": false,
       "unlock_wave": 15,
       "weight": 0,
-      "elite": true
+      "elite": true,
+      "faction": "goblin_court",
+      "counters": [
+        "horn",
+        "crit"
+      ]
     },
     "goblin_king": {
       "name": "Goblin King",
@@ -430,7 +531,12 @@
       "flying": false,
       "unlock_wave": 10,
       "weight": 0,
-      "boss": true
+      "boss": true,
+      "faction": "goblin_court",
+      "counters": [
+        "burst",
+        "horn"
+      ]
     },
     "mossy_siege_troll": {
       "name": "Mossy Siege Troll",
@@ -443,7 +549,12 @@
       "flying": false,
       "unlock_wave": 20,
       "weight": 0,
-      "boss": true
+      "boss": true,
+      "faction": "spore_cabal",
+      "counters": [
+        "crit",
+        "pierce"
+      ]
     },
     "mole_burrower": {
       "name": "Mole Burrower",
@@ -455,7 +566,12 @@
       "armor": 0.3,
       "flying": false,
       "unlock_wave": 22,
-      "weight": 8
+      "weight": 8,
+      "faction": "spore_cabal",
+      "counters": [
+        "pierce",
+        "tap"
+      ]
     },
     "iron_warden": {
       "name": "Iron Warden",
@@ -467,7 +583,12 @@
       "armor": 0.35,
       "flying": true,
       "unlock_wave": 36,
-      "weight": 8
+      "weight": 8,
+      "faction": "iron_legion",
+      "counters": [
+        "tower",
+        "pierce"
+      ]
     },
     "wraith_queen": {
       "name": "Wraith Queen",
@@ -480,7 +601,12 @@
       "flying": false,
       "unlock_wave": 30,
       "weight": 0,
-      "boss": true
+      "boss": true,
+      "faction": "iron_legion",
+      "counters": [
+        "burst",
+        "horn_timing"
+      ]
     },
     "dread_colossus": {
       "name": "Dread Colossus",
@@ -495,7 +621,12 @@
       "weight": 0,
       "boss": true,
       "shield_frac": 0.45,
-      "requires_special_anim": true
+      "requires_special_anim": true,
+      "faction": "iron_legion",
+      "counters": [
+        "pierce",
+        "horn_timing"
+      ]
     },
     "blight_nest": {
       "name": "Blight Nest",
@@ -509,7 +640,12 @@
       "unlock_wave": 38,
       "weight": 6,
       "summoner": true,
-      "requires_special_anim": true
+      "requires_special_anim": true,
+      "faction": "spore_cabal",
+      "counters": [
+        "burst",
+        "splash"
+      ]
     },
     "aegis_warden": {
       "name": "Aegis Warden",
@@ -523,7 +659,12 @@
       "unlock_wave": 26,
       "weight": 0,
       "elite": true,
-      "elite_role": "regen_shield"
+      "elite_role": "regen_shield",
+      "faction": "iron_legion",
+      "counters": [
+        "pierce",
+        "horn"
+      ]
     },
     "frenzy_raider": {
       "name": "Frenzy Raider",
@@ -537,7 +678,171 @@
       "unlock_wave": 32,
       "weight": 0,
       "elite": true,
-      "elite_role": "enrage"
+      "elite_role": "enrage",
+      "faction": "goblin_court",
+      "counters": [
+        "slow",
+        "execute"
+      ]
+    },
+    "mirror_matriarch": {
+      "name": "Mirror Matriarch",
+      "role": "boss_reflect_clone",
+      "faction": "iron_legion",
+      "counters": [
+        "burst",
+        "horn_timing"
+      ],
+      "hp_mult": 17.5,
+      "speed_mult": 0.42,
+      "damage_mult": 4.2,
+      "gold_mult": 18.0,
+      "armor": 0.25,
+      "flying": false,
+      "boss": true,
+      "unlock_wave": 50,
+      "weight": 0,
+      "reflect_frac": 0.12,
+      "requires_special_anim": true
+    },
+    "siege_hydra": {
+      "name": "Siege Hydra",
+      "role": "boss_head_split",
+      "faction": "spore_cabal",
+      "counters": [
+        "pierce",
+        "splash"
+      ],
+      "hp_mult": 19.0,
+      "speed_mult": 0.38,
+      "damage_mult": 4.5,
+      "gold_mult": 20.0,
+      "armor": 0.3,
+      "flying": false,
+      "boss": true,
+      "unlock_wave": 60,
+      "weight": 0,
+      "head_split_thresholds": [
+        0.65,
+        0.35
+      ],
+      "requires_special_anim": true
+    },
+    "clockwork_bailiff": {
+      "name": "Clockwork Bailiff",
+      "role": "midboss_warrant",
+      "faction": "iron_legion",
+      "counters": [
+        "execute",
+        "horn"
+      ],
+      "hp_mult": 6.8,
+      "speed_mult": 0.55,
+      "damage_mult": 2.4,
+      "gold_mult": 7.5,
+      "armor": 0.3,
+      "flying": false,
+      "elite": true,
+      "midboss": true,
+      "unlock_wave": 45,
+      "weight": 0,
+      "warrant_sec": 12,
+      "requires_special_anim": true
+    },
+    "hex_channeler": {
+      "name": "Hex Channeler",
+      "role": "elite_hex_curse",
+      "faction": "spore_cabal",
+      "counters": [
+        "snipe",
+        "burst"
+      ],
+      "hp_mult": 3.4,
+      "speed_mult": 0.72,
+      "damage_mult": 1.6,
+      "gold_mult": 3.8,
+      "armor": 0.15,
+      "flying": false,
+      "elite": true,
+      "elite_role": "hex_curse",
+      "unlock_wave": 42,
+      "weight": 0,
+      "requires_special_anim": true
+    },
+    "gate_leech": {
+      "name": "Gate Leech",
+      "role": "lifesteal_siege",
+      "faction": "spore_cabal",
+      "counters": [
+        "burst",
+        "slow"
+      ],
+      "hp_mult": 1.45,
+      "speed_mult": 0.92,
+      "damage_mult": 1.25,
+      "gold_mult": 1.35,
+      "armor": 0.1,
+      "flying": false,
+      "unlock_wave": 34,
+      "weight": 7,
+      "lifesteal_on_hit": 0.08
+    },
+    "sky_raft": {
+      "name": "Sky Raft",
+      "role": "flier_armor_aura",
+      "faction": "iron_legion",
+      "counters": [
+        "tower",
+        "pierce"
+      ],
+      "hp_mult": 1.85,
+      "speed_mult": 0.88,
+      "damage_mult": 1.2,
+      "gold_mult": 1.6,
+      "armor": 0.35,
+      "flying": true,
+      "unlock_wave": 38,
+      "weight": 6,
+      "flier_armor_aura": 0.2
+    },
+    "briar_mite": {
+      "name": "Briar Mite",
+      "role": "anti_moat_swarm",
+      "faction": "spore_cabal",
+      "counters": [
+        "tap",
+        "crit"
+      ],
+      "hp_mult": 1.15,
+      "speed_mult": 1.05,
+      "damage_mult": 1.1,
+      "gold_mult": 1.2,
+      "armor": 0.05,
+      "flying": false,
+      "unlock_wave": 30,
+      "weight": 8,
+      "moat_thrives": true
+    },
+    "blight_cathedral": {
+      "name": "Blight Cathedral",
+      "role": "elite_summoner",
+      "faction": "spore_cabal",
+      "counters": [
+        "burst",
+        "pierce"
+      ],
+      "hp_mult": 4.4,
+      "speed_mult": 0.52,
+      "damage_mult": 1.9,
+      "gold_mult": 4.8,
+      "armor": 0.3,
+      "flying": false,
+      "elite": true,
+      "summoner": true,
+      "summon_add_id": "goblin_shieldbearer",
+      "unlock_wave": 55,
+      "weight": 0,
+      "requires_special_anim": true
     }
   },
   "prestige": {
