@@ -34,7 +34,8 @@ import { drawConfirm, drawSettings } from './screens/settings'
 import { drawDice, type DiceUiResult } from './screens/dice'
 import { drawShop, type ShopTab } from './screens/shop'
 import { drawStats } from './screens/stats'
-import { drawTavern, type TavernTab } from './screens/tavern'
+import { beginTavernVisit, drawTavern, type TavernTab } from './screens/tavern'
+import { unlockSplashesFor, type UnlockSplash, hornUnlocked } from '../../modules/featureUnlocks'
 import { PointerUi } from './ui'
 import { ACHIEVEMENTS } from '../../modules/achievements'
 import { COPY } from '../../modules/copy'
@@ -168,6 +169,13 @@ export class GameScene extends Phaser.Scene {
   private diceDeny: DiceDenyReason | null = null
   private diceTumbleKey = ''
   private splashQueue: string[] = []
+  private unlockSplashQueue: UnlockSplash[] = []
+  private unlockSplashSeen = new Set<string>()
+  private waveProgressFill?: Phaser.GameObjects.Rectangle
+  private waveProgressTrack?: Phaser.GameObjects.Rectangle
+  private sunSprite?: Phaser.GameObjects.Image
+  private sunPulse?: Phaser.GameObjects.Arc
+  private bottomDetailText?: HighResText
   private redrawTick = 0
   private bestAtStart = 0
   private pendingScreen: string | null = null
@@ -220,6 +228,8 @@ export class GameScene extends Phaser.Scene {
     this.overlay = 'none'
     this.shown = ''
     this.splashQueue = []
+    this.unlockSplashQueue = []
+    this.unlockSplashSeen = new Set()
     this.actors = new Map()
     this.keepArchers = []
     this.worldRelics = []
@@ -249,6 +259,33 @@ export class GameScene extends Phaser.Scene {
       this.world.add(cloud)
       return cloud
     })
+    if (this.textures.exists('sun')) {
+      this.sunSprite = this.add.image(582, 42, 'sun').setOrigin(0.5, 0.5)
+      this.world.add(this.sunSprite)
+    }
+    this.sunPulse = this.add.circle(582, 42, 20, C.sky, 0.22).setOrigin(0.5, 0.5)
+    this.world.add(this.sunPulse)
+    if (!readSettings().reducedMotion) {
+      this.tweens.add({
+        targets: this.sunPulse,
+        scale: 1.25,
+        alpha: 0.1,
+        duration: 2400,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      })
+      if (this.sunSprite) {
+        this.tweens.add({
+          targets: this.sunSprite,
+          angle: 8,
+          duration: 5000,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.InOut',
+        })
+      }
+    }
     this.castle = this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', 'tier_01_palisade_pristine').setOrigin(0.5, 1)
     this.world.add(this.castle)
     const archerSlots = [
@@ -499,7 +536,7 @@ export class GameScene extends Phaser.Scene {
       }
       const k = event.key.toLowerCase()
       const speedUnlocked = (session.save?.data.runs ?? 0) >= 1 || (session.save?.data.bestWave ?? 0) >= 10 || sim.wave >= 10
-      if (k === 'q' && this.overlay === 'none' && sim.phase === 'combat') {
+      if (k === 'q' && this.overlay === 'none' && sim.phase === 'combat' && hornUnlocked(sim.bossKills)) {
         event.preventDefault()
         sim.activateWarHorn()
         return
@@ -672,10 +709,10 @@ export class GameScene extends Phaser.Scene {
     this.damageSplitBar = this.add.rectangle(470, 48, 90, 5, 0x2a1a14, 0.9).setOrigin(1, 0)
     this.damageSplitTap = this.add.rectangle(381, 49, 0, 3, 0xeab544, 1).setOrigin(0, 0)
     this.damageSplitCrit = this.add.rectangle(381, 49, 0, 3, 0xe05a47, 1).setOrigin(0, 0)
-    this.damageSplitTower = this.add.rectangle(381, 49, 0, 3, 0x5aa8e6, 1).setOrigin(0, 0)
-    this.powerStripText = txt(this, 470, 54, '', 'body', 0x9be2ff).setOrigin(1, 0)
+    this.damageSplitTower = this.add.rectangle(381, 49, 0, 3, C.sky, 1).setOrigin(0, 0)
+    this.powerStripText = txt(this, 470, 54, '', 'body', C.sky).setOrigin(1, 0)
     this.powerStripBar = this.add.rectangle(470, 68, 90, 5, 0x2a1a14, 0.9).setOrigin(1, 0)
-    this.powerStripLegacy = this.add.rectangle(381, 69, 0, 3, 0x8bd8ff, 1).setOrigin(0, 0)
+    this.powerStripLegacy = this.add.rectangle(381, 69, 0, 3, C.sky, 1).setOrigin(0, 0)
     this.powerStripCrowns = this.add.rectangle(381, 69, 0, 3, 0xeab544, 1).setOrigin(0, 0)
     this.powerStripShop = this.add.rectangle(381, 69, 0, 3, 0x6fbf45, 1).setOrigin(0, 0)
     h.add([
@@ -716,6 +753,13 @@ export class GameScene extends Phaser.Scene {
       this.slotRoot.add(tag)
       this.combatStatTags.push(tag)
     }
+    // Richer bottom-bar detail line under combat stats.
+    this.bottomDetailText = txt(this, 8, BOTTOM_Y + 22, '', 'body', C.cream)
+    this.slotRoot.add(this.bottomDetailText)
+    // In-wave clear progress (top of bottom wood strip).
+    this.waveProgressTrack = this.add.rectangle(8, BOTTOM_Y - 4, 196, 3, 0x2a1a14, 0.85).setOrigin(0, 0)
+    this.waveProgressFill = this.add.rectangle(8, BOTTOM_Y - 4, 0, 3, C.sky, 1).setOrigin(0, 0)
+    this.slotRoot.add([this.waveProgressTrack, this.waveProgressFill])
     this.quickSlots = []
     const favorites = session.save?.data.quickBuySlots ?? DEFAULT_QUICK_BUY
     favorites.slice(0, 4).forEach((id, i) => {
@@ -1043,7 +1087,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (this.hornRoot && this.hornLabel && this.hornBg) {
-      const showHorn = sim.phase === 'combat' && this.overlay === 'none'
+      const unlocked = hornUnlocked(sim.bossKills)
+      const showHorn = sim.phase === 'combat' && this.overlay === 'none' && unlocked
       this.hornPressEnabled = showHorn
       this.hornRoot.setVisible(showHorn)
       if (showHorn) {
@@ -1064,6 +1109,34 @@ export class GameScene extends Phaser.Scene {
       }
     } else {
       this.hornPressEnabled = false
+    }
+    if (this.waveProgressTrack && this.waveProgressFill) {
+      const showProg = sim.phase === 'combat' && this.overlay === 'none'
+      this.waveProgressTrack.setVisible(showProg)
+      this.waveProgressFill.setVisible(showProg)
+      if (showProg) {
+        const ratio = sim.waveClearProgress()
+        this.waveProgressFill.width = Math.max(0, Math.round(196 * ratio))
+      }
+    }
+    if (this.bottomDetailText) {
+      if (sim.phase === 'combat' && this.overlay === 'none') {
+        const left = Math.max(0, Math.round((1 - sim.waveClearProgress()) * 100))
+        const alive = sim.enemies.filter((e) => e.state !== 'dead').length
+        const tip =
+          sim.warHornActive > 0
+            ? `Roaring · ${alive} alive`
+            : hornUnlocked(sim.bossKills)
+              ? `${left}% remaining · ${alive} alive · Horn [Q]`
+              : `${left}% remaining · Horn locked until first boss`
+        this.setTxt(this.bottomDetailText, tip)
+        this.bottomDetailText.setVisible(true)
+      } else if (sim.phase === 'intermission' && this.overlay === 'none') {
+        this.setTxt(this.bottomDetailText, 'Quick-buy favorites · pin upgrades in the shop')
+        this.bottomDetailText.setVisible(true)
+      } else {
+        this.bottomDetailText.setVisible(false)
+      }
     }
     if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
   }
@@ -1203,6 +1276,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (sim.phase === 'recap' && this.overlay === 'none') {
       this.flushWorldRelics()
+      this.queueUnlockSplashes(sim)
       this.splashQueue.push(...sim.consumePendingRelicSplashes())
       const next = this.splashQueue[0]
       const def = next ? relicById(next) : undefined
@@ -1215,10 +1289,20 @@ export class GameScene extends Phaser.Scene {
         return
       }
       this.splashQueue = []
+      const unlock = this.unlockSplashQueue[0]
+      if (unlock) {
+        this.drawUnlockSplash(ctx, unlock)
+        return
+      }
       drawRecap(ctx, () => this.continueFromRecap())
       return
     }
     if (sim.phase === 'intermission') {
+      this.queueUnlockSplashes(sim)
+      if (this.overlay === 'none' && this.unlockSplashQueue[0]) {
+        this.drawUnlockSplash(ctx, this.unlockSplashQueue[0])
+        return
+      }
       if (this.overlay === 'chamber') {
         drawRelicChamber(this, this.shopRoot, this.ui, {
           mode: 'run',
@@ -1242,7 +1326,7 @@ export class GameScene extends Phaser.Scene {
         return drawDice(ctx, {
           bet: this.diceBet,
           setBet: (n) => {
-            this.diceBet = n
+            this.diceBet = Math.max(1, Math.floor(n))
             this.diceDeny = null
             this.shown = ''
           },
@@ -1270,6 +1354,7 @@ export class GameScene extends Phaser.Scene {
           },
           openTavern: () => {
             this.tavernTab = 'bar'
+            beginTavernVisit()
             this.setOverlay('tavern')
           },
           openLab: () => this.setOverlay('lab'),
@@ -1278,6 +1363,30 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.drawPauseFamily(ctx, sim)
+  }
+
+  private queueUnlockSplashes(sim: RunSim): void {
+    for (const splash of unlockSplashesFor(sim.highestCleared, sim.bossKills, this.unlockSplashSeen)) {
+      this.unlockSplashSeen.add(splash.id)
+      this.unlockSplashQueue.push(splash)
+    }
+  }
+
+  private drawUnlockSplash(ctx: ScreenCtx, splash: UnlockSplash): void {
+    const { scene, root, ui } = ctx
+    root.add(scene.add.rectangle(0, 0, 640, 360, C.night, 0.55).setOrigin(0, 0))
+    ui.add({ x: 0, y: 0, w: 640, h: 360, silent: true })
+    root.add(scene.add.image(170, 96, nine(scene, 'modal', 300, 150)).setOrigin(0, 0))
+    root.add(txt(scene, 320, 118, splash.title, 'title').setOrigin(0.5, 0))
+    root.add(txt(scene, 190, 150, splash.body, 'body').setMaxWidth(260))
+    new Btn(scene, root, ui, 245, 210, 150, 26, {
+      label: 'Got it',
+      variant: 'gold',
+      onPress: () => {
+        this.unlockSplashQueue.shift()
+        this.shown = ''
+      },
+    })
   }
 
   private drawPauseFamily(ctx: ScreenCtx, sim: RunSim): void {

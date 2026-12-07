@@ -26,7 +26,7 @@
     "stat": "castleMaxHp",
     "baseBonus": 10,
     "goldCost": 220,
-    "wavesRequired": 3,
+    "wavesRequired": 2,
     "maxRank": 10
   },
   {
@@ -36,7 +36,7 @@
     "stat": "goldMultiplier",
     "baseBonus": 0.05,
     "goldCost": 450,
-    "wavesRequired": 4,
+    "wavesRequired": 3,
     "maxRank": 6
   },
   {
@@ -46,7 +46,7 @@
     "stat": "autoTapRate",
     "baseBonus": 0.1,
     "goldCost": 600,
-    "wavesRequired": 5,
+    "wavesRequired": 4,
     "maxRank": 3
   },
   {
@@ -56,7 +56,7 @@
     "stat": "castleRegenPerSec",
     "baseBonus": 0.3,
     "goldCost": 850,
-    "wavesRequired": 7,
+    "wavesRequired": 5,
     "maxRank": 5
   },
   {
@@ -66,7 +66,7 @@
     "stat": "crownMultiplier",
     "baseBonus": 0.04,
     "goldCost": 1800,
-    "wavesRequired": 10,
+    "wavesRequired": 6,
     "maxRank": 5
   }
 ]

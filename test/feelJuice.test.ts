@@ -67,6 +67,7 @@ describe('feel / juice backlog', () => {
   it('activates war horn and emits onWarHorn', () => {
     const run = sim()
     run.jumpToWave(1)
+    run.bossKills = 1
     let heard = 0
     run.bus.on('onWarHorn', () => {
       heard += 1

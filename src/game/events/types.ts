@@ -110,7 +110,7 @@ export type GameEventMap = {
   }
   onDiceDenied: { reason: 'no_run' | 'wrong_phase' | 'limit' | 'broke' | 'bad_bet' | 'cap' }
   onRequestResearch: { id: string }
-  onResearch: { id: string; rank: number; cost: Big }
+  onResearch: { id: string; rank: number; cost: Big; pending?: boolean; wavesLeft?: number }
   onRelicDropped: RelicDropPayload
   onRelicPickedUp: RelicPickupPayload
   onMenu: { screen: MenuScreenId; open?: boolean }

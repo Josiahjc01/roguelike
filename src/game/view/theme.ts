@@ -16,8 +16,10 @@ export const C = {
   parch: 0xd8cca2,
   parchLight: 0xece2c2,
   cream: 0xf8f0da,
+  /** Single sky blue for meadow / HUD accents (do not invent a second blue). */
   sky: 0xaaccdf,
-  skyDeep: 0x7c9cc0,
+  /** Alias kept for call sites — same shade as `sky` (playtest: one sky blue). */
+  skyDeep: 0xaaccdf,
   grass: 0x7c9a5a,
   red: 0xcc3a2e,
   rust: 0x844030,

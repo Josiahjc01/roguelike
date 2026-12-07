@@ -1,13 +1,13 @@
 import { activeLegacyBonuses } from '../../../modules/legacyPrestige'
 import { activeHubSynergies } from '../../../modules/hubSynergies'
-import { RESEARCH, researchCost, researchRequirementsMet } from '../../../modules/researchLab'
+import { RESEARCH, researchCost, researchRequirementsMet, researchStudyWaves } from '../../../modules/researchLab'
 import { prefersReducedMotion } from '../motion'
 import { session } from '../../session'
 import { bar, Btn, C, I, modal, row, ROW_H, scrollList, txt, type BtnVariant } from '../kit3'
 import { iconForKind, nextGain } from '../labels'
 import type { ScreenCtx } from './common'
 
-/** RESEARCH LAB: teal progress bar, rows with pips / Wave badge / price, flasks, books and an astrolabe. */
+/** RESEARCH LAB: teal progress bar, rows with pips / study badge / price, flasks, books and an astrolabe. */
 export function drawLab(ctx: ScreenCtx): void {
   const { scene, root, ui, sim } = ctx
   if (!sim) return
@@ -28,17 +28,20 @@ export function drawLab(ctx: ScreenCtx): void {
     tavernHasLoan: sim.tavernDebt.gt(0),
     tavernGambles: sim.tavernGamblesThisVisit,
   })
-  const labNote =
-    leg.labSpeedMult > 0 || leg.labEffectMult > 0
+  const pending = sim.pendingResearch
+  const pendingDef = pending ? RESEARCH.find((r) => r.id === pending.id) : null
+  const labNote = pendingDef
+    ? `Studying ${pendingDef.name}: ${pending!.wavesLeft} wave${pending!.wavesLeft === 1 ? '' : 's'} left`
+    : leg.labSpeedMult > 0 || leg.labEffectMult > 0
       ? `Arcane Scholars active: +${Math.round(leg.labSpeedMult * 100)}% speed, +${Math.round(leg.labEffectMult * 100)}% power`
       : hubs.length > 0
-        ? `Hub synergies: ${hubs.map((h) => h.name).join(' · ')}`
-        : 'Studies last this run and add to base stats. Pair Lab with Tavern & Env for hub synergies.'
-  root.add(txt(scene, f.left, f.top + 2, labNote, 'body', hubs.length || leg.labSpeedMult > 0 ? 0x1b6a7a : C.woodMid).setMaxWidth(f.w - 40))
+        ? `Hub synergies: ${hubs.map((h) => `${h.name} — ${h.blurb}`).join(' · ')}`
+        : 'Studies take waves to finish (basic 1–2). Pair Lab with Tavern & Env for hub synergies.'
+  root.add(txt(scene, f.left, f.top + 2, labNote, 'body', pendingDef || hubs.length || leg.labSpeedMult > 0 ? 0x1b6a7a : C.woodMid).setMaxWidth(f.w - 40))
   const listW = f.w - 34
   const affordable = RESEARCH.filter((d) => {
     const r = ranks[d.id] ?? 0
-    return r < d.maxRank && researchRequirementsMet(d, ranks) && sim.highestCleared >= d.wavesRequired && sim.gold.gte(researchCost(d, r))
+    return !pending && r < d.maxRank && researchRequirementsMet(d, ranks) && sim.gold.gte(researchCost(d, r))
   }).sort((a, b) => (researchCost(a, ranks[a.id] ?? 0).lt(researchCost(b, ranks[b.id] ?? 0)) ? -1 : 1))[0]?.id
   scrollList(scene, root, ui, {
     id: 'lab',
@@ -52,10 +55,18 @@ export function drawLab(ctx: ScreenCtx): void {
       const def = RESEARCH[i]
       const rank = ranks[def.id] ?? 0
       const maxed = rank >= def.maxRank
-      const waveLocked = sim.highestCleared < def.wavesRequired
       const reqLocked = !researchRequirementsMet(def, ranks)
+      const studying = pending?.id === def.id
+      const busyOther = Boolean(pending) && !studying
       const cost = researchCost(def, rank)
-      const variant: BtnVariant = maxed ? 'brown' : waveLocked || reqLocked || sim.gold.lt(cost) ? 'grey' : def.id === affordable ? 'gold' : 'brown'
+      const study = researchStudyWaves(def)
+      const variant: BtnVariant = maxed
+        ? 'brown'
+        : studying || reqLocked || busyOther || sim.gold.lt(cost)
+          ? 'grey'
+          : def.id === affordable
+            ? 'gold'
+            : 'brown'
       const need = def.requires?.find((r) => (ranks[r.id] ?? 0) < r.rank)
       row(scene, c, ui, f.left, y, listW, {
         icon: iconForKind(def.effect?.kind),
@@ -63,18 +74,33 @@ export function drawLab(ctx: ScreenCtx): void {
         level: rank,
         max: def.maxRank,
         effect: nextGain(def.effect ?? undefined, rank, maxed),
-        badge: waveLocked ? `Wave ${def.wavesRequired}` : reqLocked && need ? `Need ${RESEARCH.find((r) => r.id === need.id)?.name.split(' ')[0] ?? ''}` : undefined,
-        tile: maxed ? 'gold' : waveLocked || reqLocked ? 'lock' : 'norm',
-        price: { text: maxed ? 'Max' : cost.format(), icon: maxed ? null : waveLocked || reqLocked ? I.lock : I.gold, variant },
+        badge: studying
+          ? `${pending!.wavesLeft}w left`
+          : busyOther
+            ? 'Busy'
+            : reqLocked && need
+              ? `Need ${RESEARCH.find((r) => r.id === need.id)?.name.split(' ')[0] ?? ''}`
+              : `${study}w study`,
+        tile: maxed ? 'gold' : studying ? 'gold' : reqLocked || busyOther ? 'lock' : 'norm',
+        price: {
+          text: maxed ? 'Max' : studying ? 'Studying' : cost.format(),
+          icon: maxed || studying ? null : reqLocked || busyOther ? I.lock : I.gold,
+          variant,
+        },
         onBuy: () => {
-          session.bus.emit('onRequestResearch', { id: def.id })
-          ctx.redraw()
+          if (!pending && !reqLocked && !maxed) {
+            session.bus.emit('onRequestResearch', { id: def.id })
+            ctx.redraw()
+          }
         },
       })
     },
   })
-  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 28, 180, 22, { label: 'Back to shop', icon: I.back, onPress: ctx.close })
-  // Decorations: potions, a stack of books and a brass astrolabe resting on the frame corners.
+  new Btn(scene, root, ui, f.x + f.w / 2 - 90, f.y + f.h - 28, 180, 22, {
+    label: 'Back to shop',
+    icon: I.back,
+    onPress: ctx.close,
+  })
   root.add(scene.add.image(f.x - 6, f.y + f.h + 2, 'ui_kit3', 'prop_books').setOrigin(0, 1))
   const pot1 = scene.add.image(f.x + 18, f.y + f.h - 12, 'ui_kit3', 'prop_potion').setOrigin(0, 1)
   const pot2 = scene.add.image(f.x + f.w - 30, f.y + f.h + 2, 'ui_kit3', 'prop_potion_green').setOrigin(0, 1)

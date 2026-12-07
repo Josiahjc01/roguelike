@@ -32,7 +32,7 @@ import {
   waveHp,
   waveKillGold,
 } from '../../modules/waveScaling'
-import { sanitizeResearchRanks } from '../../modules/researchLab'
+import { sanitizePendingResearch, sanitizeResearchRanks, tickPendingResearch } from '../../modules/researchLab'
 import {
   TAVERN_GARNISH_FRACTION,
   TAVERN_LOAN_CAP_MULT,
@@ -136,6 +136,7 @@ export type ActiveRunSnapshot = {
   levels: Record<string, number>
   castleLevel: number
   researchRanks: Record<string, number>
+  pendingResearch?: { id: string; wavesLeft: number; cost: string } | null
   envRanks: Record<string, number>
   tavernDebt: string | number
   tavernLoanPrincipal?: string | number
@@ -257,6 +258,8 @@ export class RunSim {
 
   castleLevel = 0
   researchRanks: Record<string, number> = {}
+  /** Lab study in progress — rank applies when wavesLeft reaches 0. */
+  pendingResearch: { id: string; wavesLeft: number; cost: string } | null = null
   envRanks: Record<string, number> = {}
   tavernDebt = Big.zero
   tavernLoanPrincipal = Big.zero
@@ -528,6 +531,7 @@ export class RunSim {
       levels: { ...this.levels },
       castleLevel: this.castleLevel,
       researchRanks: { ...this.researchRanks },
+      pendingResearch: this.pendingResearch ? { ...this.pendingResearch } : null,
       envRanks: { ...this.envRanks },
       tavernDebt: this.tavernDebt.toJSON(),
       tavernLoanPrincipal: this.tavernLoanPrincipal.toJSON(),
@@ -571,6 +575,7 @@ export class RunSim {
     sim.levels = { ...snapshot.levels }
     sim.castleLevel = Math.max(0, snapshot.castleLevel)
     sim.researchRanks = sanitizeResearchRanks(snapshot.researchRanks)
+    sim.pendingResearch = sanitizePendingResearch(snapshot.pendingResearch)
     sim.envRanks = { ...(snapshot.envRanks ?? {}) }
     sim.tavernDebt = Big.fromJSON(snapshot.tavernDebt)
     sim.tavernLoanPrincipal = snapshot.tavernLoanPrincipal !== undefined ? Big.fromJSON(snapshot.tavernLoanPrincipal) : sim.tavernDebt
@@ -743,6 +748,7 @@ export class RunSim {
 
   activateWarHorn(): boolean {
     if (this.paused || this.phase !== 'combat' || this.warHornCd > 0) return false
+    if (this.bossKills < 1) return false
     if (ascensionBlocksHorn(this.ascensionMods)) return false
     if (this.elapsed < this.hornSilenceUntil) return false
     const duration = this.warHornDuration
@@ -1524,8 +1530,28 @@ export class RunSim {
       this.envRerollSalt = 0
     }
     this.settleTavernOnWaveEnd()
+    const priorStudy = this.pendingResearch
+    const study = tickPendingResearch(this)
+    if (study.completed) {
+      const rank = this.researchRanks[study.completed.id] ?? 0
+      this.bus.emit('onResearch', {
+        id: study.completed.id,
+        rank,
+        cost: Big.fromJSON(priorStudy?.cost ?? 0),
+        pending: false,
+        wavesLeft: 0,
+      })
+    }
     this.phase = 'recap'
     this.bus.emit('onWaveEnd', { wave: this.wave })
+  }
+
+  /** 0–1 clear progress for the in-wave HUD bar (queue + living enemies). */
+  waveClearProgress(): number {
+    const living = this.enemies.reduce((n, e) => (e.state === 'dead' ? n : n + 1), 0)
+    const left = this.spawnQueue.length + living
+    const total = Math.max(this.waveTotalQueued, left, 1)
+    return Math.max(0, Math.min(1, 1 - left / total))
   }
 
   private damageCastle(enemy: EnemyInst): void {
@@ -1773,6 +1799,7 @@ export class RunSim {
     this.relics = []
     this.pendingRelicSplashes = []
     this.researchRanks = {}
+    this.pendingResearch = null
     this.tavernDebt = Big.zero
     this.tavernLoanPrincipal = Big.zero
     this.tavernLoanCap = Big.zero

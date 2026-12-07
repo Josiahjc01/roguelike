@@ -461,5 +461,6 @@ export function countUpValue(
 }
 
 export function cloudDriftSpeed(): number {
-  return prefersReducedMotion() ? 0 : 0.004
+  // Visible drift across the meadow without feeling busy.
+  return prefersReducedMotion() ? 0 : 0.018
 }

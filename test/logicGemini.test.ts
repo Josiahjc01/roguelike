@@ -268,6 +268,7 @@ describe('dice bets + RNG + payouts', () => {
     session.bus = bus
     session.sim = new RunSim({ bus, rng: mulberry32(42) })
     session.sim.phase = 'intermission'
+    session.sim.highestCleared = 15
     session.sim.addGold(Big.from(200))
     session.sim.tavernGamblesThisVisit = 0
 
@@ -298,6 +299,7 @@ describe('tavern borrow / spy / gamble entry helpers', () => {
     session.bus = bus
     session.sim = new RunSim({ bus, rng: mulberry32(7) })
     session.sim.phase = 'intermission'
+    session.sim.highestCleared = 15
     const principal = scaledLoanPrincipal(session.sim.wave)
     expect(principal.gt(0)).toBe(true)
     bus.emit('onRequestTavernLoan', {})

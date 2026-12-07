@@ -44,6 +44,7 @@ describe('content cast + scout + bosses', () => {
     const run = new RunSim({ bus: new EventBus<GameEventMap>(), rng: mulberry32(9), seed: 9 })
     run.godMode = true
     run.jumpToWave(30)
+    run.bossKills = 1
     run.enemies = []
     run.spawn('wraith_queen')
     const queen = run.enemies.find((e) => e.defId === 'wraith_queen')!

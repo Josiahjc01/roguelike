@@ -38,11 +38,11 @@ let prestigeCinema: { gained: number; total: number; t: number } | null = null
 let celebrateState: { nodeId: string; unlockedIds: string[] } | null = null
 
 const BRANCH_META: Record<LegacyBranchId, { label: string; color: number; x: number; y: number }> = {
-  center: { label: 'HEART OF LEGACY', color: 0x8bd8ff, x: 0, y: -32 },
+  center: { label: 'HEART OF LEGACY', color: C.sky, x: 0, y: -32 },
   defense: { label: 'HP & DEFENSE', color: 0x7fd957, x: 0, y: -250 },
   fortune: { label: 'LUCK & GOLD', color: 0xf2c14e, x: 268, y: -42 },
   might: { label: 'PLAYER DAMAGE', color: 0xf06552, x: -268, y: -42 },
-  tower: { label: 'TOWER DAMAGE', color: 0x89b4e8, x: 0, y: 248 },
+  tower: { label: 'TOWER DAMAGE', color: C.sky, x: 0, y: 248 },
   age: { label: 'AGE OF LEGACY', color: 0xd4a0ff, x: 0, y: -300 },
 }
 
@@ -63,7 +63,28 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
   } else {
     root.add(scene.add.rectangle(0, 0, W, H, 0x131a32, 1).setOrigin(0, 0))
   }
-  ui.add({ x: 0, y: 0, w: W, h: H, silent: true })
+  let dragOrigin: { x: number; y: number; camX: number; camY: number } | null = null
+  let camLayerRef: Phaser.GameObjects.Container | null = null
+  ui.add({
+    x: 0,
+    y: 32,
+    w: W,
+    h: H - 60,
+    silent: true,
+    onDrag: (x, y) => {
+      if (!dragOrigin) dragOrigin = { x, y, camX: camFocusX, camY: camFocusY }
+      camFocusX = Math.max(-320, Math.min(320, dragOrigin.camX + (x - dragOrigin.x)))
+      camFocusY = Math.max(-280, Math.min(280, dragOrigin.camY + (y - dragOrigin.y)))
+      camLayerRef?.setPosition(VIEW_CX + camFocusX, VIEW_CY + camFocusY)
+    },
+    setDown: (d) => {
+      if (!d) dragOrigin = null
+    },
+  })
+  session.wheel = (dy) => {
+    camFocusY = Math.max(-280, Math.min(280, camFocusY - dy * 0.4))
+    camLayerRef?.setPosition(VIEW_CX + camFocusX, VIEW_CY + camFocusY)
+  }
 
   // Subtle ambient astral motes
   if (!prefersReducedMotion()) {
@@ -85,25 +106,16 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
   }
 
   // 2. Camera-focused constellation container
-  const targetNode = (celebrateState ? legacyNodeById(celebrateState.nodeId) : selectedId ? legacyNodeById(selectedId) : null)
-  const targetCamX = targetNode ? -targetNode.x * 0.52 : 0
-  const targetCamY = targetNode ? -targetNode.y * 0.52 : 0
+  // Selection jump only when not free-panning; otherwise keep drag camFocus.
+  const targetNode = celebrateState ? legacyNodeById(celebrateState.nodeId) : selectedId ? legacyNodeById(selectedId) : null
+  if (targetNode && celebrateState) {
+    camFocusX = -targetNode.x * 0.52
+    camFocusY = -targetNode.y * 0.52
+  }
 
   const camLayer = scene.add.container(VIEW_CX + camFocusX, VIEW_CY + camFocusY)
+  camLayerRef = camLayer
   root.add(camLayer)
-  if (!prefersReducedMotion() && (camFocusX !== targetCamX || camFocusY !== targetCamY)) {
-    scene.tweens.add({
-      targets: camLayer,
-      x: VIEW_CX + targetCamX,
-      y: VIEW_CY + targetCamY,
-      duration: 320,
-      ease: 'Cubic.Out',
-    })
-  } else {
-    camLayer.setPosition(VIEW_CX + targetCamX, VIEW_CY + targetCamY)
-  }
-  camFocusX = targetCamX
-  camFocusY = targetCamY
 
   // 3. Branch headings
   for (const key of ['defense', 'fortune', 'might', 'tower', 'age'] as const) {
@@ -214,8 +226,8 @@ export function drawLegacyScreen(ctx: ScreenCtx): void {
       playPurchaseCelebration(scene, camLayer, nodeBox, node.x, node.y)
     }
 
-    const screenX = Math.round(VIEW_CX + targetCamX + node.x - NODE_SIZE / 2)
-    const screenY = Math.round(VIEW_CY + targetCamY + node.y - NODE_SIZE / 2)
+    const screenX = Math.round(VIEW_CX + camFocusX + node.x - NODE_SIZE / 2)
+    const screenY = Math.round(VIEW_CY + camFocusY + node.y - NODE_SIZE / 2)
     if (screenX > -NODE_SIZE && screenX < W && screenY > 28 && screenY < H - 30) {
       ui.add({
         x: screenX - 2,

@@ -8,7 +8,7 @@ import { ENEMIES } from '../data/enemies'
 import { session } from '../session'
 import { atlases } from './assets'
 import { Btn, C, chromeNine, I, nine, resetScroll, txt, type IconRef } from './kit3'
-import { attachLogoCritter, cloudDriftSpeed, enterOverlay, playNpcIdle } from './motion'
+import { attachLogoCritter, cloudDriftSpeed, enterOverlay, playNpcIdle, prefersReducedMotion } from './motion'
 import { LAYOUT } from './theme'
 import { drawRelicChamber } from './relicChamber'
 import { hasResumableRun, resumeRun, startNewRun } from './runLauncher'
@@ -92,6 +92,21 @@ export class MetaScene extends Phaser.Scene {
     this.ambientStop = []
   }
 
+  private attachSun(x: number, y: number): void {
+    if (this.textures.exists('sun')) {
+      const sun = this.add.image(x, y, 'sun').setOrigin(0.5, 0.5)
+      this.ambientStop.push(() => sun.destroy())
+      if (!prefersReducedMotion()) {
+        this.tweens.add({ targets: sun, angle: 10, duration: 4800, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+      }
+    }
+    const sunPulse = this.add.circle(x, y, 22, C.sky, 0.18).setOrigin(0.5, 0.5)
+    this.ambientStop.push(() => sunPulse.destroy())
+    if (!prefersReducedMotion()) {
+      this.tweens.add({ targets: sunPulse, scale: 1.22, alpha: 0.08, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+    }
+  }
+
   /**
    * Still 01 meadow. Prefer Art's composed `field` (avoids menu_sky slice artifacts /
    * icon-grid bleed called out in Art fidelity notes). Layer live clouds + props on top.
@@ -108,8 +123,7 @@ export class MetaScene extends Phaser.Scene {
       const dh = Math.ceil(src.height * scale)
       this.add.image(W / 2, H / 2, 'field').setOrigin(0.5, 0.5).setDisplaySize(dw, dh)
       this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0).setAlpha(0.85))
-      const sunPulse = this.add.circle(582, 50, 22, C.gold, 0.14).setOrigin(0.5, 0.5)
-      this.tweens.add({ targets: sunPulse, scale: 1.18, alpha: 0.26, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+      this.attachSun(582, 48)
       // Art #5 field already paints outpost/sign/goblin; skip duplicate props when field is continuous.
       return
     }
@@ -118,6 +132,7 @@ export class MetaScene extends Phaser.Scene {
       if (this.textures.exists(key)) this.add.image(0, 0, key).setOrigin(0, 0)
     }
     this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0))
+    this.attachSun(582, 48)
     const best = session.save?.data.bestWave ?? 0
     const tier = TIERS[Math.max(0, Math.min(TIERS.length - 1, Math.floor(best / 10)))]
     if (this.textures.exists('castle_tiers')) {
@@ -339,6 +354,26 @@ export class MetaScene extends Phaser.Scene {
     root.add(txt(this, 249, py + 10, `${save.data.discoveredRelics.length}/${RELICS.length}`, 'light'))
     root.add(txt(this, LAYOUT.bufferW - 10, py + 10, 'Esc closes · Settings → Controls', 'body', C.cream).setOrigin(1, 0))
     enterOverlay(this, root, { fromY: 6, fromScale: 0.97 })
+    // Lively menu chrome: staggered button settle + soft panel breath (no Neon remakes).
+    if (!prefersReducedMotion()) {
+      const kids = root.list.filter((g) => 'y' in g) as Array<Phaser.GameObjects.GameObject & { y: number; alpha: number }>
+      kids.slice(0, 12).forEach((kid, i) => {
+        const baseY = kid.y
+        kid.y = baseY + 6
+        kid.alpha = 0.5
+        this.tweens.add({
+          targets: kid,
+          y: baseY,
+          alpha: 1,
+          duration: 280,
+          delay: 40 + i * 28,
+          ease: 'Back.easeOut',
+        })
+      })
+      const banner = this.add.rectangle(320, 78, 200, 2, C.gold, 0.35).setOrigin(0.5, 0.5)
+      root.add(banner)
+      this.tweens.add({ targets: banner, scaleX: 1.15, alpha: 0.15, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+    }
     if (this.confirm === 'newRun') {
       drawConfirm(this.ctx(), {
         title: 'New run?',

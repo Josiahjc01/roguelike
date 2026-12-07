@@ -19,6 +19,7 @@ if (typeof document !== 'undefined' && document.fonts) {
 }
 registerBuiltInCommands()
 
+const bootLimit = readSettings().fpsLimit
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game-root',
@@ -28,7 +29,8 @@ const game = new Phaser.Game({
   banner: false,
   pixelArt: true,
   fps: {
-    target: 60,
+    target: bootLimit > 0 ? bootLimit : 60,
+    limit: bootLimit > 0 ? bootLimit : 0,
     forceSetTimeOut: false,
   },
   scale: {
@@ -50,10 +52,16 @@ const game = new Phaser.Game({
   scene: [BootScene, MetaScene, GameScene, DevScene],
 })
 
+/** Phaser only sets hasFpsLimit at construction — runtime changes must flip it too. */
 const applyFpsLimit = () => {
   const limit = readSettings().fpsLimit
-  const loop = game.loop as unknown as { fpsLimit: number; _limitRate?: number }
+  const loop = game.loop as unknown as {
+    fpsLimit: number
+    hasFpsLimit: boolean
+    _limitRate: number
+  }
   loop.fpsLimit = limit > 0 ? limit : 0
+  loop.hasFpsLimit = limit > 0
   loop._limitRate = limit > 0 ? 1000 / limit : 0
 }
 const relayout = () => {

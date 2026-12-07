@@ -11,6 +11,7 @@ import {
   type SettingsControl,
 } from '../../../modules/settings'
 import { Btn, C, I, iconTile, modal, nine, playModalEnter, slider, toggle, txt, type IconRef } from '../kit3'
+// iconTile used by slider rows + action/toggle labels
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
@@ -98,14 +99,32 @@ export function drawSettings(
     const icon = controlIcon(scene, control.id)
 
     if (control.kind === 'slider') {
-      label(x, y, icon, control.label, control.display)
-      slider(scene, root, ui, x + 28, y + 15, colW - 34, control.value, (v) => {
-        if (control.id === 'masterVolume') changeSettings({ masterVolume: v })
-        else if (control.id === 'sfxVolume') changeSettings({ sfxVolume: v })
-        else if (control.id === 'musicVolume') changeSettings({ musicVolume: v })
-        else changeSettings({ screenshakeIntensity: v })
-        ctx.redraw()
-      })
+      if (icon.key === 'icons_settings') {
+        root.add(scene.add.image(x, y + 2, nine(scene, 'tile_norm', 24, 24)).setOrigin(0, 0))
+        root.add(scene.add.image(x + 12, y + 14, icon.key, icon.frame).setOrigin(0.5, 0.5).setDisplaySize(20, 20))
+      } else {
+        iconTile(scene, root, x, y + 2, icon, 'norm', LAYOUT.iconTile)
+      }
+      root.add(txt(scene, x + 28, y + 1, control.label, 'bold'))
+      const valueLabel = txt(scene, x + colW - 2, y + 2, control.display, 'body', C.woodMid).setOrigin(1, 0)
+      root.add(valueLabel)
+      // Live knob drag without full-screen redraw (smooth scrubbing).
+      slider(
+        scene,
+        root,
+        ui,
+        x + 28,
+        y + 15,
+        colW - 34,
+        control.value,
+        (v) => {
+          if (control.id === 'masterVolume') changeSettings({ masterVolume: v })
+          else if (control.id === 'sfxVolume') changeSettings({ sfxVolume: v })
+          else if (control.id === 'musicVolume') changeSettings({ musicVolume: v })
+          else changeSettings({ screenshakeIntensity: v })
+        },
+        { liveLabel: valueLabel },
+      )
       cursor.y += rowH
     } else if (control.kind === 'toggle') {
       label(x, y, icon, control.label)
