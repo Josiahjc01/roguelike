@@ -1,8 +1,11 @@
 import Phaser from 'phaser'
 import { session } from '../session'
+import { adaptBitmapAsHighResText, toColorHex } from './highResTextAdapt'
 import { enterOverlay, prefersReducedMotion } from './motion'
 import { C, INK } from './theme'
 import { kitSlice, type Control, type PointerUi } from './ui'
+
+export { adaptBitmapAsHighResText } from './highResTextAdapt'
 
 export { C, INK, LAYOUT, CHROME, hex, CSS_VARS } from './theme'
 
@@ -122,20 +125,11 @@ export function txt(
   const fontKey = bitmapFontKey(style)
   const size = style === 'title' ? 15 : style === 'body' ? 7 : 8
   if (fontKey && scene.cache.bitmapFont.exists(fontKey)) {
-    const bmp = scene.add.bitmapText(Math.round(x), Math.round(y), fontKey, display, size) as unknown as HighResText
-    bmp.setTint(colorNum)
-    bmp.setCenterAlign = () => {
-      ;(bmp as unknown as Phaser.GameObjects.BitmapText).setCenterAlign()
-      return bmp
-    }
-    bmp.setMaxWidth = (w: number) => {
-      const bt = bmp as unknown as Phaser.GameObjects.BitmapText
-      if (typeof bt.setMaxWidth === 'function') bt.setMaxWidth(w)
-      return bmp
-    }
-    return bmp
+    const bt = scene.add.bitmapText(Math.round(x), Math.round(y), fontKey, display, size)
+    bt.setTint(colorNum)
+    return adaptBitmapAsHighResText(bt, colorNum) as unknown as HighResText
   }
-  const colorHex = `#${colorNum.toString(16).padStart(6, '0')}`
+  const colorHex = toColorHex(colorNum)
   const label = scene.add.text(Math.round(x), Math.round(y), display, {
     fontFamily: '"Silkscreen", "Courier New", monospace',
     fontSize: `${size}px`,
@@ -159,7 +153,7 @@ export function txt(
   }
   const origSetTint = label.setTint.bind(label)
   label.setTint = ((c: number) => {
-    label.setColor(`#${c.toString(16).padStart(6, '0')}`)
+    label.setColor(toColorHex(c))
     return origSetTint(c)
   }) as typeof label.setTint
   return label
