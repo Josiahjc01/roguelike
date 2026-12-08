@@ -270,7 +270,17 @@ function drawInterior(
     camLayer.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.hud, 0.96).setOrigin(0, 0))
     camLayer.add(scene.add.rectangle(24, top + 12, 592, midH - 48, C.woodDark).setOrigin(0, 0))
     camLayer.add(scene.add.image(24, top + 12, nine(scene, 'wood_frame', 592, midH - 48)).setOrigin(0, 0))
-    if (scene.textures.exists('tavern_npcs')) {
+    if (scene.textures.exists('tavern_npcs_anim')) {
+      const reduced = prefersReducedMotion()
+      const addNpc = (x: number, y: number, name: string) => {
+        const sp = scene.add.sprite(x, y, 'tavern_npcs_anim', `${name}_idle_0`).setOrigin(0.5, 1)
+        if (!reduced && scene.anims.exists(`${name}:idle`)) sp.play(`${name}:idle`)
+        camLayer.add(sp)
+      }
+      addNpc(88, top + midH - 52, 'tavern_patron_rich')
+      addNpc(552, top + midH - 52, 'tavern_spy')
+      addNpc(320, top + midH - 56, 'tavern_bartender')
+    } else if (scene.textures.exists('tavern_npcs')) {
       camLayer.add(scene.add.image(88, top + midH - 52, 'tavern_npcs', 'tavern_patron_rich').setOrigin(0.5, 1))
       camLayer.add(scene.add.image(552, top + midH - 52, 'tavern_npcs', 'tavern_spy').setOrigin(0.5, 1))
       camLayer.add(scene.add.image(320, top + midH - 56, 'tavern_npcs', 'tavern_bartender').setOrigin(0.5, 1))
@@ -278,6 +288,21 @@ function drawInterior(
   }
 
   attachTavernFire(scene, camLayer, top, midH, painted, tab)
+  // Animated pixel beeswax candles along the counter & tables (#10)
+  if (scene.textures.exists('tavern_candles')) {
+    const reduced = prefersReducedMotion()
+    const spots = [
+      { x: 138, y: top + midH - 64 },
+      { x: 268, y: top + midH - 70 },
+      { x: 374, y: top + midH - 70 },
+      { x: 504, y: top + midH - 64 },
+    ]
+    for (const s of spots) {
+      const c = scene.add.sprite(s.x, s.y, 'tavern_candles', 'candle_0').setOrigin(0.5, 1)
+      if (!reduced && scene.anims.exists('tavern_candles:flicker')) c.play('tavern_candles:flicker')
+      camLayer.add(c)
+    }
+  }
 
   const spy = sim.tavernSpyState
   const cleared = sim.highestCleared

@@ -49,6 +49,9 @@ export class BootScene extends Phaser.Scene {
       loader.atlas('tavern_barkeep', 'assets/ui/tavern_barkeep.png', 'assets/ui/tavern_barkeep.json')
       // Art PR #5 / art_code_wiring.json — Gemini stills 01–06 sprites + plates
       loader.atlas('tavern_npcs', 'assets/ui/tavern_npcs.png', 'assets/ui/tavern_npcs.json')
+      loader.atlas('tavern_npcs_anim', 'assets/ui/tavern_npcs_anim.png', 'assets/ui/tavern_npcs_anim.json')
+      loader.atlas('tavern_candles', 'assets/ui/tavern_candles.png', 'assets/ui/tavern_candles.json')
+      loader.atlas('legacy_vfx', 'assets/legacy/legacy_vfx.png', 'assets/legacy/legacy_vfx.json')
       loader.atlas('dice_dealer', 'assets/ui/dice_dealer.png', 'assets/ui/dice_dealer.json')
       loader.atlas('dice_props', 'assets/ui/dice_props.png', 'assets/ui/dice_props.json')
       loader.atlas('icons_crown_tree', 'assets/ui/icons_crown_tree.png', 'assets/ui/icons_crown_tree.json')
@@ -125,6 +128,37 @@ export class BootScene extends Phaser.Scene {
       })
     }
     this.registry.set('atlases', defs)
+
+    // Register Tavern candle flicker, Tavern NPC idles (#10), and Legacy Sanctum VFX orb (#19)
+    if (this.textures.exists('tavern_candles') && !this.anims.exists('tavern_candles:flicker')) {
+      this.anims.create({
+        key: 'tavern_candles:flicker',
+        frames: [0, 1, 2, 3].map((i) => ({ key: 'tavern_candles', frame: `candle_${i}` })),
+        frameRate: 6,
+        repeat: -1,
+      })
+    }
+    if (this.textures.exists('tavern_npcs_anim')) {
+      for (const npc of ['tavern_bartender', 'tavern_patron_rich', 'tavern_spy']) {
+        const key = `${npc}:idle`
+        if (!this.anims.exists(key)) {
+          this.anims.create({
+            key,
+            frames: [0, 1, 2, 3].map((i) => ({ key: 'tavern_npcs_anim', frame: `${npc}_idle_${i}` })),
+            frameRate: 4,
+            repeat: -1,
+          })
+        }
+      }
+    }
+    if (this.textures.exists('legacy_vfx') && !this.anims.exists('legacy_vfx:pulse')) {
+      this.anims.create({
+        key: 'legacy_vfx:pulse',
+        frames: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ key: 'legacy_vfx', frame: `orb_${i}` })),
+        frameRate: 8,
+        repeat: -1,
+      })
+    }
 
     const graphics = this.make.graphics({ x: 0, y: 0 }, false)
     graphics.fillStyle(0xffffff)
