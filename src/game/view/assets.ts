@@ -12,12 +12,6 @@ export type AtlasDef = {
   animations: Record<string, AtlasAnim>
 }
 
-export type Manifest = {
-  characters: string[]
-  images: { key: string; path: string }[]
-  font: { key: string; image: string; xml: string }
-}
-
 export function atlases(scene: Phaser.Scene): Map<string, AtlasDef> {
   return scene.registry.get('atlases') as Map<string, AtlasDef>
 }
