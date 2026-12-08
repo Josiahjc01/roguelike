@@ -1,6 +1,7 @@
 import type { BossSpecialKind } from '../events/types'
 import { evaluateAutoNextGate } from './game/autoNextPolicy'
 import { drawEnemyBar } from './game/combatBars'
+import { enemyVisualScale, ENEMY_SCALE_BASE } from './game/enemyScale'
 import { formatDamageSplit, visibleKeepArcherCount } from './game/hudFormat'
 import { resolveOverlayOnEscape, sanitizeOverlayForPhase } from './game/overlayNav'
 import Phaser from 'phaser'
@@ -108,8 +109,6 @@ const HP_W = 168
 const QUICK_SLOT_W = 88
 const QUICK_SLOT_STEP = 92
 
-const ENEMY_SCALE = 1.35
-
 export class GameScene extends Phaser.Scene {
   private world!: Phaser.GameObjects.Container
   private ui = new PointerUi()
@@ -206,6 +205,7 @@ export class GameScene extends Phaser.Scene {
   private ambientMotes: Array<{ rect: Phaser.GameObjects.Rectangle; vx: number; vy: number; phase: number }> = []
   private hornRoot?: Phaser.GameObjects.Container
   private hornBg?: Phaser.GameObjects.Rectangle
+  private hornIcon?: Phaser.GameObjects.Image
   private hornLabel?: HighResText
   private warHornPulseMs = 0
   private reviveGoldFlash = 0
@@ -784,12 +784,19 @@ export class GameScene extends Phaser.Scene {
     this.hudRoot.add(toastBox)
     // Royal War Horn active ability chip (bottom HUD, left of relic slots)
     const hornBox = this.add.container(204, BOTTOM_Y + 3).setVisible(false)
-    const hornBg = this.add.rectangle(0, 0, 102, 24, 0x3b2518, 0.94).setStrokeStyle(1, 0xeab544, 0.95).setOrigin(0, 0)
+    const hornBg = this.add.rectangle(0, 0, 108, 24, 0x3b2518, 0.94).setStrokeStyle(1, 0xeab544, 0.95).setOrigin(0, 0)
     hornBox.add(hornBg)
+    // Dark chrome plate + scaled silhouette so the 20×20 horn reads at 1080p+.
+    const hornBadge = this.add.rectangle(13, 12, 20, 20, 0x1a100c, 0.98).setStrokeStyle(1, 0xffd35a, 0.95)
+    hornBox.add(hornBadge)
     if (this.textures.exists('war_horn')) {
-      hornBox.add(this.add.image(12, 12, 'war_horn').setOrigin(0.5, 0.5))
+      const shadow = this.add.image(14, 13, 'war_horn').setOrigin(0.5, 0.5).setTint(0x1a100c).setAlpha(0.55).setScale(1.55)
+      const icon = this.add.image(13, 12, 'war_horn').setOrigin(0.5, 0.5).setScale(1.55)
+      hornBox.add(shadow)
+      hornBox.add(icon)
+      this.hornIcon = icon
     }
-    const hornLabel = txt(this, 60, 12, 'HORN [Q]', 'bold', C.gold).setOrigin(0.5, 0.5)
+    const hornLabel = txt(this, 64, 12, 'HORN [Q]', 'bold', C.gold).setOrigin(0.5, 0.5)
     hornBox.add(hornLabel)
     this.hornRoot = hornBox
     this.hornBg = hornBg
@@ -1096,15 +1103,20 @@ export class GameScene extends Phaser.Scene {
           const left = Math.max(0, sim.hornSilenceUntil - sim.elapsed)
           this.setTxt(this.hornLabel, `MUTE ${left.toFixed(1)}s`)
           if (this.hornBg.fillColor !== 0x2a1a38) this.hornBg.setFillStyle(0x2a1a38, 0.96).setStrokeStyle(1, 0xb48cff, 1)
+          this.hornIcon?.setTint(0xb48cff).setScale(1.45)
         } else if (sim.warHornActive > 0) {
           this.setTxt(this.hornLabel, `ROAR ${sim.warHornActive.toFixed(1)}s`)
           if (this.hornBg.fillColor !== 0x6b2f16) this.hornBg.setFillStyle(0x6b2f16, 0.96).setStrokeStyle(1, 0xffd35a, 1)
+          const pulse = 1.55 + Math.sin(this.time.now / 120) * 0.08
+          this.hornIcon?.clearTint().setScale(pulse)
         } else if (sim.warHornCd > 0) {
           this.setTxt(this.hornLabel, `CD ${Math.ceil(sim.warHornCd)}s`)
           if (this.hornBg.fillColor !== 0x261d19) this.hornBg.setFillStyle(0x261d19, 0.85).setStrokeStyle(1, 0x6b5a4e, 0.7)
+          this.hornIcon?.setTint(0x6b5a4e).setScale(1.45)
         } else {
           this.setTxt(this.hornLabel, 'HORN [Q]')
           if (this.hornBg.fillColor !== 0x3b2518) this.hornBg.setFillStyle(0x3b2518, 0.94).setStrokeStyle(1, 0xeab544, 0.95)
+          this.hornIcon?.clearTint().setScale(1.55)
         }
       }
     } else {
@@ -1617,6 +1629,8 @@ export class GameScene extends Phaser.Scene {
         const art = arts.get(def.artKey)
         if (!art) continue
         const sprite = this.add.sprite(enemy.x, enemy.y, art.key, `${art.key}_walk_0`).setOrigin(art.pivot.x, art.pivot.y)
+        const spawnScale = enemyVisualScale(art.frameWidth, art.frameHeight)
+        sprite.setScale(spawnScale, spawnScale)
         sprite.play(`${art.key}:walk`)
         this.world.add(sprite)
         actor = { sprite, art, flash: 0, squash: 0, dying: false }
@@ -1666,11 +1680,16 @@ export class GameScene extends Phaser.Scene {
           actor.sprite.clearTint()
         }
         if (!(actor.specialLockMs && actor.specialLockMs > 0) && actor.burrow !== 'under' && actor.burrow !== 'diving') {
-          const preferAttack =
-            enemy.state === 'attack' && this.anims.exists(`${actor.art.key}:attack`)
+          const hasAttack = this.anims.exists(`${actor.art.key}:attack`)
+          const preferAttack = enemy.state === 'attack' && hasAttack
+          // Prefer attack strip on gate contact; idle is only a no-frames fallback (never walk loops).
           const animName = preferAttack ? 'attack' : enemy.state === 'attack' ? 'idle' : 'walk'
           const key = `${actor.art.key}:${animName}`
-          if (actor.sprite.anims.currentAnim?.key !== key) actor.sprite.play(key)
+          const cur = actor.sprite.anims.currentAnim?.key
+          // Don't clobber a one-shot hit/death mid-play; resume attack/idle next tick.
+          if (cur !== key && cur !== `${actor.art.key}:hit` && cur !== `${actor.art.key}:death`) {
+            actor.sprite.play(key)
+          }
         }
       }
       if (actor.burrow === 'diving' || actor.burrow === 'under' || actor.burrow === 'rising') {
@@ -1679,23 +1698,29 @@ export class GameScene extends Phaser.Scene {
       } else if (actor.sprite.alpha !== 1) {
         actor.sprite.setAlpha(1)
       }
+      const baseScale = enemyVisualScale(actor.art.frameWidth, actor.art.frameHeight)
+      const hasAttackStrip = this.anims.exists(`${actor.art.key}:attack`)
       if (actor.squash > 0) {
         actor.squash -= delta
         const k = Math.max(0, actor.squash / juice.squash.durationMs)
         actor.sprite.setScale(
-          ENEMY_SCALE * (1 + (juice.squash.scaleX - 1) * k),
-          ENEMY_SCALE * (1 + (juice.squash.scaleY - 1) * k),
+          baseScale * (1 + (juice.squash.scaleX - 1) * k),
+          baseScale * (1 + (juice.squash.scaleY - 1) * k),
         )
-      } else if (enemy.state === 'attack' && !(actor.specialLockMs && actor.specialLockMs > 0)) {
-        // Gate bite: looping squash-forward jab when no dedicated attack strip.
+      } else if (
+        enemy.state === 'attack' &&
+        !hasAttackStrip &&
+        !(actor.specialLockMs && actor.specialLockMs > 0)
+      ) {
+        // Gate bite fallback: punchy squash-forward jab when atlas has no attack frames.
         const phase = actor.attackPhase ?? 0
         const jab = Math.sin(phase * Math.PI * 2)
         actor.sprite.setScale(
-          ENEMY_SCALE * (1.08 + jab * 0.1),
-          ENEMY_SCALE * (0.88 - jab * 0.06),
+          baseScale * (1.12 + jab * 0.14),
+          baseScale * (0.82 - jab * 0.08),
         )
-      } else if (actor.sprite.scaleX !== ENEMY_SCALE || actor.sprite.scaleY !== ENEMY_SCALE) {
-        actor.sprite.setScale(ENEMY_SCALE, ENEMY_SCALE)
+      } else if (actor.sprite.scaleX !== baseScale || actor.sprite.scaleY !== baseScale) {
+        actor.sprite.setScale(baseScale, baseScale)
       }
     }
     this.bars.clear()
@@ -1705,7 +1730,7 @@ export class GameScene extends Phaser.Scene {
       this.boxes.lineStyle(1, 0xff44aa, 1)
       for (const enemy of sim.enemies) {
         const sizeKey = enemyById(enemy.defId).size
-        const size = Math.round((sizeKey === 'boss' ? 44 : sizeKey === 'elite' ? 30 : 22) * ENEMY_SCALE)
+        const size = Math.round((sizeKey === 'boss' ? 44 : sizeKey === 'elite' ? 30 : 22) * ENEMY_SCALE_BASE)
         this.boxes.strokeRect(Math.round(enemy.x - size / 2), Math.round(enemy.y - size), size, size)
       }
     }
@@ -1833,34 +1858,121 @@ export class GameScene extends Phaser.Scene {
   private spawnTowerArrow(tx: number, ty: number, originX = CASTLE_X + 22, originY = GROUND_Y - 62): void {
     const sx = originX
     const sy = originY
-    const arrow = this.add.rectangle(sx, sy, 7, 2, 0xf6e6c2, 1).setStrokeStyle(1, 0x2a1a14, 0.8).setDepth(460)
-    this.world.add(arrow)
+    const reduced = readSettings().reducedMotion
+    // Procedural bolt streak (no dedicated bolt atlas yet): dark core + bright shaft for keep-distance read.
+    const shaft = this.add.rectangle(sx, sy, reduced ? 9 : 12, reduced ? 2 : 3, 0xfff6dc, 1).setStrokeStyle(1, 0x2a1a14, 0.95).setDepth(460)
+    const tip = this.add.rectangle(sx, sy, 4, 4, 0xffd35a, 1).setDepth(461)
+    this.world.add(shaft)
+    this.world.add(tip)
+    let trail: Phaser.GameObjects.Image | undefined
+    if (!reduced && this.textures.exists('ui_kit3') && this.textures.get('ui_kit3').has('sparkle')) {
+      trail = this.add.image(sx, sy, 'ui_kit3', 'sparkle').setTint(0xf6e6c2).setAlpha(0.85).setScale(0.9).setDepth(459)
+      this.world.add(trail)
+    }
     const state = { t: 0 }
     this.tweens.add({
       targets: state,
       t: 1,
-      duration: 220,
+      duration: reduced ? 160 : 240,
       ease: 'Linear',
       onUpdate: () => {
-        if (!arrow.scene) return
+        if (!shaft.scene) return
         const u = state.t
+        const arc = Math.sin(u * Math.PI) * (reduced ? 16 : 28)
         const x = sx + (tx - sx) * u
-        const y = sy + (ty - sy) * u - Math.sin(u * Math.PI) * 28
-        arrow.setPosition(x, y)
+        const y = sy + (ty - sy) * u - arc
         const dx = tx - sx
-        const dy = ty - sy - Math.cos(u * Math.PI) * 28 * Math.PI
-        arrow.setRotation(Math.atan2(dy, dx))
+        const dy = ty - sy - Math.cos(u * Math.PI) * (reduced ? 16 : 28) * Math.PI
+        const rot = Math.atan2(dy, dx)
+        shaft.setPosition(x, y).setRotation(rot)
+        tip.setPosition(x + Math.cos(rot) * 5, y + Math.sin(rot) * 5).setRotation(rot)
+        if (trail?.scene) {
+          trail.setPosition(x - Math.cos(rot) * 8, y - Math.sin(rot) * 8).setAlpha(0.85 * (1 - u * 0.55))
+        }
       },
-      onComplete: () => arrow.destroy(),
+      onComplete: () => {
+        shaft.destroy()
+        tip.destroy()
+        trail?.destroy()
+      },
     })
   }
 
   private spawnComboCelebration(tier: 'onFire' | 'unstoppable'): void {
-    if (readSettings().reducedMotion) return
     const col = tier === 'unstoppable' ? 0xff6a3d : 0xffb830
-    const alpha = juice.comboFx?.edgeAlpha ?? 0.12
-    const vig = this.add.rectangle(320, 180, 640, 360, col, alpha).setDepth(905)
-    this.tweens.add({ targets: vig, alpha: 0, duration: 420, onComplete: () => vig.destroy() })
+    const alpha = juice.comboFx?.edgeAlpha ?? 0.16
+    const reduced = readSettings().reducedMotion
+    const edge = this.add.graphics().setDepth(905)
+    const inset = reduced ? 10 : 8
+    const thick = reduced ? 10 : tier === 'unstoppable' ? 18 : 14
+    edge.fillStyle(col, alpha)
+    edge.fillRect(0, 0, 640, thick)
+    edge.fillRect(0, 360 - thick, 640, thick)
+    edge.fillRect(0, thick, thick, 360 - thick * 2)
+    edge.fillRect(640 - thick, thick, thick, 360 - thick * 2)
+    // Soft inner lip so the frame reads as field-edge, not a flat wash.
+    edge.lineStyle(2, col, Math.min(0.55, alpha * 2.2))
+    edge.strokeRect(inset, inset, 640 - inset * 2, 360 - inset * 2)
+
+    const sparkles: Phaser.GameObjects.Image[] = []
+    const canSparkle = this.textures.exists('ui_kit3') && this.textures.get('ui_kit3').has('sparkle')
+    if (canSparkle) {
+      const spots =
+        tier === 'unstoppable'
+          ? [
+              [36, 28],
+              [604, 28],
+              [36, 332],
+              [604, 332],
+              [320, 22],
+              [320, 338],
+            ]
+          : [
+              [48, 30],
+              [592, 30],
+              [48, 330],
+              [592, 330],
+            ]
+      for (const [sx, sy] of spots) {
+        const s = this.add
+          .image(sx!, sy!, 'ui_kit3', 'sparkle')
+          .setTint(col)
+          .setDepth(906)
+          .setAlpha(reduced ? 0.9 : 1)
+          .setScale(reduced ? 1 : 1.15)
+        sparkles.push(s)
+      }
+    }
+
+    if (reduced) {
+      this.time.delayedCall(280, () => {
+        edge.destroy()
+        for (const s of sparkles) s.destroy()
+      })
+      return
+    }
+
+    this.tweens.add({
+      targets: [edge, ...sparkles],
+      alpha: 0,
+      duration: tier === 'unstoppable' ? 520 : 420,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        edge.destroy()
+        for (const s of sparkles) s.destroy()
+      },
+    })
+    if (!reduced) {
+      for (const s of sparkles) {
+        this.tweens.add({
+          targets: s,
+          scale: 1.45,
+          duration: 180,
+          yoyo: true,
+          ease: 'Sine.easeOut',
+        })
+      }
+    }
     this.juiceRig?.burst(320, 100, tier === 'unstoppable' ? 16 : 10, col)
     this.juiceRig?.nudge(tier === 'unstoppable' ? 2 : 1.2, 140)
     if (this.comboText) {
@@ -1990,6 +2102,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (!actor || actor.dying) return
     const reduced = readSettings().reducedMotion
+    const baseScale = enemyVisualScale(actor.art.frameWidth, actor.art.frameHeight)
     actor.specialLockMs = reduced ? 280 : kind === 'slam' || kind === 'colossus_slam' ? 620 : 480
     if (this.anims.exists(`${actor.art.key}:special`)) {
       actor.sprite.play(`${actor.art.key}:special`)
@@ -2000,15 +2113,15 @@ export class GameScene extends Phaser.Scene {
       actor.sprite.setTint(0xffd35a)
       this.tweens.add({
         targets: actor.sprite,
-        scaleX: ENEMY_SCALE * 1.18,
-        scaleY: ENEMY_SCALE * 1.22,
+        scaleX: baseScale * 1.18,
+        scaleY: baseScale * 1.22,
         duration: reduced ? 120 : 220,
         yoyo: true,
         ease: 'Back.easeOut',
         onComplete: () => {
           if (actor && !actor.dying) {
             actor.sprite.clearTint()
-            actor.sprite.setScale(ENEMY_SCALE, ENEMY_SCALE)
+            actor.sprite.setScale(baseScale, baseScale)
           }
         },
       })
@@ -2017,8 +2130,8 @@ export class GameScene extends Phaser.Scene {
       actor.sprite.setTint(0xb48cff)
       this.tweens.add({
         targets: actor.sprite,
-        scaleX: ENEMY_SCALE * 1.12,
-        scaleY: ENEMY_SCALE * 1.16,
+        scaleX: baseScale * 1.12,
+        scaleY: baseScale * 1.16,
         alpha: 0.7,
         duration: reduced ? 120 : 260,
         yoyo: true,
@@ -2027,7 +2140,7 @@ export class GameScene extends Phaser.Scene {
           if (actor && !actor.dying) {
             actor.sprite.clearTint()
             actor.sprite.setAlpha(1)
-            actor.sprite.setScale(ENEMY_SCALE, ENEMY_SCALE)
+            actor.sprite.setScale(baseScale, baseScale)
           }
         },
       })
@@ -2037,21 +2150,21 @@ export class GameScene extends Phaser.Scene {
       // Troll: wind-up raise → slam squash.
       this.tweens.add({
         targets: actor.sprite,
-        scaleX: ENEMY_SCALE * 0.92,
-        scaleY: ENEMY_SCALE * 1.28,
+        scaleX: baseScale * 0.92,
+        scaleY: baseScale * 1.28,
         duration: reduced ? 100 : 240,
         ease: 'Quad.easeOut',
         onComplete: () => {
           if (!actor || actor.dying) return
           this.tweens.add({
             targets: actor.sprite,
-            scaleX: ENEMY_SCALE * 1.28,
-            scaleY: ENEMY_SCALE * 0.72,
+            scaleX: baseScale * 1.28,
+            scaleY: baseScale * 0.72,
             duration: reduced ? 80 : 160,
             ease: 'Bounce.easeOut',
             yoyo: true,
             onComplete: () => {
-              if (actor && !actor.dying) actor.sprite.setScale(ENEMY_SCALE, ENEMY_SCALE)
+              if (actor && !actor.dying) actor.sprite.setScale(baseScale, baseScale)
             },
           })
           this.juiceRig?.burst(x, y - 8, reduced ? 2 : 8, 0xff7a45)
@@ -2061,8 +2174,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private gateBiteOffset(actor: Actor, delta: number): number {
-    actor.attackPhase = ((actor.attackPhase ?? 0) + delta / 420) % 1
-    return -Math.sin((actor.attackPhase ?? 0) * Math.PI * 2) * 4
+    const hasAttack = this.anims.exists(`${actor.art.key}:attack`)
+    // Slightly snappier jab when using the squash fallback (no attack strip).
+    actor.attackPhase = ((actor.attackPhase ?? 0) + delta / (hasAttack ? 420 : 340)) % 1
+    const amp = hasAttack ? 2 : 5
+    return -Math.sin((actor.attackPhase ?? 0) * Math.PI * 2) * amp
   }
 
   private moleBurrowOffset(actor: Actor): number {
@@ -2270,7 +2386,7 @@ function pickEnemy(sim: RunSim, x: number, y: number): EnemyInst | null {
     if (enemy.state === 'dead') continue
     const sizeKey = enemyById(enemy.defId).size
     const baseSz = sizeKey === 'boss' ? 48 : sizeKey === 'elite' ? 32 : 24
-    const size = Math.round(baseSz * ENEMY_SCALE)
+    const size = Math.round(baseSz * ENEMY_SCALE_BASE)
     const cx = enemy.x
     const cy = enemy.y - size * 0.45
     const dx = x - cx

@@ -1,8 +1,8 @@
 {
-  "flash": { "durationMs": 60 },
-  "squash": { "durationMs": 70, "scaleX": 1.18, "scaleY": 0.84 },
+  "flash": { "durationMs": 70 },
+  "squash": { "durationMs": 55, "scaleX": 1.24, "scaleY": 0.78 },
   "knockback": { "px": 2, "durationMs": 55 },
-  "hitstop": { "hitMs": 12, "critMs": 40, "bossDeathMs": 75, "killMs": 18, "castleMs": 22, "warHornMs": 35, "reviveMs": 50 },
+  "hitstop": { "hitMs": 14, "critMs": 42, "bossDeathMs": 75, "killMs": 18, "castleMs": 22, "warHornMs": 35, "reviveMs": 50 },
   "shake": {
     "hitPx": 1.2,
     "critPx": 2.5,
@@ -22,7 +22,7 @@
   "comboFx": {
     "onFireAt": 15,
     "unstoppableAt": 30,
-    "edgeAlpha": 0.12,
+    "edgeAlpha": 0.16,
     "sparkles": 8
   },
   "damageNumber": {
