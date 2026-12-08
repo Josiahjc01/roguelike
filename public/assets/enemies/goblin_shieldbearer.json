@@ -4,499 +4,540 @@
       "frame": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_idle_1": {
       "frame": {
-        "x": 24,
+        "x": 32,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_idle_2": {
       "frame": {
-        "x": 48,
+        "x": 64,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_idle_3": {
       "frame": {
-        "x": 72,
+        "x": 96,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_walk_0": {
       "frame": {
-        "x": 96,
+        "x": 128,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_walk_1": {
       "frame": {
-        "x": 120,
+        "x": 160,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_walk_2": {
       "frame": {
-        "x": 144,
+        "x": 192,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_walk_3": {
       "frame": {
-        "x": 168,
+        "x": 224,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_walk_4": {
       "frame": {
-        "x": 192,
+        "x": 256,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_walk_5": {
       "frame": {
-        "x": 216,
+        "x": 288,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_hit_0": {
       "frame": {
-        "x": 240,
+        "x": 320,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_hit_1": {
       "frame": {
-        "x": 264,
+        "x": 352,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_hit_2": {
       "frame": {
-        "x": 288,
+        "x": 384,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_death_0": {
       "frame": {
-        "x": 312,
+        "x": 416,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_death_1": {
       "frame": {
-        "x": 336,
+        "x": 448,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_death_2": {
       "frame": {
-        "x": 360,
+        "x": 480,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_death_3": {
       "frame": {
-        "x": 384,
+        "x": 512,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
       }
     },
     "goblin_shieldbearer_death_4": {
       "frame": {
-        "x": 408,
+        "x": 544,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "sourceSize": {
-        "w": 24,
-        "h": 24
+        "w": 32,
+        "h": 32
       },
       "pivot": {
         "x": 0.5,
-        "y": 1.0
+        "y": 1
+      }
+    },
+    "goblin_shieldbearer_attack_0": {
+      "frame": {
+        "x": 576,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    "goblin_shieldbearer_attack_1": {
+      "frame": {
+        "x": 608,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    "goblin_shieldbearer_attack_2": {
+      "frame": {
+        "x": 640,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    "goblin_shieldbearer_attack_3": {
+      "frame": {
+        "x": 672,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1
       }
     }
   },
-  "animations": {
-    "goblin_shieldbearer_idle": {
-      "key": "goblin_shieldbearer_idle",
-      "frames": [
-        "goblin_shieldbearer_idle_0",
-        "goblin_shieldbearer_idle_1",
-        "goblin_shieldbearer_idle_2",
-        "goblin_shieldbearer_idle_3"
-      ],
-      "frameRate": 10,
-      "repeat": -1
-    },
-    "goblin_shieldbearer_walk": {
-      "key": "goblin_shieldbearer_walk",
-      "frames": [
-        "goblin_shieldbearer_walk_0",
-        "goblin_shieldbearer_walk_1",
-        "goblin_shieldbearer_walk_2",
-        "goblin_shieldbearer_walk_3",
-        "goblin_shieldbearer_walk_4",
-        "goblin_shieldbearer_walk_5"
-      ],
-      "frameRate": 10,
-      "repeat": -1
-    },
-    "goblin_shieldbearer_hit": {
-      "key": "goblin_shieldbearer_hit",
-      "frames": [
-        "goblin_shieldbearer_hit_0",
-        "goblin_shieldbearer_hit_1",
-        "goblin_shieldbearer_hit_2"
-      ],
-      "frameRate": 10,
-      "repeat": 0
-    },
-    "goblin_shieldbearer_death": {
-      "key": "goblin_shieldbearer_death",
-      "frames": [
-        "goblin_shieldbearer_death_0",
-        "goblin_shieldbearer_death_1",
-        "goblin_shieldbearer_death_2",
-        "goblin_shieldbearer_death_3",
-        "goblin_shieldbearer_death_4"
-      ],
-      "frameRate": 10,
-      "repeat": 0
-    }
-  },
   "meta": {
-    "app": "hand-authored pixel grids (src/goblin_shieldbearer.py)",
-    "version": "1.0",
+    "app": "TapKeep Neon Atlas Redraw",
+    "version": "2.0",
     "image": "goblin_shieldbearer.png",
     "format": "RGBA8888",
     "size": {
-      "w": 432,
-      "h": 24
+      "w": 704,
+      "h": 32
     },
-    "scale": "1",
-    "frameSize": {
-      "w": 24,
-      "h": 24
-    },
-    "pivot": "bottom-center (originX 0.5, originY 1.0); baseline is row y=22 (feet), outline on y=23",
-    "facing": "left",
-    "flashFrame": "goblin_shieldbearer_hit_2 (cream #f8f0da silhouette)"
+    "scale": "1"
   }
 }
