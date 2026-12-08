@@ -101,7 +101,7 @@ export class BootScene extends Phaser.Scene {
       const fh = firstFrame?.height ?? 32
 
       const animDefs: Record<string, { start: number; length: number; repeat: number }> = {}
-      for (const animName of ['idle', 'walk', 'hit', 'death', 'special'] as const) {
+      for (const animName of ['idle', 'walk', 'hit', 'death', 'special', 'attack'] as const) {
         const prefix = `${key}_${animName}_`
         const matching = frameNames
           .filter((n) => n.startsWith(prefix))
@@ -110,8 +110,8 @@ export class BootScene extends Phaser.Scene {
           this.anims.create({
             key: `${key}:${animName}`,
             frames: matching.map((frame) => ({ key, frame })),
-            frameRate: animName === 'hit' ? 16 : 8,
-            repeat: animName === 'idle' || animName === 'walk' ? -1 : 0,
+            frameRate: animName === 'hit' ? 16 : animName === 'attack' ? 10 : 8,
+            repeat: animName === 'idle' || animName === 'walk' || animName === 'attack' ? -1 : 0,
           })
           animDefs[animName] = { start: 0, length: matching.length, repeat: animName === 'idle' || animName === 'walk' ? -1 : 0 }
         }

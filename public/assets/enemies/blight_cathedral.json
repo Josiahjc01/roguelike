@@ -506,8 +506,8 @@
     }
   },
   "meta": {
-    "app": "tapkeep-enemy-pack",
-    "version": "1.0",
+    "app": "TapKeep Neon Atlas Redraw",
+    "version": "2.0",
     "image": "blight_cathedral.png",
     "format": "RGBA8888",
     "size": {
