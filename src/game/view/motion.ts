@@ -99,11 +99,6 @@ export function attachLogoCritter(scene: Phaser.Scene, logo: Phaser.GameObjects.
   }
 }
 
-/** Subtle cloth wave on a flag icon (menu footer / HUD wave flag). */
-export function attachFlagWave(_scene: Phaser.Scene, _flag: Phaser.GameObjects.Image): () => void {
-  return () => {}
-}
-
 /** Candle / hearth flicker via alpha pulse. */
 export function attachFlicker(
   scene: Phaser.Scene,

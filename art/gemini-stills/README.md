@@ -8,4 +8,4 @@ Regenerate game assets:
 python3 tools/art/gemini_pack.py
 ```
 
-Outputs land under `public/assets/` (see `public/assets/gemini_manifest.json` for path → still mapping). Code loads new atlases/images from `BootScene`.
+Outputs land under `public/assets/` (menu layers, tavern/dice hubs, `dice_props`, chrome, crown-tree icons, `logo_still`). Source stills stay here — do not reintroduce unused `bg/plates/`, `gemini_npcs`, `gemini_props`, or `gemini_manifest.json` into the shipped tree. Runtime loads atlases/images from `BootScene`.

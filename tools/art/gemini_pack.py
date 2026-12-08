@@ -987,24 +987,6 @@ def chrome_still_frames() -> dict[str, Image.Image]:
     }
 
 
-def slice_npcs(menu: Image.Image, tavern: Image.Image, dice: Image.Image) -> dict[str, Image.Image]:
-    # Approximate crops from 640×360 still plates (tuned to stills 01/05/06).
-    menu_goblin = chroma_sky(crop(menu, (500, 230, 580, 320)))
-    dealer = chroma_sky(crop(dice, (220, 20, 420, 190)))
-    # Prefer dark-bg punch for tavern NPCs
-    spy = make_transparent_bg(crop(tavern, (500, 170, 620, 320)), thresh=40)
-    # If chroma left opaque wood, also soft-key very dark wood behind cloak
-    patron = make_transparent_bg(crop(tavern, (30, 170, 170, 320)), thresh=35)
-    bartender = make_transparent_bg(crop(tavern, (250, 70, 400, 250)), thresh=35)
-    return {
-        'npc_menu_goblin': menu_goblin,
-        'npc_dealer': dealer,
-        'npc_spy': spy,
-        'npc_patron_rich': patron,
-        'npc_bartender_still': bartender,
-    }
-
-
 def improve_logo(menu: Image.Image) -> Image.Image:
     # Still 01 logo bbox ~208,33 – 396,85 at 640×360
     logo = chroma_sky(crop(menu, (200, 24, 420, 92)))
@@ -1128,9 +1110,6 @@ def extend_stat_icons() -> None:
 
 def main() -> None:
     menu = load_still('01-main-menu')
-    crown = load_still('02-crown-tree')
-    wave = load_still('03-wave-cleared')
-    settings = load_still('04-settings')
     tavern = load_still('05-tavern-bar')
     dice = load_still('06-dice-gamble')
 
@@ -1147,59 +1126,16 @@ def main() -> None:
     punch_hud(dice, top=30, bottom=56).save(OUT / 'bg' / 'dice_table.png')
     print('wrote bg/tavern_hub.png, bg/dice_table.png')
 
-    # Full still plates for Art/Code reference (optional plates)
-    plates = OUT / 'bg' / 'plates'
-    plates.mkdir(parents=True, exist_ok=True)
-    for name, im in (
-        ('01_main_menu', menu),
-        ('02_crown_tree', crown),
-        ('03_wave_cleared', wave),
-        ('04_settings', settings),
-        ('05_tavern_bar', tavern),
-        ('06_dice_gamble', dice),
-    ):
-        im.save(plates / f'{name}.png')
-    print('wrote bg/plates/*')
-
-    # Still-01 wordmark with crown on T + critter on P (Design gap #1)
+    # Still-01 wordmark with crown on T + critter on P (Design gap #1).
+    # Runtime loads logo_still only (duplicate ui/logo.png removed).
     logo_still = improve_logo(menu)
     ensure(OUT / 'ui' / 'logo_still.png')
     logo_still.save(OUT / 'ui' / 'logo_still.png')
-    logo_path = OUT / 'ui' / 'logo.png'
-    # Prefer kit logo when it already has crown+critter; else use still crop
-    if logo_path.exists():
-        logo = make_transparent_bg(Image.open(logo_path).convert('RGBA'), thresh=20)
-        # keep kit if it has green critter pixels; otherwise replace with still crop
-        has_critter = any(
-            p[1] > p[0] + 20 and p[1] > p[2] + 10 and p[3] > 200
-            for p in logo.getdata()
-        )
-        if has_critter:
-            logo.save(logo_path)
-            print('wrote ui/logo.png (kit crown+critter), ui/logo_still.png')
-        else:
-            logo_still.save(logo_path)
-            print('wrote ui/logo.png from still crop (crown+critter), ui/logo_still.png')
-    else:
-        logo_still.save(logo_path)
-        print('wrote ui/logo.png from still crop')
+    print('wrote ui/logo_still.png')
 
-    # Props + NPCs
-    prop_frames = {
-        'prop_outpost': layers['prop_outpost'],
-        'prop_signpost': layers['prop_signpost'],
-        'prop_menu_goblin': layers['prop_menu_goblin'],
-        **dice_props(),
-    }
-    write_atlas(
-        OUT / 'ui' / 'gemini_props.png',
-        OUT / 'ui' / 'gemini_props.json',
-        prop_frames,
-        key='gemini_props',
-        note='Menu props + still-scale dice/cups/felt stitch + flourishes (stills 01, 06)',
-        cols=8,
-    )
-    # Dedicated dice atlas (Code PR #3 wiring)
+    # Dedicated dice atlas (Code PR #3 wiring). Gemini props/NPC atlases and
+    # bg/plates reference dumps are not shipped — BootScene loads tavern_npcs,
+    # dice_dealer, dice_props, and source stills live under art/gemini-stills/.
     write_atlas(
         OUT / 'ui' / 'dice_props.png',
         OUT / 'ui' / 'dice_props.json',
@@ -1243,16 +1179,6 @@ def main() -> None:
         + '\n'
     )
 
-    npc_frames = slice_npcs(menu, tavern, dice)
-    write_atlas(
-        OUT / 'ui' / 'gemini_npcs.png',
-        OUT / 'ui' / 'gemini_npcs.json',
-        npc_frames,
-        key='gemini_npcs',
-        note='Menu goblin, tavern NPCs, dice dealer (stills 01, 05, 06)',
-        cols=3,
-    )
-
     write_atlas(
         OUT / 'ui' / 'icons_crown_tree.png',
         OUT / 'ui' / 'icons_crown_tree.json',
@@ -1265,55 +1191,6 @@ def main() -> None:
     merge_kit_icons(extra_ui_icons())
     extend_stat_icons()
 
-    # Manifest for Code: path → still mapping
-    manifest = {
-        'still': {
-            '01-main-menu': [
-                'bg/field.png',
-                'bg/menu_sky.png',
-                'bg/menu_mountains.png',
-                'bg/menu_hills.png',
-                'bg/menu_meadow.png',
-                'bg/menu_path.png',
-                'bg/sun.png',
-                'bg/cloud.png',
-                'ui/logo.png',
-                'ui/logo_still.png',
-                'ui/gemini_props.png#prop_outpost',
-                'ui/gemini_props.png#prop_signpost',
-                'ui/gemini_npcs.png#npc_menu_goblin',
-                'ui/ui_kit3.png#icon_play|icon_tree|icon_chest|icon_book|icon_chart|icon_gear',
-            ],
-            '02-crown-tree': [
-                'ui/ui_kit3.png#modal|tile_norm|tile_gold|tile_lock|wood_frame|pip_*|icon_lock',
-                'ui/icons_crown_tree.png',
-            ],
-            '03-wave-cleared': [
-                'ui/ui_kit3.png#modal|wood_bar|icon_chest',
-                'ui/icons_stats.png',
-                'ui/ui_kit3.png#icon_heart_broken|icon_target',
-                'ui/gemini_npcs.png#npc_menu_goblin',
-            ],
-            '04-settings': [
-                'ui/ui_kit3.png#modal|icon_speaker|icon_note|icon_shake|icon_motion|icon_window',
-                'ui/ui_kit2.png#slider_*|toggle_*',
-            ],
-            '05-tavern-bar': [
-                'bg/tavern_hub.png',
-                'ui/tavern_barkeep.png',
-                'ui/gemini_npcs.png#npc_bartender_still|npc_spy|npc_patron_rich',
-                'ui/ui_kit3.png#icon_mug|icon_scroll|icon_dice|icon_back|prop_candle',
-            ],
-            '06-dice-gamble': [
-                'bg/dice_table.png',
-                'ui/gemini_npcs.png#npc_dealer',
-                'ui/gemini_props.png#dice_*|dice_cup|felt_mat|coin_stack|prop_candle|prop_lantern',
-                'ui/ui_kit3.png#icon_dice|icon_dice_pair',
-            ],
-        }
-    }
-    ensure(OUT / 'gemini_manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    print('wrote gemini_manifest.json')
     print('done')
 
 

@@ -6,6 +6,7 @@ environmental_effects.json, and public/assets/enemies/*.json.
 Exits non-zero on any orphan reference, locked event spawn, missing set piece, or missing special anim.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -74,6 +75,27 @@ def main() -> int:
             pid = pre if isinstance(pre, str) else pre["id"]
             if pid not in crown_ids:
                 errors.append(f"crown node '{node['id']}' references missing prereq '{pid}'")
+
+    # 6. public/assets orphans (BootScene explicit paths + enemy atlases + CSS fonts)
+    assets_root = ROOT / "public" / "assets"
+    boot = (ROOT / "src/game/view/BootScene.ts").read_text()
+    css = (ROOT / "src/style.css").read_text()
+    allowed: set[str] = {"art_code_wiring.json"}
+    for m in re.finditer(r"['\"]assets/([^'\"]+)['\"]", boot):
+        allowed.add(m.group(1))
+    for m in re.finditer(r"url\(['\"]?/assets/([^'\")]+)['\"]?\)", css):
+        allowed.add(m.group(1))
+    for eid, edef in enemies.items():
+        art_key = "goblin_shieldbearer" if eid == "shieldbearer" else eid
+        allowed.add(f"enemies/{art_key}.png")
+        allowed.add(f"enemies/{art_key}.json")
+    if assets_root.exists():
+        for path in assets_root.rglob("*"):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(assets_root).as_posix()
+            if rel not in allowed:
+                errors.append(f"orphan asset '{rel}' (not loaded by BootScene/CSS and not allowlisted)")
 
     if errors:
         print(f"Content lint FAILED with {len(errors)} error(s):")
