@@ -30,8 +30,11 @@ Steam achievements and cloud saves go through `src/steam/Steamworks.ts`. Phase 1
 ```bash
 npm run typecheck
 npm test
+npm run lint:content
 npm run build
 ```
+
+`lint:content` runs `tools/balance/content_lint.py` (enemy/relic/crown integrity plus orphan `public/assets` check). Vitest also covers orphans in `test/orphanAssets.test.ts`.
 
 ## Data
 
@@ -57,9 +60,11 @@ Gold is run state. Crowns and the crown tree are the meta save. Castle walls, re
 
 ## Art
 
-`npm run generate:art` redraws every sprite from `scripts/art` into `public/assets`. Each character is a JSON atlas plus a horizontal PNG strip. Pivot is bottom-center, so feet share a baseline. Standard frames, at 10 fps: idle 4, walk 6, hit 2, a white flash frame, death 5. Sizes: 24×24 grunts, 32×32 elites, 48×48 bosses, 64×80 castle. Gameplay asks for animations by name (`goblin:walk`). Swapping a PNG and its JSON does not require a code change.
+Runtime files live under `public/assets/` by domain: `enemies/`, `castle/`, `bg/`, `ui/`, `relics/`, `legacy/`, `fonts/`. Source plates for the Gemini packer stay in `art/gemini-stills/` (not shipped as plates). Every file under `public/assets` must be loaded from `BootScene` or CSS, or listed in the orphan allowlist — do not reintroduce retired scaffolding (`bg/plates/`, `gemini_manifest.json`, old `ui/gemini_*` / `ui/castle` scraps).
 
-The UI font is Pebble, an original bitmap font generated with the rest of the art. No downloaded sprites or fonts.
+Enemy atlases are JSON Hash + horizontal PNG strips. Pivot is bottom-center. Standard frames, at 10 fps: idle 4, walk 6, hit 2, a white flash frame, death 5. Sizes: 24×24 grunts, 32×32 elites, 48×48 bosses, 64×80 castle. Gameplay asks for animations by name (`goblin_grunt:walk`). Pack/validate with `tools/art/enemy_pack.py`; hub stills with `tools/art/gemini_pack.py`.
+
+The UI font is Pebble (bitmap) plus Silkscreen for CSS. No third-party sprite packs.
 
 ## Dev menu
 
@@ -69,7 +74,23 @@ Included: gold and crowns (including a 1.5M gold button so the formatter is visi
 
 ## Layout
 
-`src/game/sim` is the headless run. `src/game/view` is Phaser. `src/game/dev` is the QA bench. `electron/` is the desktop shell.
+| Area | Owns |
+| --- | --- |
+| `src/game/sim` | Headless run simulation |
+| `src/game/view` | Phaser scenes (`BootScene`, `GameScene`, `MetaScene`, …) |
+| `src/game/view/screens` | Overlay UIs (shop, tavern, settings, …) |
+| `src/game/view/game` | In-run HUD helpers |
+| `src/game/data` (+ `json/`) | Catalogs and balance JSON |
+| `src/modules` | Feature systems on the event bus (`bind.ts` wires them) |
+| `src/game/audio`, `save`, `events`, `dev` | SFX, persistence, bus, QA bench |
+| `public/assets` | Shipped art loaded at boot |
+| `art/` | Source plates / packer inputs (not a second runtime tree) |
+| `tools/art`, `tools/balance` | Packers and content lint |
+| `test/` | Vitest (includes orphan-asset guard) |
+| `docs/` | Integration notes; play/tune pointers stay in this README |
+| `electron/` | Desktop shell |
+
+Ownership rule of thumb: **data** describes content, **modules** apply rules on the bus, **view/screens** draw and call modules, **BootScene** is the only place that registers shipped asset paths.
 
 ## Data / Art Enemy Atlas Toolchain (`tools/art/enemy_pack.py`)
 
