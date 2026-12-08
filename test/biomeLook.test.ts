@@ -27,6 +27,21 @@ describe('env battlefield look', () => {
     const look = resolveEnvLook(sim, () => true)
     expect(look.biome).toBe('field_swamp')
   })
+
+  it('uses ash meadow plate from wave 45 when the texture exists', () => {
+    const sim = new RunSim({ bus: new EventBus<GameEventMap>(), rng: mulberry32(11), seed: 11 })
+    sim.wave = 45
+    const look = resolveEnvLook(sim, (key) => key === 'field_ash' || key === 'field_storm' || key === 'field_night')
+    expect(look.biome).toBe('field_ash')
+    expect(look.moteColor).toBe(0xff9a52)
+  })
+
+  it('falls back past ash when field_ash texture is missing', () => {
+    const sim = new RunSim({ bus: new EventBus<GameEventMap>(), rng: mulberry32(13), seed: 13 })
+    sim.wave = 48
+    const look = resolveEnvLook(sim, (key) => key !== 'field_ash')
+    expect(look.biome).toBe('field_storm')
+  })
 })
 
 describe('quick-buy favorites', () => {

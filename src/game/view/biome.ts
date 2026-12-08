@@ -34,7 +34,15 @@ export function resolveEnvLook(sim: RunSim, texturesExist: (key: string) => bool
   let look: EnvLook = { ...DEFAULT }
 
   // Wave-band plates when nothing stronger is owned: field → twilight (≥11) → swamp (≥16) → night (≥21).
-  if (sim.wave >= 30 && texturesExist('field_storm')) {
+  if (sim.wave >= 45 && texturesExist('field_ash')) {
+    look = {
+      ...look,
+      biome: 'field_ash',
+      moteColor: 0xff9a52,
+      moteAlpha: 0.6,
+      tint: 0xd0b098,
+    }
+  } else if (sim.wave >= 30 && texturesExist('field_storm')) {
     look = {
       ...look,
       biome: 'field_storm',
