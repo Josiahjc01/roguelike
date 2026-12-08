@@ -10,6 +10,8 @@ describe('Neon fidelity art remakes, Tavern anims (#10) & Legacy Sanctum VFX (#1
       'public/assets/bg/field_swamp.png',
       'public/assets/bg/field_night.png',
       'public/assets/legacy/legacy_sanctum.png',
+      'public/assets/bg/field_ash.png',
+      'public/assets/bg/menu_sky.png',
     ]) {
       const png = PNG.sync.read(readFileSync(rel))
       expect(png.width, rel).toBe(640)
@@ -30,12 +32,32 @@ describe('Neon fidelity art remakes, Tavern anims (#10) & Legacy Sanctum VFX (#1
       ['public/assets/bg/sun.png', 48, 48],
       ['public/assets/ui/war_horn.png', 20, 20],
       ['public/assets/bg/cloud.png', 64, 28],
+      ['public/assets/castle/keep_archer.png', 24, 24],
+      ['public/assets/bg/tavern_interior.png', 640, 294],
+      ['public/assets/bg/dice_interior.png', 640, 286],
+      ['public/assets/bg/tavern_hub.png', 640, 360],
+      ['public/assets/bg/dice_table.png', 640, 360],
     ]
     for (const [path, w, h] of specs) {
       const png = PNG.sync.read(readFileSync(path))
       expect(png.width, path).toBe(w)
       expect(png.height, path).toBe(h)
     }
+  })
+
+  it('ships hard-edge keep_archer (0/255 alpha only) and flat #aaccdf menu_sky', () => {
+    const archer = PNG.sync.read(readFileSync('public/assets/castle/keep_archer.png'))
+    for (let i = 3; i < archer.data.length; i += 4) {
+      const a = archer.data[i]!
+      expect(a === 0 || a === 255, `keep_archer soft alpha ${a}`).toBe(true)
+    }
+
+    const sky = PNG.sync.read(readFileSync('public/assets/bg/menu_sky.png'))
+    const idx = (10 * sky.width + 320) * 4
+    expect(sky.data[idx]).toBe(0xaa)
+    expect(sky.data[idx + 1]).toBe(0xcc)
+    expect(sky.data[idx + 2]).toBe(0xdf)
+    expect(sky.data[idx + 3]).toBe(0xff)
   })
 
   it('ships animated tavern_candles (4f), tavern_npcs_anim (12f), and legacy_vfx (8f) Phaser JSON Hash atlases', () => {
