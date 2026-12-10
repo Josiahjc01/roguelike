@@ -7,6 +7,7 @@ import { resolveOverlayOnEscape, sanitizeOverlayForPhase } from './game/overlayN
 import Phaser from 'phaser'
 import juice from '../data/juice.json'
 import { enemyById } from '../data/enemies'
+import { resolveFactionAtlasKey } from '../data/factionTrims'
 import { CASTLE_X, CONTACT_X, GROUND_Y } from '../data/layout'
 import { RELICS, relicById } from '../data/relics'
 import { upgradeById, upgradeRequirementsMet } from '../data/upgrades'
@@ -1626,7 +1627,8 @@ export class GameScene extends Phaser.Scene {
       let actor = this.actors.get(enemy.uid)
       if (!actor) {
         const def = enemyById(enemy.defId)
-        const art = arts.get(def.artKey)
+        const atlasKey = resolveFactionAtlasKey(def.artKey, def.faction)
+        const art = arts.get(atlasKey) ?? arts.get(def.artKey)
         if (!art) continue
         const sprite = this.add.sprite(enemy.x, enemy.y, art.key, `${art.key}_walk_0`).setOrigin(art.pivot.x, art.pivot.y)
         const spawnScale = enemyVisualScale(art.frameWidth, art.frameHeight)

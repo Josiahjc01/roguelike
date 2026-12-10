@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
 import { describe, expect, it } from 'vitest'
+import { FACTION_TRIM_ATLAS_KEYS, resolveFactionAtlasKey } from '../src/game/data/factionTrims'
 
 describe('Neon fidelity art remakes, Tavern anims (#10) & Legacy Sanctum VFX (#19)', () => {
   it('ships crisp 640x360 biome plates with unified #aaccdf sky token on field.png', () => {
@@ -77,5 +78,57 @@ describe('Neon fidelity art remakes, Tavern anims (#10) & Legacy Sanctum VFX (#1
         expect(f.frame.y + f.frame.h).toBeLessThanOrEqual(png.height)
       }
     }
+  })
+})
+
+describe('Neon remaining Must pack (#2, #3, #6, #7, #8, #9)', () => {
+  it('enforces hard 0/255 alpha across remade castle, menu stack, storm plate, UI chrome, and tavern anims', () => {
+    // font_ui.png was listed in INTEGRATION Must #6 but not shipped in the zip; keep existing
+    // bitmap font and omit it from this remake hard-alpha sweep.
+    const hardAlphaFiles = [
+      'public/assets/castle/castle_tiers.png',
+      'public/assets/bg/menu_mountains.png',
+      'public/assets/bg/menu_hills.png',
+      'public/assets/bg/menu_meadow.png',
+      'public/assets/bg/menu_path.png',
+      'public/assets/bg/field_storm.png',
+      'public/assets/ui/ui_kit2.png',
+      'public/assets/ui/ui_kit3.png',
+      'public/assets/ui/chrome_still.png',
+      'public/assets/ui/frame_riveted.png',
+      'public/assets/ui/tavern_npcs_anim.png',
+      'public/assets/ui/tavern_candles.png',
+      'public/assets/enemies/factions/faction_trims.png',
+    ]
+    for (const rel of hardAlphaFiles) {
+      const png = PNG.sync.read(readFileSync(rel))
+      let midAlpha = 0
+      for (let i = 3; i < png.data.length; i += 4) {
+        const a = png.data[i]
+        if (a > 0 && a < 255) midAlpha++
+      }
+      expect(midAlpha, `${rel} mid-alpha pixels`).toBe(0)
+    }
+  })
+
+  it('ships Must #7 faction trim atlases (9 variants + 7 prop overlays) with valid JSON/PNG sync', () => {
+    expect(resolveFactionAtlasKey('goblin_grunt', 'goblin_court')).toBe('goblin_grunt__goblin_court')
+    expect(resolveFactionAtlasKey('goblin_king', 'goblin_court')).toBe('goblin_king')
+
+    for (const key of FACTION_TRIM_ATLAS_KEYS) {
+      const json = JSON.parse(readFileSync(`public/assets/enemies/factions/${key}.json`, 'utf8')) as {
+        frames: Record<string, { frame: { x: number; y: number; w: number; h: number } }>
+        meta: { size: { w: number; h: number } }
+      }
+      const png = PNG.sync.read(readFileSync(`public/assets/enemies/factions/${key}.png`))
+      expect(png.width, key).toBe(json.meta.size.w)
+      expect(png.height, key).toBe(json.meta.size.h)
+      expect(Object.keys(json.frames).some((n) => n.startsWith(`${key}_idle_`)), key).toBe(true)
+    }
+
+    const propsJson = JSON.parse(readFileSync('public/assets/enemies/factions/faction_trims.json', 'utf8')) as {
+      frames: Record<string, unknown>
+    }
+    expect(Object.keys(propsJson.frames).length).toBe(7)
   })
 })
