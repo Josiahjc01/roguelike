@@ -6,12 +6,17 @@ This document maps TapKeep's current architecture (Phaser 3.90 + TypeScript + Vi
 
 ## 1. Steamworks SDK & Electron Integration
 
-- **Recommended Bridge:** `steamworks.js` (Rust/N-API native addon for Electron) initialized in Electron's main process **before** `BrowserWindow` creation so the Steam Overlay hooks cleanly into Chromium/ANGLE.
-- **IPC Surface (`preload.ts`):** Expose a narrow read/write bridge:
+- **Recommended Bridge:** `steamworks.js` (Rust/N-API native addon for Electron) initialized in Electron's main process **before** `BrowserWindow` creation so the Steam Overlay hooks cleanly into Chromium/ANGLE. Declared as an `optionalDependency` so installs/CI still succeed when the native addon cannot load.
+- **Shipped skeleton (code):**
+  - `electron/main.cjs` — `try/catch` `steamworks.init(TAPKEEP_STEAM_APP_ID || 480)`; IPC for unlock / overlay / id / language / cloud.
+  - `electron/preload.cjs` — `window.tapkeepShell.steam` bridge.
+  - `src/steam/Steamworks.ts` — `createSteamClient()` with safe browser/Vitest no-ops.
+  - `src/steam/bindSteam.ts` — `onAchievement` → unlock + boot replay of `save.data.achievements`; overlay poll pauses `RunSim`.
+- **IPC Surface (`preload.cjs`):** Expose a narrow read/write bridge:
   - `steam.unlockAchievement(id: string)` → maps 1-to-1 from `src/modules/achievements.ts` IDs.
-  - `steam.isOverlayEnabled()` → auto-pause `RunSim` (`sim.paused = true`) when `GAME_OVERLAY_ACTIVATED` fires.
+  - `steam.isOverlayEnabled()` → auto-pause `RunSim` (`sim.paused = true`) while the overlay is up.
   - `steam.getSteamId()` / `steam.getLanguage()` → display/telemetry hooks.
-- **Dev Fallback:** Keep `steam_appid.txt` (480 for Spacewar testing, replaced by your real AppID before Depot upload) out of production bundles and gracefully no-op in browser/Vitest builds.
+- **Dev Fallback:** Keep `steam_appid.txt` (480 for Spacewar testing, replaced by your real AppID before Depot upload) out of production bundles (gitignored) and gracefully no-op in browser/Vitest/non-Steam portable builds.
 
 ---
 

@@ -447,7 +447,7 @@ export function registerBuiltInCommands(): void {
     ['settings', 'Settings (run)'],
     ['stats', 'Stats (run)'],
     ['retreat', 'Retreat confirm'],
-    ['quit', 'Save and quit'],
+    ['quit', 'Save & exit to menu'],
     ['gameover', 'Game over'],
   ]
   for (const [id, label] of screens) {

@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('tapkeepShell', {
   steam: {
     available: Boolean(ipcRenderer.sendSync('tapkeep:steam:available')),
     unlockAchievement: (id) => ipcRenderer.invoke('tapkeep:steam:unlock', id),
+    isOverlayEnabled: () => Boolean(ipcRenderer.sendSync('tapkeep:steam:overlay')),
+    getSteamId: () => ipcRenderer.sendSync('tapkeep:steam:id'),
+    getLanguage: () => ipcRenderer.sendSync('tapkeep:steam:language'),
     readCloud: (name) => ipcRenderer.invoke('tapkeep:steam:readCloud', name),
     writeCloud: (name, data) => ipcRenderer.invoke('tapkeep:steam:writeCloud', name, data),
   },

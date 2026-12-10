@@ -20,6 +20,9 @@
     "break_eternity.js": "^2.2.2",
     "phaser": "3.90.0"
   },
+  "optionalDependencies": {
+    "steamworks.js": "0.4.0"
+  },
   "devDependencies": {
     "@types/node": "^22.15.21",
     "@types/pngjs": "^6.0.5",

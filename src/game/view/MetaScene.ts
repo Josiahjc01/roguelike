@@ -33,7 +33,10 @@ export class MetaScene extends Phaser.Scene {
   private clouds: Phaser.GameObjects.Image[] = []
   private confirm: 'none' | 'newRun' | 'reset' | 'quit' = 'none'
   private off: Array<() => void> = []
+  /** Overlay-only (logo critter, panel flourishes) — cleared on every redraw. */
   private ambientStop: Array<() => void> = []
+  /** Meadow backdrop ambient — survives overlay redraw; rebuilt only on Reduced Motion flips. */
+  private meadowStop: Array<() => void> = []
 
   constructor() {
     super('meta')
@@ -48,7 +51,7 @@ export class MetaScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.setRoundPixels(true)
     this.drawMeadowBackdrop()
-    this.root = this.add.container(0, 0)
+    this.root = this.add.container(0, 0).setDepth(10)
     session.pointer = (pointer, phase) => {
       if (phase === 'down') this.ui.down(pointer.id, pointer.x, pointer.y)
       if (phase === 'move') this.ui.move(pointer.id, pointer.x, pointer.y)
@@ -65,9 +68,17 @@ export class MetaScene extends Phaser.Scene {
     window.addEventListener('keydown', onKey)
     this.off.push(
       () => window.removeEventListener('keydown', onKey),
+      session.bus.on('onSettingsChanged', (patch) => {
+        if (patch.reducedMotion === undefined) return
+        // Rebuild meadow ambient so sun/clouds honor Reduced Motion without destroying on overlay redraw.
+        this.clearMeadow()
+        this.drawMeadowBackdrop()
+        this.root.setDepth(10)
+      }),
     )
     this.events.once('shutdown', () => {
       this.clearAmbient()
+      this.clearMeadow()
       for (const unsub of this.off) unsub()
       this.off = []
       if (session.pointer) session.pointer = null
@@ -92,17 +103,30 @@ export class MetaScene extends Phaser.Scene {
     this.ambientStop = []
   }
 
+  private clearMeadow(): void {
+    for (const stop of this.meadowStop) stop()
+    this.meadowStop = []
+    this.clouds = []
+  }
+
   private attachSun(x: number, y: number): void {
+    const reduced = prefersReducedMotion()
     if (this.textures.exists('sun')) {
-      const sun = this.add.image(x, y, 'sun').setOrigin(0.5, 0.5)
-      this.ambientStop.push(() => sun.destroy())
-      if (!prefersReducedMotion()) {
+      const sun = this.add.image(x, y, 'sun').setOrigin(0.5, 0.5).setDepth(1)
+      this.meadowStop.push(() => {
+        this.tweens.killTweensOf(sun)
+        sun.destroy()
+      })
+      if (!reduced) {
         this.tweens.add({ targets: sun, angle: 10, duration: 4800, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
       }
     }
-    const sunPulse = this.add.circle(x, y, 22, C.sky, 0.18).setOrigin(0.5, 0.5)
-    this.ambientStop.push(() => sunPulse.destroy())
-    if (!prefersReducedMotion()) {
+    const sunPulse = this.add.circle(x, y, 22, C.sky, 0.18).setOrigin(0.5, 0.5).setDepth(1)
+    this.meadowStop.push(() => {
+      this.tweens.killTweensOf(sunPulse)
+      sunPulse.destroy()
+    })
+    if (!reduced) {
       this.tweens.add({ targets: sunPulse, scale: 1.22, alpha: 0.08, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
     }
   }
@@ -112,31 +136,43 @@ export class MetaScene extends Phaser.Scene {
    * icon-grid bleed called out in Art fidelity notes). Layer live clouds + props on top.
    */
   private drawMeadowBackdrop(): void {
+    const track = (go: Phaser.GameObjects.GameObject) => {
+      this.meadowStop.push(() => go.destroy())
+    }
     if (this.textures.exists('field')) {
       // Full-bleed cover: scale to fill 640×360 (crop overflow) so path/grass never leave a hole.
       const W = LAYOUT.bufferW
       const H = LAYOUT.bufferH
-      this.add.rectangle(0, 0, W, H, 0x6b4a32).setOrigin(0, 0)
+      const fill = this.add.rectangle(0, 0, W, H, 0x6b4a32).setOrigin(0, 0).setDepth(0)
+      track(fill)
       const src = this.textures.get('field').getSourceImage() as HTMLImageElement | HTMLCanvasElement
       const scale = Math.max(W / src.width, H / src.height)
       const dw = Math.ceil(src.width * scale)
       const dh = Math.ceil(src.height * scale)
-      this.add.image(W / 2, H / 2, 'field').setOrigin(0.5, 0.5).setDisplaySize(dw, dh)
-      this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0).setAlpha(0.85))
+      track(this.add.image(W / 2, H / 2, 'field').setOrigin(0.5, 0.5).setDisplaySize(dw, dh).setDepth(0))
+      this.clouds = [40, 210, 420, 560].map((x, i) => {
+        const c = this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0).setAlpha(0.85).setDepth(1)
+        track(c)
+        return c
+      })
       this.attachSun(582, 48)
       // Art #5 field already paints outpost/sign/goblin; skip duplicate props when field is continuous.
       return
     }
     // Fallback layered meadow if field.png missing
     for (const key of ['menu_sky', 'menu_mountains', 'menu_hills', 'menu_meadow', 'menu_path'] as const) {
-      if (this.textures.exists(key)) this.add.image(0, 0, key).setOrigin(0, 0)
+      if (this.textures.exists(key)) track(this.add.image(0, 0, key).setOrigin(0, 0).setDepth(0))
     }
-    this.clouds = [40, 210, 420, 560].map((x, i) => this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0))
+    this.clouds = [40, 210, 420, 560].map((x, i) => {
+      const c = this.add.image(x, 22 + (i % 2) * 14, 'cloud').setOrigin(0, 0).setDepth(1)
+      track(c)
+      return c
+    })
     this.attachSun(582, 48)
     const best = session.save?.data.bestWave ?? 0
     const tier = TIERS[Math.max(0, Math.min(TIERS.length - 1, Math.floor(best / 10)))]
     if (this.textures.exists('castle_tiers')) {
-      this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', `${tier}_pristine`).setOrigin(0.5, 1)
+      track(this.add.sprite(CASTLE_X, GROUND_Y, 'castle_tiers', `${tier}_pristine`).setOrigin(0.5, 1).setDepth(2))
     }
     const arts = atlases(this)
     const seen = session.save?.data.discovered ?? []
@@ -145,7 +181,8 @@ export class MetaScene extends Phaser.Scene {
       .forEach((enemy, i) => {
         const art = arts.get(enemy.artKey)
         if (!art) return
-        const s = this.add.sprite(520 + i * 34, GROUND_Y + (i % 2) * 6, art.key, `${art.key}_idle_0`).setOrigin(art.pivot.x, art.pivot.y).setFlipX(false)
+        const s = this.add.sprite(520 + i * 34, GROUND_Y + (i % 2) * 6, art.key, `${art.key}_idle_0`).setOrigin(art.pivot.x, art.pivot.y).setFlipX(false).setDepth(2)
+        track(s)
         playNpcIdle(s, art.key, i % 2)
       })
   }
@@ -389,10 +426,14 @@ export class MetaScene extends Phaser.Scene {
     } else if (this.confirm === 'quit') {
       drawConfirm(this.ctx(), {
         title: 'Quit Tapkeep?',
-        body: 'Your progress is saved. The goblins will wait.',
+        body: 'Meta progress is already on disk. Any mid-wave run is saved before the app closes.',
         yes: 'Quit',
         no: 'Stay',
-        onYes: () => desktopShell()?.quit?.(),
+        onYes: () => {
+          const sim = session.sim
+          if (sim && sim.phase !== 'ended') session.save?.saveActiveRun(sim.exportRunState())
+          void session.save?.persist().finally(() => desktopShell()?.quit?.())
+        },
         onNo: () => this.go('main'),
       })
     }

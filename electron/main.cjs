@@ -2,9 +2,11 @@ const { app, BrowserWindow, ipcMain, screen } = require('electron')
 const fs = require('fs/promises')
 const path = require('path')
 
+/** Spacewar (480) for local Steam overlay tests; set TAPKEEP_STEAM_APP_ID before depot upload. */
 const STEAM_APP_ID = Number(process.env.TAPKEEP_STEAM_APP_ID || 480)
 let steamClient = null
 try {
+  // Optional native addon — absent in browser builds and when Steam isn't running.
   const steamworks = require('steamworks.js')
   steamClient = steamworks.init(STEAM_APP_ID)
 } catch {
@@ -60,7 +62,48 @@ ipcMain.on('tapkeep:steam:available', (event) => {
 
 ipcMain.handle('tapkeep:steam:unlock', (_event, id) => {
   if (!steamClient) return false
-  return Boolean(steamClient.achievement.activate(String(id)))
+  try {
+    return Boolean(steamClient.achievement.activate(String(id)))
+  } catch {
+    return false
+  }
+})
+
+ipcMain.on('tapkeep:steam:overlay', (event) => {
+  if (!steamClient) {
+    event.returnValue = false
+    return
+  }
+  try {
+    // steamworks.js exposes overlay activity via overlay.* when present.
+    event.returnValue = Boolean(steamClient.overlay?.isEnabled?.() ?? steamClient.overlay?.enabled)
+  } catch {
+    event.returnValue = false
+  }
+})
+
+ipcMain.on('tapkeep:steam:id', (event) => {
+  if (!steamClient) {
+    event.returnValue = null
+    return
+  }
+  try {
+    event.returnValue = String(steamClient.localplayer?.getSteamId?.()?.steamId64 ?? '') || null
+  } catch {
+    event.returnValue = null
+  }
+})
+
+ipcMain.on('tapkeep:steam:language', (event) => {
+  if (!steamClient) {
+    event.returnValue = null
+    return
+  }
+  try {
+    event.returnValue = String(steamClient.apps?.currentGameLanguage?.() ?? '') || null
+  } catch {
+    event.returnValue = null
+  }
 })
 
 ipcMain.handle('tapkeep:steam:readCloud', (_event, name) => {

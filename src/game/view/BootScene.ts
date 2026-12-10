@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { audio, bindAudio } from '../audio/sfx'
 import { applyStartupDisplay, musicGain, sfxGain } from '../../modules/settings'
 import { bindModules } from '../../modules/bind'
+import { bindSteam } from '../../steam/bindSteam'
 import { ENEMIES } from '../data/enemies'
 import { createSaveBackend } from '../save/storage'
 import { SaveGame } from '../save/save'
@@ -26,6 +27,8 @@ export class BootScene extends Phaser.Scene {
     session.showFps = session.save.data.showFps
     applyStartupDisplay()
     bindModules(session.bus)
+    // Steamworks no-ops when the Electron bridge / Steam client is absent.
+    bindSteam(session.bus)
 
     const enemyKeys = ENEMIES.map((e) => e.artKey)
     const defs = new Map<string, AtlasDef>()
