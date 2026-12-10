@@ -5,3 +5,5 @@ release
 *.log
 .vite
 art/preview.png
+# Local Steam overlay test id (Spacewar 480). Never ship a real AppID in the portable bundle.
+steam_appid.txt

@@ -15,7 +15,7 @@ import { session } from '../session'
 import type { EnemyInst, RunSim } from '../sim/sim'
 import { AUTO_TAP_CAP, crownsFor } from '../balance'
 import { DEFAULT_QUICK_BUY } from '../save/save'
-import { desktopShell, readSettings } from '../../modules/settings'
+import { readSettings } from '../../modules/settings'
 import { atlases, type AtlasDef } from './assets'
 import { resolveEnvLook, type EnvLook } from './biome'
 import { attachJuice, type Juice } from './juice'
@@ -1473,9 +1473,9 @@ export class GameScene extends Phaser.Scene {
         drawConfirm(
           { ...ctx, close: back },
           {
-            title: desktopShell() ? 'Save & quit?' : 'Save & exit?',
-            body: 'Your run is saved at the start of this wave. Resume it from the main menu.',
-            yes: 'Save & quit',
+            title: 'Save & exit to menu?',
+            body: 'Your run is saved at the start of this wave. Resume it from the main menu. Use Quit on the title screen to close the app.',
+            yes: 'Exit to menu',
             no: 'Stay',
             danger: false,
             onYes: () => this.saveAndExit(),

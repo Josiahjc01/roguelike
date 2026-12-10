@@ -27,6 +27,6 @@ export function drawPause(
   add('Settings', I.gear, 'brown', o.onSettings)
   add('Stats', I.chart, 'brown', o.onStats)
   add('Retreat (end run)', I.flag, 'red', o.onRetreat)
-  add('Save and quit', I.door, 'brown', o.onQuit)
+  add('Save & exit to menu', I.door, 'brown', o.onQuit)
   playModalEnter(scene, root)
 }

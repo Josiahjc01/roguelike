@@ -8,6 +8,7 @@ import { DevScene } from './game/view/DevScene'
 import { GameScene } from './game/view/GameScene'
 import { MetaScene } from './game/view/MetaScene'
 import { layoutCanvas } from './game/view/scale'
+import { attachGamepadBridge } from './game/view/gamepad'
 import { readSettings } from './modules/settings'
 import { C, hex } from './game/view/theme'
 import './style.css'
@@ -69,6 +70,7 @@ const relayout = () => {
   applyFpsLimit()
 }
 game.events.once(Phaser.Core.Events.READY, relayout)
+attachGamepadBridge()
 window.addEventListener('pointerdown', () => audio.unlock())
 window.addEventListener('resize', relayout)
 window.visualViewport?.addEventListener('resize', relayout)

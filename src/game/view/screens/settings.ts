@@ -198,7 +198,9 @@ export function drawSettings(
       onPress: ctx.close,
     })
   }
-  if (desktopShell()) root.add(txt(scene, f.left, f.y + f.h - 14, 'Desktop build', 'body', C.woodMid))
+  if (desktopShell()) {
+    root.add(txt(scene, f.left, f.y + f.h - 14, 'Desktop · save in app data folder', 'body', C.woodMid))
+  }
 
   if (opts.confirming) {
     const c = modal(scene, root, ui, { w: 320, h: 120, title: S.resetSave, dim: 0.5 })
