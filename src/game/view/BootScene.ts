@@ -4,6 +4,7 @@ import { applyStartupDisplay, musicGain, sfxGain } from '../../modules/settings'
 import { bindModules } from '../../modules/bind'
 import { bindSteam } from '../../steam/bindSteam'
 import { ENEMIES } from '../data/enemies'
+import { FACTION_TRIM_ATLAS_KEYS } from '../data/factionTrims'
 import { createSaveBackend } from '../save/storage'
 import { SaveGame } from '../save/save'
 import { session } from '../session'
@@ -64,6 +65,18 @@ export class BootScene extends Phaser.Scene {
       loader.atlas('relics', 'assets/relics/relics.png', 'assets/relics/relics.json')
       loader.atlas('relic_frames', 'assets/relics/relic_frames.png', 'assets/relics/relic_frames.json')
       loader.atlas('chest_chamber', 'assets/relics/chest_chamber.png', 'assets/relics/chest_chamber.json')
+      // Must #7 — Faction trim kits (Goblin Court / Spore Cabal / Iron Legion)
+      // Explicit asset path strings so orphanAssets / content_lint scanners stay green.
+      loader.atlas('faction_trims', 'assets/enemies/factions/faction_trims.png', 'assets/enemies/factions/faction_trims.json')
+      loader.atlas('goblin_grunt__goblin_court', 'assets/enemies/factions/goblin_grunt__goblin_court.png', 'assets/enemies/factions/goblin_grunt__goblin_court.json')
+      loader.atlas('goblin_sprinter__goblin_court', 'assets/enemies/factions/goblin_sprinter__goblin_court.png', 'assets/enemies/factions/goblin_sprinter__goblin_court.json')
+      loader.atlas('frenzy_raider__goblin_court', 'assets/enemies/factions/frenzy_raider__goblin_court.png', 'assets/enemies/factions/frenzy_raider__goblin_court.json')
+      loader.atlas('mushroom_shaman__spore_cabal', 'assets/enemies/factions/mushroom_shaman__spore_cabal.png', 'assets/enemies/factions/mushroom_shaman__spore_cabal.json')
+      loader.atlas('briar_mite__spore_cabal', 'assets/enemies/factions/briar_mite__spore_cabal.png', 'assets/enemies/factions/briar_mite__spore_cabal.json')
+      loader.atlas('hex_channeler__spore_cabal', 'assets/enemies/factions/hex_channeler__spore_cabal.png', 'assets/enemies/factions/hex_channeler__spore_cabal.json')
+      loader.atlas('goblin_shieldbearer__iron_legion', 'assets/enemies/factions/goblin_shieldbearer__iron_legion.png', 'assets/enemies/factions/goblin_shieldbearer__iron_legion.json')
+      loader.atlas('iron_warden__iron_legion', 'assets/enemies/factions/iron_warden__iron_legion.png', 'assets/enemies/factions/iron_warden__iron_legion.json')
+      loader.atlas('aegis_warden__iron_legion', 'assets/enemies/factions/aegis_warden__iron_legion.png', 'assets/enemies/factions/aegis_warden__iron_legion.json')
 
       // Backgrounds — layered meadow (still 01) + tavern/dice hubs
       loader.image('field', 'assets/bg/field.png')
@@ -97,7 +110,7 @@ export class BootScene extends Phaser.Scene {
     })
 
     // Build AtlasDef metadata and animations from loaded JSON Hash atlases
-    for (const key of enemyKeys) {
+    const registerEnemyAtlas = (key: string, imageRel: string) => {
       const tex = this.textures.get(key)
       const frameNames = tex.getFrameNames().filter((n) => n !== '__BASE')
       const firstFrame = frameNames[0] ? tex.get(frameNames[0]) : null
@@ -123,13 +136,19 @@ export class BootScene extends Phaser.Scene {
 
       defs.set(key, {
         key,
-        image: `enemies/${key}.png`,
+        image: imageRel,
         frameWidth: fw,
         frameHeight: fh,
         pivot: { x: 0.5, y: 1 },
         fps: 8,
         animations: animDefs,
       })
+    }
+    for (const key of enemyKeys) {
+      registerEnemyAtlas(key, `enemies/${key}.png`)
+    }
+    for (const key of FACTION_TRIM_ATLAS_KEYS) {
+      registerEnemyAtlas(key, `enemies/factions/${key}.png`)
     }
     this.registry.set('atlases', defs)
 
