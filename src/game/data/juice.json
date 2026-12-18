@@ -54,15 +54,17 @@
   "relic": { "bobPx": 2, "pickupDelayMs": 3000, "flyMs": 280 },
   "combo": { "windowMs": 550, "maxPitchStep": 10, "pitchPerHit": 0.03 },
   "dice": {
-    "tumbleMs": 900,
+    "tumbleMs": 1100,
     "settleMs": 140,
-    "staggerMs": 70,
+    "staggerMs": 55,
     "liftPx": 36,
-    "shakeMs": 280,
-    "dumpMs": 220,
-    "hopMs": 160,
-    "hopCount": 3,
-    "hopPx": 16,
-    "cupLiftPx": 22
+    "gatherMs": 200,
+    "shakeMs": 320,
+    "pourMs": 180,
+    "dumpMs": 240,
+    "hopMs": 150,
+    "hopCount": 2,
+    "hopPx": 14,
+    "cupLiftPx": 18
   }
 }

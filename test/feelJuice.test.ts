@@ -39,6 +39,7 @@ describe('feel / juice backlog', () => {
       expect(SFX[id].volume).toBeGreaterThan(0)
     }
     expect(juice.dice.shakeMs).toBeGreaterThan(0)
+    expect(juice.dice.pourMs).toBeGreaterThan(0)
     expect(juice.dice.hopCount).toBeGreaterThan(0)
   })
 
