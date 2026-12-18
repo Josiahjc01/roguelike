@@ -200,11 +200,12 @@ export function playNpcIdle(sprite: Phaser.GameObjects.Sprite, artKey: string, s
 
 export type DieTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Container
 
-/** Animation beats for dice SFX sync (toss → felt hit → final rest). */
+/** Animation beats for dice SFX sync (cast start → felt skitter → face lock). */
 export type DiceBeat = 'toss' | 'bounce' | 'settle'
 
 /**
- * Soft toss → tumble → felt bounce → settle (Sine/Quad easing, gentle squash).
+ * Felt-cast roll (v2): wind-up shake → lateral cast arc → skitter hops → face lock.
+ * No drop shadows — airborne read comes from scale pop only.
  * Reduced motion snaps faces. Accepts Art prop Images or pip Containers.
  */
 export function tumbleDice(
@@ -226,7 +227,6 @@ export function tumbleDice(
       die.x = homeX
       const settleY = (die.getData('settleY') as number | undefined) ?? die.y
       die.y = settleY
-      syncDieShadow(die, 1)
       const face = settled[i] ?? 1
       die.setData('face', face)
       paintDieFace(die, face)
@@ -237,27 +237,31 @@ export function tumbleDice(
     finish()
     return
   }
-  const tossMs = juice.dice?.tossMs ?? 360
-  const fallMs = juice.dice?.fallMs ?? 300
-  const bounceMs = juice.dice?.bounceMs ?? 260
-  const settleMs = juice.dice?.settleMs ?? 300
-  const staggerMs = juice.dice?.staggerMs ?? 55
-  const liftPx = juice.dice?.liftPx ?? 40
-  const bounceLift = juice.dice?.bounceLiftPx ?? 9
+  const windupMs = juice.dice?.windupMs ?? 160
+  const castMs = juice.dice?.castMs ?? 420
+  const skitterMs = juice.dice?.skitterMs ?? 280
+  const lockMs = juice.dice?.lockMs ?? juice.dice?.settleMs ?? 180
+  const staggerMs = juice.dice?.staggerMs ?? 40
+  const castArc = juice.dice?.castArcPx ?? juice.dice?.liftPx ?? 52
+  const skitterHop = juice.dice?.skitterHopPx ?? 11
   let pending = dice.length
   dice.forEach((die, i) => {
     const delay = i * staggerMs
     const settleY = (die.getData('settleY') as number | undefined) ?? die.y
     const homeX = (die.getData('homeX') as number | undefined) ?? die.x
     const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
-    const peakY = settleY - liftPx - (i % 2 === 0 ? 5 : 0)
-    const scatter = (i % 2 === 0 ? -1 : 1) * (4 + (i % 3) * 2)
-    const spinTotal = 360 * (1.35 + (i % 2) * 0.35) + (settled[i] ?? 1) * 12
+    // Cast from a gather point toward home — reads as pouring onto the felt, not a vertical toss.
+    const gatherX = 320 + (i - (dice.length - 1) / 2) * 10
+    const gatherY = settleY - 6
+    const dir = homeX >= 320 ? 1 : -1
+    const castFromX = gatherX - dir * (28 + i * 8)
+    const midX = (castFromX + homeX) * 0.5 + dir * 6
+    const spin = (dir > 0 ? 1 : -1) * (420 + (settled[i] ?? 1) * 35 + i * 40)
     let lastFaceAt = 0
-    const scrambleFace = (force = false) => {
+    const scrambleFace = () => {
       if (!die.scene) return
       const now = scene.time.now
-      if (!force && now - lastFaceAt < 55) return
+      if (now - lastFaceAt < 48) return
       lastFaceAt = now
       paintDieFace(die, 1 + Math.floor(Math.random() * sides))
     }
@@ -266,84 +270,130 @@ export function tumbleDice(
     die.x = homeX
     die.y = settleY
     die.setScale(baseScale)
-    die.setAngle(-10 + i * 8)
-    syncDieShadow(die, 1)
+    die.setAngle(0)
 
     scene.time.delayedCall(delay, () => {
       if (!die.scene) return
       onBeat?.('toss', i)
-      // 1) Soft toss up (Sine) — no hard Cubic snap.
+      // 1) Wind-up: pull to gather + rattle.
       scene.tweens.add({
         targets: die,
-        y: peakY,
-        x: homeX + scatter,
-        angle: spinTotal * 0.45,
-        scaleX: baseScale * 1.05,
-        scaleY: baseScale * 1.05,
-        duration: tossMs,
-        ease: 'Sine.easeOut',
-        onUpdate: () => {
-          if (!die.scene) return
-          scrambleFace()
-          const t = Math.max(0, Math.min(1, (settleY - die.y) / (liftPx + 8)))
-          syncDieShadow(die, 0.28 + t * 0.4)
-        },
+        x: castFromX,
+        y: gatherY,
+        angle: -18 * dir,
+        scaleX: baseScale * 0.94,
+        scaleY: baseScale * 1.04,
+        duration: Math.floor(windupMs * 0.55),
+        ease: 'Quad.easeOut',
         onComplete: () => {
           if (!die.scene) return
-          // 2) Gravity fall onto felt.
           scene.tweens.add({
             targets: die,
-            y: settleY,
-            angle: spinTotal * 0.85,
-            scaleX: baseScale * 1.02,
-            scaleY: baseScale * 0.94,
-            duration: fallMs,
-            ease: 'Quad.easeIn',
-            onUpdate: () => {
-              if (!die.scene) return
-              scrambleFace()
-              syncDieShadow(die, 0.55)
-            },
+            x: castFromX + dir * 3,
+            angle: 14 * dir,
+            duration: Math.floor(windupMs * 0.45),
+            ease: 'Sine.easeInOut',
+            yoyo: true,
+            onUpdate: () => scrambleFace(),
             onComplete: () => {
               if (!die.scene) return
-              onBeat?.('bounce', i)
-              // 3) Soft felt rebound (gentle squash, no stiff Back overshoot).
-              const upMs = Math.floor(bounceMs * 0.42)
+              // 2) Cast arc across the felt (parabolic Y via progress, scale = "air").
+              const flight = { t: 0 }
               scene.tweens.add({
-                targets: die,
-                y: settleY - bounceLift,
-                scaleX: baseScale * 1.06,
-                scaleY: baseScale * 0.9,
-                angle: spinTotal * 0.92,
-                duration: upMs,
-                ease: 'Sine.easeOut',
+                targets: flight,
+                t: 1,
+                duration: castMs,
+                ease: 'Sine.easeInOut',
                 onUpdate: () => {
                   if (!die.scene) return
+                  const t = flight.t
+                  // Quadratic Bezier: gather → peak mid → home landing.
+                  const omt = 1 - t
+                  const peakY = settleY - castArc - (i % 2) * 6
+                  die.x = omt * omt * castFromX + 2 * omt * t * midX + t * t * homeX
+                  die.y = omt * omt * gatherY + 2 * omt * t * peakY + t * t * settleY
+                  die.setAngle(spin * t)
+                  const air = Math.sin(Math.PI * t)
+                  die.setScale(baseScale * (1 + air * 0.18), baseScale * (1 - air * 0.06))
                   scrambleFace()
-                  syncDieShadow(die, 0.72)
                 },
                 onComplete: () => {
                   if (!die.scene) return
+                  onBeat?.('bounce', i)
+                  // 3) Skitter: two diminishing felt hops toward rest.
+                  const hop1 = skitterHop
+                  const hop2 = Math.max(4, Math.floor(skitterHop * 0.45))
+                  const hopMs = Math.floor(skitterMs / 2)
                   scene.tweens.add({
                     targets: die,
-                    y: settleY,
-                    x: homeX,
-                    scaleX: baseScale,
-                    scaleY: baseScale,
-                    angle: 0,
-                    duration: settleMs,
-                    ease: 'Sine.easeOut',
-                    onUpdate: () => {
-                      if (!die.scene) return
-                      syncDieShadow(die, 0.9)
-                    },
+                    x: homeX + dir * hop1,
+                    y: settleY - hop1,
+                    angle: spin + 40 * dir,
+                    scaleX: baseScale * 1.08,
+                    scaleY: baseScale * 0.9,
+                    duration: Math.floor(hopMs * 0.45),
+                    ease: 'Quad.easeOut',
+                    onUpdate: () => scrambleFace(),
                     onComplete: () => {
                       if (!die.scene) return
-                      paintDieFace(die, settled[i] ?? 1)
-                      syncDieShadow(die, 1)
-                      onBeat?.('settle', i)
-                      pending -= 1
-                      if (pending <= 0) finish()
+                      scene.tweens.add({
+                        targets: die,
+                        x: homeX - dir * hop2,
+                        y: settleY,
+                        angle: spin + 70 * dir,
+                        scaleX: baseScale,
+                        scaleY: baseScale,
+                        duration: Math.floor(hopMs * 0.55),
+                        ease: 'Quad.easeIn',
+                        onUpdate: () => scrambleFace(),
+                        onComplete: () => {
+                          if (!die.scene) return
+                          onBeat?.('bounce', i)
+                          scene.tweens.add({
+                            targets: die,
+                            x: homeX + dir * (hop2 * 0.4),
+                            y: settleY - hop2,
+                            duration: Math.floor(hopMs * 0.4),
+                            ease: 'Sine.easeOut',
+                            onComplete: () => {
+                              if (!die.scene) return
+                              // 4) Face lock punch.
+                              paintDieFace(die, settled[i] ?? 1)
+                              scene.tweens.add({
+                                targets: die,
+                                x: homeX,
+                                y: settleY,
+                                angle: 0,
+                                scaleX: baseScale * 1.12,
+                                scaleY: baseScale * 0.88,
+                                duration: Math.floor(lockMs * 0.45),
+                                ease: 'Quad.easeOut',
+                                onComplete: () => {
+                                  if (!die.scene) return
+                                  scene.tweens.add({
+                                    targets: die,
+                                    scaleX: baseScale,
+                                    scaleY: baseScale,
+                                    duration: Math.floor(lockMs * 0.55),
+                                    ease: 'Back.easeOut',
+                                    onComplete: () => {
+                                      if (!die.scene) return
+                                      die.setAngle(0)
+                                      die.setScale(baseScale)
+                                      die.x = homeX
+                                      die.y = settleY
+                                      paintDieFace(die, settled[i] ?? 1)
+                                      onBeat?.('settle', i)
+                                      pending -= 1
+                                      if (pending <= 0) finish()
+                                    },
+                                  })
+                                },
+                              })
+                            },
+                          })
+                        },
+                      })
                     },
                   })
                 },
@@ -356,27 +406,15 @@ export function tumbleDice(
   })
 }
 
-function syncDieShadow(die: DieTarget, grounded: number): void {
-  const shadow = die.getData('shadow') as Phaser.GameObjects.Ellipse | undefined
-  if (!shadow || !shadow.scene) return
-  const settleY = (die.getData('settleY') as number | undefined) ?? die.y
-  const lift = Math.max(0, settleY - die.y)
-  shadow.x = die.x
-  shadow.y = settleY + 2
-  shadow.setScale(Math.max(0.55, 1.2 - lift * 0.018), Math.max(0.45, 1 - lift * 0.012))
-  shadow.setAlpha(0.16 + grounded * 0.24)
-}
-
 /** Update Art die frame (Image) or rebuild pips (Container fallback). */
 export function paintDieFace(die: DieTarget, face: number): void {
   const n = Math.max(1, Math.min(6, Math.round(face)))
   die.setData('face', n)
   if ('list' in die && Array.isArray((die as Phaser.GameObjects.Container).list)) {
     const c = die as Phaser.GameObjects.Container
-    // Keep shadow/data; rebuild face rects only when using pip containers.
     const kids = c.list.slice()
     for (const kid of kids) {
-      if (kid !== c.getData('shadow')) c.remove(kid, true)
+      c.remove(kid, true)
     }
     const faceColor = (c.getData('faceColor') as number) ?? 0xfff6dc
     const pipColor = (c.getData('pipColor') as number) ?? 0x2a1a14

@@ -38,8 +38,8 @@ describe('feel / juice backlog', () => {
       expect(SFX[id].duration).toBeLessThan(0.35)
       expect(SFX[id].volume).toBeGreaterThan(0)
     }
-    expect(juice.dice.tossMs).toBeGreaterThan(0)
-    expect(juice.dice.bounceLiftPx).toBeGreaterThan(0)
+    expect(juice.dice.castMs).toBeGreaterThan(0)
+    expect(juice.dice.skitterHopPx).toBeGreaterThan(0)
   })
 
   it('emits onRevive with Second Wind refill and knocks enemies back', () => {
