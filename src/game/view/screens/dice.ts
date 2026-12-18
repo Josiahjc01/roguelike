@@ -10,10 +10,11 @@ import {
   type DiceResult,
 } from '../../../modules/dice'
 import { requestDiceBet, requestLeaveGamble } from '../../../modules/tavern'
+import { audio } from '../../audio/sfx'
 import type { Big } from '../../num/Big'
 import { playDiceResultMotion, resetDiceFaces } from '../diceMotion'
 import { Btn, C, chromeNine, FONT_UI_SIZE, I, modal, nine, txt } from '../kit3'
-import { attachFlicker, enterOverlay, paintDieFace, playDealerReact, type DieTarget } from '../motion'
+import { attachFlicker, enterOverlay, paintDieFace, playDealerReact, prefersReducedMotion, type DieTarget } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
@@ -205,6 +206,8 @@ export function drawDice(
       onPress: () => {
         typedWager = String(chip.amount)
         o.setBet(chip.amount)
+        audio.play('diceBet')
+        pulseBetFeedback(scene, shell, 8 + i * (d.betW + 8) + d.betW / 2, bottom + 3 + d.betH / 2)
       },
     })
   })
@@ -223,6 +226,8 @@ export function drawDice(
       if (!Number.isFinite(n) || n <= 0) return
       typedWager = String(n)
       o.setBet(n)
+      audio.play('diceBet')
+      pulseBetFeedback(scene, shell, 68, bottom - 16)
     },
   })
   new Btn(scene, shell, ui, 132, bottom - 26, 64, 20, {
@@ -259,12 +264,16 @@ export function drawDice(
 
   const deny = canPlaceDiceBet(sim.gold, o.bet, sim.tavernGamblesThisVisit)
   const rollArmed = !deny
-  new Btn(scene, shell, ui, 240, bottom + 1, d.rollW, Math.max(d.rollH, LAYOUT.btn.primaryH - 2), {
+  const rollX = 240
+  const rollY = bottom + 1
+  const rollH = Math.max(d.rollH, LAYOUT.btn.primaryH - 2)
+  new Btn(scene, shell, ui, rollX, rollY, d.rollW, rollH, {
     label: model.rollLabel,
     icon: I.dicePair,
     variant: rollArmed ? 'gold' : 'grey',
     onPress: () => {
-      if (deny) return
+      // Always route through Logic so deny reasons emit onDiceDenied (SFX + status).
+      if (!deny) pressRollFeedback(scene, shell, rollX + d.rollW / 2, rollY + rollH / 2)
       requestDiceBet(o.bet)
     },
   })
@@ -319,6 +328,7 @@ function placeDie(
     img.setData('face', n)
     img.setData('shadow', shadow)
     img.setData('settleY', y)
+    img.setData('homeX', x)
     img.setData('dieScale', 1.1)
     root.add(img)
     return img
@@ -330,6 +340,7 @@ function placeDie(
     img.setData('face', n)
     img.setData('shadow', shadow)
     img.setData('settleY', y)
+    img.setData('homeX', x)
     img.setData('dieScale', 2)
     root.add(img)
     return img
@@ -344,10 +355,56 @@ function placeDie(
   die.setData('dieColor', color)
   die.setData('shadow', shadow)
   die.setData('settleY', y)
+  die.setData('homeX', x)
   die.setData('dieScale', 1)
   paintDieFace(die, n)
   root.add(die)
   return die
+}
+
+/** Brief gold spark when a wager chip is chosen. */
+function pulseBetFeedback(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  x: number,
+  y: number,
+): void {
+  if (prefersReducedMotion()) return
+  const spark = scene.add.image(x, y, 'ui_kit3', 'sparkle').setOrigin(0.5, 0.5).setScale(0.6).setAlpha(0.9)
+  root.add(spark)
+  scene.tweens.add({
+    targets: spark,
+    scale: 1.4,
+    alpha: 0,
+    duration: 220,
+    ease: 'Quad.easeOut',
+    onComplete: () => {
+      if (spark.scene) spark.destroy()
+    },
+  })
+}
+
+/** Squash-pop on ROLL so the press feels physical before the toss. */
+function pressRollFeedback(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  x: number,
+  y: number,
+): void {
+  if (prefersReducedMotion()) return
+  const ring = scene.add.rectangle(x, y, 36, 12, C.gold, 0.35).setOrigin(0.5, 0.5)
+  root.add(ring)
+  scene.tweens.add({
+    targets: ring,
+    scaleX: 2.2,
+    scaleY: 1.6,
+    alpha: 0,
+    duration: 180,
+    ease: 'Quad.easeOut',
+    onComplete: () => {
+      if (ring.scene) ring.destroy()
+    },
+  })
 }
 
 function placeFelt(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hasProps: boolean, x: number, y: number): void {

@@ -31,6 +31,17 @@ describe('feel / juice backlog', () => {
     expect(SFX.warHorn.freq).toBeGreaterThan(SFX.warHorn.freqEnd)
   })
 
+  it('ships short procedural gambling SFX (not music loops)', () => {
+    const ids: SfxId[] = ['diceRoll', 'diceClack', 'diceSettle', 'diceBet', 'tavernWin', 'tavernLose']
+    for (const id of ids) {
+      expect(SFX[id].duration).toBeGreaterThan(0)
+      expect(SFX[id].duration).toBeLessThan(0.35)
+      expect(SFX[id].volume).toBeGreaterThan(0)
+    }
+    expect(juice.dice.tossMs).toBeGreaterThan(0)
+    expect(juice.dice.bounceLiftPx).toBeGreaterThan(0)
+  })
+
   it('emits onRevive with Second Wind refill and knocks enemies back', () => {
     const run = sim({ cr_kp_second_wind: 1 })
     run.godMode = false
