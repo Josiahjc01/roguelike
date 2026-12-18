@@ -1164,7 +1164,8 @@ export class GameScene extends Phaser.Scene {
     this.relicBar.removeAll(true)
     const held = session.sim?.relics ?? []
     if (held.length === 0) {
-      this.relicBar.add(txt(this, 2, -10, 'Relics', 'bold', C.cream).setOrigin(0, 0))
+      // Inside the wood strip (not above it) so the caption is not clipped.
+      this.relicBar.add(txt(this, 2, 6, 'Relics', 'body', C.cream).setOrigin(0, 0))
     }
     for (let i = 0; i < RELIC_SLOTS; i++) {
       const h = held[i]
