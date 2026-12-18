@@ -35,10 +35,11 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     const cardH = 32
     card(scene, root, f.left, y, leftW, cardH)
     iconTile(scene, root, f.left + 5, y + 4, TILE_ICON[tile.id], 'norm', 24)
-    // Center label + value in the text column (right of the icon), vertically balanced in the card.
-    const textCx = Math.round(f.left + 34 + (leftW - 39) / 2)
-    root.add(txt(scene, textCx, y + 5, tile.label.toUpperCase(), 'body', C.woodMid).setOrigin(0.5, 0))
-    const num = txt(scene, textCx, y + 16, tile.id === 'tapAccuracy' ? '0%' : '0', 'bold').setOrigin(0.5, 0)
+    // Center label + value in the full card (icon stays left as a rail).
+    const textCx = Math.round(f.left + leftW / 2 + 8)
+    const label = txt(scene, textCx, y + 4, tile.label.toUpperCase(), 'body', C.woodMid).setOrigin(0.5, 0)
+    root.add(label)
+    const num = txt(scene, textCx, y + 15, tile.id === 'tapAccuracy' ? '0%' : '0', 'bold').setOrigin(0.5, 0)
     root.add(num)
     countUpValue(scene, 0, tile.raw, (v) => {
       if (!num.scene) return

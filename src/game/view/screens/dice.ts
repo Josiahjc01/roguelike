@@ -12,7 +12,7 @@ import {
 import { requestDiceBet, requestLeaveGamble } from '../../../modules/tavern'
 import type { Big } from '../../num/Big'
 import { playDiceResultMotion, resetDiceFaces } from '../diceMotion'
-import { Btn, C, chromeNine, I, modal, nine, txt } from '../kit3'
+import { Btn, C, chromeNine, FONT_UI_SIZE, I, modal, nine, txt } from '../kit3'
 import { attachFlicker, enterOverlay, paintDieFace, playDealerReact, type DieTarget } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
@@ -164,28 +164,17 @@ export function drawDice(
   const statusX = 210
   shell.add(scene.add.image(statusX, statusY, nine(scene, 'modal', statusW, statusH)).setOrigin(0, 0))
   const statusCx = Math.round(statusX + statusW / 2)
-  const statusCy = Math.round(statusY + statusH / 2)
+  const placeStatus = (label: string, style: 'bold' | 'body', tint: number) => {
+    const t = txt(scene, statusCx, statusY, label, style, tint).setOrigin(0.5, 0).setMaxWidth(statusW - 20).setCenterAlign()
+    t.setPosition(statusCx, Math.round(statusY + (statusH - FONT_UI_SIZE) / 2))
+    shell.add(t)
+  }
   if (model.payoutText) {
-    shell.add(
-      txt(scene, statusCx, statusCy, model.payoutText, 'bold', o.last?.outcome === 'lose' ? C.warn : C.goldDark)
-        .setOrigin(0.5, 0.5)
-        .setMaxWidth(statusW - 20)
-        .setCenterAlign(),
-    )
+    placeStatus(model.payoutText, 'bold', o.last?.outcome === 'lose' ? C.warn : C.goldDark)
   } else if (o.deny) {
-    shell.add(
-      txt(scene, statusCx, statusCy, denyCopy(o.deny), 'body', C.warn)
-        .setOrigin(0.5, 0.5)
-        .setMaxWidth(statusW - 20)
-        .setCenterAlign(),
-    )
+    placeStatus(denyCopy(o.deny), 'body', C.warn)
   } else {
-    shell.add(
-      txt(scene, statusCx, statusCy, 'Pick a bet, then roll.', 'bold', C.woodDark)
-        .setOrigin(0.5, 0.5)
-        .setMaxWidth(statusW - 20)
-        .setCenterAlign(),
-    )
+    placeStatus('Pick a bet, then roll.', 'bold', C.woodDark)
   }
 
   shell.add(scene.add.image(0, bottom, chromeNine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
