@@ -8,8 +8,13 @@
 export const FONT_UI_SIZE = 9
 /** BMFont <info size> for font_ui_title (includes baked outline). */
 export const FONT_UI_TITLE_SIZE = 11
-/** Authored 2× title size (CHANGES-V3 / ui cohesion). */
-export const FONT_UI_TITLE_DISPLAY = FONT_UI_TITLE_SIZE * 2
+/** Banner / splash title size (exact 2× of title face). */
+export const FONT_UI_TITLE_BANNER = FONT_UI_TITLE_SIZE * 2
+/**
+ * Modal / kit title size — native title face (11). Exact 2× (22) clips riveted headers;
+ * banners/juice still use FONT_UI_TITLE_BANNER.
+ */
+export const FONT_UI_TITLE_DISPLAY = FONT_UI_TITLE_SIZE
 /** BMFont <info size> for font_normal / font_crit damage digits. */
 export const FONT_DAMAGE_SIZE = 8
 
@@ -28,7 +33,7 @@ export const BITMAP_UI_CAP_H: Record<BitmapUiStyle, number> = {
   body: 7,
   bold: 7,
   light: 7,
-  title: 18,
+  title: 11,
 }
 
 /**

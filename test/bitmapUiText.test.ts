@@ -3,6 +3,7 @@ import {
   BITMAP_UI_DISPLAY_SIZE,
   FONT_DAMAGE_SIZE,
   FONT_UI_SIZE,
+  FONT_UI_TITLE_BANNER,
   FONT_UI_TITLE_DISPLAY,
   FONT_UI_TITLE_SIZE,
   sanitizeBitmapUiText,
@@ -13,8 +14,9 @@ describe('bitmap UI font contracts', () => {
     expect(BITMAP_UI_DISPLAY_SIZE.body).toBe(FONT_UI_SIZE)
     expect(BITMAP_UI_DISPLAY_SIZE.bold).toBe(FONT_UI_SIZE)
     expect(BITMAP_UI_DISPLAY_SIZE.light).toBe(FONT_UI_SIZE)
-    expect(BITMAP_UI_DISPLAY_SIZE.title).toBe(FONT_UI_TITLE_DISPLAY)
-    expect(FONT_UI_TITLE_DISPLAY).toBe(FONT_UI_TITLE_SIZE * 2)
+    expect(BITMAP_UI_DISPLAY_SIZE.title).toBe(FONT_UI_TITLE_SIZE)
+    expect(FONT_UI_TITLE_DISPLAY).toBe(FONT_UI_TITLE_SIZE)
+    expect(FONT_UI_TITLE_BANNER).toBe(FONT_UI_TITLE_SIZE * 2)
     expect(FONT_DAMAGE_SIZE).toBe(8)
   })
 

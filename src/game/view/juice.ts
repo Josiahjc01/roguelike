@@ -1,4 +1,11 @@
-import { FONT_DAMAGE_SIZE, FONT_UI_SIZE, FONT_UI_TITLE_SIZE, sanitizeBitmapUiText, type HighResText } from './kit3'
+import {
+  FONT_DAMAGE_SIZE,
+  FONT_UI_SIZE,
+  FONT_UI_TITLE_BANNER,
+  FONT_UI_TITLE_SIZE,
+  sanitizeBitmapUiText,
+  type HighResText,
+} from './kit3'
 import { nine } from './kit3'
 import Phaser from 'phaser'
 import { screenshakeIntensity, readSettings } from '../../modules/settings'
@@ -105,8 +112,8 @@ export function attachJuice(
   const showWaveBanner = (wave: number) => {
     const isBoss = wave > 0 && wave % 10 === 0
     const text = isBoss ? `BOSS WAVE ${wave}!` : `WAVE ${wave}`
-    // Native title size only — fractional BitmapText sizes erase glyph pixels.
-    const bannerSize = isBoss ? FONT_UI_TITLE_SIZE * 2 : FONT_UI_TITLE_SIZE
+    // Integer multiples only — fractional BitmapText sizes erase glyph pixels.
+    const bannerSize = isBoss ? FONT_UI_TITLE_BANNER : FONT_UI_TITLE_SIZE
     const label = scene.textures.exists('font_ui_title')
       ? scene.add
           .bitmapText(320, 62, 'font_ui_title', text, bannerSize)

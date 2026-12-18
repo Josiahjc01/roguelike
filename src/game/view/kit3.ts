@@ -17,6 +17,7 @@ export {
   BITMAP_UI_DISPLAY_SIZE,
   FONT_DAMAGE_SIZE,
   FONT_UI_SIZE,
+  FONT_UI_TITLE_BANNER,
   FONT_UI_TITLE_DISPLAY,
   FONT_UI_TITLE_SIZE,
   sanitizeBitmapUiText,
@@ -110,8 +111,8 @@ export const CAP_H: Record<TextStyle, number> = { ...BITMAP_UI_CAP_H }
 /**
  * Tapkeep UI pixel font (tools/art/font_ui.py): mixed case, 1px letter gaps, integer sizes only.
  * body: regular strokes in warm ink. bold: baked heavier strokes for names/buttons.
- * title: bold + baked dark outline at exact 2× (fill tinted light brown). light: bold cream on wood.
- * Always draw at native BMFont size (or 2× title) — fractional sizes half-erase glyphs.
+ * title: bold + baked dark outline at native 11 (banners use 2× via juice). light: bold cream on wood.
+ * Always draw at native BMFont size (or integer 2×) — fractional sizes half-erase glyphs.
  */
 export type HighResText = Phaser.GameObjects.Text & {
   setMaxWidth: (w: number) => HighResText
@@ -420,13 +421,12 @@ export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, u
   o.tabs?.forEach((tab, i) => {
     if (tab.id === o.activeTab) drawTab(tab, i, true)
   })
-  // Title draws at exact 2× native (22px); keep divider clear of glyph descenders/outline.
-  const title = txt(scene, x + 12, y + 6, o.title, 'title')
+  const title = txt(scene, x + 12, y + 8, o.title, 'title')
   root.add(title)
-  divider(scene, root, x + 10, y + 34, o.w - 20)
+  divider(scene, root, x + 10, y + 28, o.w - 20)
   if (o.onClose) closeButton(scene, root, ui, x + o.w - 22, y + 8, o.onClose)
   root.setData('modalEnterFrom', start)
-  return { x, y, w: o.w, h: o.h, top: y + 40, left: x + 12, right: x + o.w - 12, bottom: y + o.h - 8 }
+  return { x, y, w: o.w, h: o.h, top: y + 34, left: x + 12, right: x + o.w - 12, bottom: y + o.h - 8 }
 }
 
 /** Play open animation for the modal last started via `modal()`. Call after body content is added. */
