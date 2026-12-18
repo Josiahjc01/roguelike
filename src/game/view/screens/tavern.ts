@@ -12,7 +12,7 @@ import {
 } from '../../../modules/tavern'
 import { FEATURE_UNLOCK, loansUnlocked, spyUnlocked, gambleUnlocked } from '../../../modules/featureUnlocks'
 import { session } from '../../session'
-import { Btn, C, chromeNine, I, nine, txt, type IconRef } from '../kit3'
+import { Btn, C, chromeNine, FONT_UI_SIZE, I, nine, txt, type IconRef } from '../kit3'
 import { attachFlicker, prefersReducedMotion } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
@@ -340,8 +340,18 @@ function drawInterior(
                   : sim.gold.gte(150)
                     ? 'Heavy coin purse! The dice table is calling your name.'
                     : QUIPS.idle
-  root.add(scene.add.rectangle(120, top + 16, 400, 18, C.outline, 0.65).setOrigin(0, 0))
-  root.add(txt(scene, 320, top + 25, `"${quip}"`, 'bold', C.cream).setOrigin(0.5, 0.5).setMaxWidth(380))
+  // Speech plate over the hall — sized to the quip so gambling/loan tips sit centered in a real box.
+  const quipText = txt(scene, 0, 0, `"${quip}"`, 'bold', C.woodDark).setOrigin(0.5, 0).setMaxWidth(360).setCenterAlign()
+  const lines = Math.max(1, Math.round(quipText.height / Math.max(1, FONT_UI_SIZE)))
+  const glyphH = FONT_UI_SIZE * lines
+  const boxW = Math.min(420, Math.max(220, Math.round(quipText.width + 24)))
+  const boxH = Math.max(26, glyphH + 10)
+  const boxX = Math.round(320 - boxW / 2)
+  const boxY = top + 12
+  root.add(scene.add.image(boxX, boxY, nine(scene, 'modal', boxW, boxH)).setOrigin(0, 0))
+  // Use glyph height (not BMFont lineHeight) so cream text sits true-center in the plate.
+  quipText.setPosition(320, Math.round(boxY + (boxH - glyphH) / 2))
+  root.add(quipText)
 }
 
 function attachTavernFire(

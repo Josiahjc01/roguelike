@@ -32,10 +32,14 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
   root.add(txt(scene, f.left, f.top, 'YOUR STATS', 'bold', C.woodMid))
   summary.tiles.forEach((tile, i) => {
     const y = f.top + 16 + i * 36
-    card(scene, root, f.left, y, leftW, 32)
+    const cardH = 32
+    card(scene, root, f.left, y, leftW, cardH)
     iconTile(scene, root, f.left + 5, y + 4, TILE_ICON[tile.id], 'norm', 24)
-    root.add(txt(scene, f.left + 34, y + 3, tile.label.toUpperCase(), 'body', C.woodMid))
-    const num = txt(scene, f.left + 34, y + 15, tile.id === 'tapAccuracy' ? '0%' : '0', 'bold')
+    // Center label + value in the full card (icon stays left as a rail).
+    const textCx = Math.round(f.left + leftW / 2 + 8)
+    const label = txt(scene, textCx, y + 4, tile.label.toUpperCase(), 'body', C.woodMid).setOrigin(0.5, 0)
+    root.add(label)
+    const num = txt(scene, textCx, y + 15, tile.id === 'tapAccuracy' ? '0%' : '0', 'bold').setOrigin(0.5, 0)
     root.add(num)
     countUpValue(scene, 0, tile.raw, (v) => {
       if (!num.scene) return
@@ -54,23 +58,30 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     [I.gem, `${sim.gems}`],
   ]
   statusItems.forEach(([ic, label], idx) => {
-    const sx = f.left + 8 + (idx % 2) * 118
+    const cellW = 118
+    const sx = f.left + 8 + (idx % 2) * cellW
     const sy0 = sy + 6 + Math.floor(idx / 2) * 22
     root.add(scene.add.image(sx, sy0, ic.key, ic.frame).setOrigin(0, 0))
-    root.add(txt(scene, sx + 19, sy0 + 8, label, 'bold', C.woodDark).setOrigin(0, 0.5))
+    // Center value in the remaining cell width beside the icon.
+    root.add(txt(scene, sx + 18 + (cellW - 26) / 2, sy0 + 8, label, 'bold', C.woodDark).setOrigin(0.5, 0.5))
   })
   if (bdTotal > 0) {
     const tapPct = Math.round((bd.tap / bdTotal) * 100)
     const critPct = Math.round((bd.crit / bdTotal) * 100)
     const twrPct = Math.max(0, 100 - tapPct - critPct)
     root.add(
-      txt(scene, f.left, sy + 58, `Split  Tap ${tapPct}% · Crit ${critPct}% · Tower ${twrPct}%`, 'body', C.woodMid).setMaxWidth(leftW),
+      txt(scene, f.left + leftW / 2, sy + 58, `Split  Tap ${tapPct}% · Crit ${critPct}% · Tower ${twrPct}%`, 'body', C.woodMid)
+        .setOrigin(0.5, 0)
+        .setMaxWidth(leftW)
+        .setCenterAlign(),
     )
   }
 
   // Right column: defeated enemies
   root.add(txt(scene, rightX, f.top, `${summary.defeatedHeading} (${summary.kills})`, 'bold', C.woodMid))
-  card(scene, root, rightX, f.top + 16, rightW, 198)
+  const defeatedBoxY = f.top + 16
+  const defeatedBoxH = 198
+  card(scene, root, rightX, defeatedBoxY, rightW, defeatedBoxH)
   const defeated = summary.defeated
     .map((row) => ({ enemy: ENEMIES.find((e) => e.id === row.id), countLabel: row.countLabel }))
     .filter((row): row is { enemy: (typeof ENEMIES)[number]; countLabel: string } => Boolean(row.enemy))
@@ -86,7 +97,11 @@ export function drawRecap(ctx: ScreenCtx, onContinue: () => void): void {
     root.add(sprite)
     badge(scene, root, x + 6, y - 18, countLabel)
   })
-  if (defeated.length === 0) root.add(txt(scene, rightX + 10, f.top + 80, 'Nothing defeated.', 'body'))
+  if (defeated.length === 0) {
+    root.add(
+      txt(scene, rightX + rightW / 2, defeatedBoxY + defeatedBoxH / 2, 'Nothing defeated.', 'body', C.woodMid).setOrigin(0.5, 0.5),
+    )
+  }
 
   if (isBest) {
     root.add(

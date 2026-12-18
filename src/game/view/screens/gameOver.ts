@@ -33,7 +33,7 @@ export function drawGameOver(
     txt(
       scene,
       f.x + f.w / 2,
-      f.top,
+      f.top + 2,
       result.reason === 'death'
         ? showCrownCta
           ? 'Sir Nib salutes the rubble. Spend your Crowns to come back stronger!'
@@ -41,7 +41,10 @@ export function drawGameOver(
         : 'You legged it with the crowns.',
       'body',
       C.woodMid,
-    ).setOrigin(0.5, 0),
+    )
+      .setOrigin(0.5, 0)
+      .setMaxWidth(f.w - 36)
+      .setCenterAlign(),
   )
 
   // Crowns earned, big
