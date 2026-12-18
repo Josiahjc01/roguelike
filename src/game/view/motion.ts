@@ -206,6 +206,21 @@ export type DiceBeat = 'toss' | 'bounce' | 'settle'
 /** Visible roll cup (art prop Image or simple Rectangle fallback). */
 export type CupTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle
 
+function applyCupFrame(cup: CupTarget, frame: 'dice_cup' | 'dice_cup_b'): void {
+  const cupImg = cup as Phaser.GameObjects.Image
+  if (typeof cupImg.setFrame !== 'function' || cupImg.texture?.key !== 'dice_props') return
+  if (!cupImg.texture.has(frame)) return
+  cupImg.setFrame(frame)
+  const fr = cupImg.texture.get(frame)
+  const cw = 36
+  const ch = 28
+  if (fr.cutWidth > 64) {
+    cupImg.setCrop(Math.floor((fr.cutWidth - cw) / 2), Math.floor((fr.cutHeight - ch) / 2), cw, ch)
+  }
+  const scale = 2.8
+  cupImg.setDisplaySize(cw * scale, ch * scale)
+}
+
 /**
  * Visible cup roll: dice gather into the cup → shake inside → pour out → hops → snap.
  * Cup sprite shakes/tilts with the action. No drop shadows. Reduced motion snaps faces.
@@ -227,10 +242,7 @@ export function tumbleDice(
       const restY = (cup.getData('restY') as number | undefined) ?? cup.y
       cup.x = restX
       cup.y = restY
-      const cupImg = cup as Phaser.GameObjects.Image
-      if (typeof cupImg.setFrame === 'function' && cupImg.texture?.key === 'dice_props' && cupImg.texture.has('dice_cup')) {
-        cupImg.setFrame('dice_cup')
-      }
+      applyCupFrame(cup, 'dice_cup')
     }
     dice.forEach((die, i) => {
       if (!die.scene) return
@@ -327,10 +339,7 @@ export function tumbleDice(
     // Tilt cup to pour, then dice spill out.
     const pourDir = 1
     if (cup?.scene) {
-      const cupImg = cup as Phaser.GameObjects.Image
-      if (typeof cupImg.setFrame === 'function' && cupImg.texture?.key === 'dice_props' && cupImg.texture.has('dice_cup_b')) {
-        cupImg.setFrame('dice_cup_b')
-      }
+      applyCupFrame(cup, 'dice_cup_b')
       scene.tweens.add({
         targets: cup,
         angle: 55 * pourDir,
@@ -386,10 +395,7 @@ export function tumbleDice(
             duration: 160,
             ease: 'Back.easeOut',
             onComplete: () => {
-              const cupImg = cup as Phaser.GameObjects.Image
-              if (typeof cupImg.setFrame === 'function' && cupImg.texture?.key === 'dice_props' && cupImg.texture.has('dice_cup')) {
-                cupImg.setFrame('dice_cup')
-              }
+              applyCupFrame(cup, 'dice_cup')
             },
           })
         })
@@ -494,15 +500,7 @@ export function tumbleDice(
       cup.x = cupRestX + jx
       cup.y = cupRestY + jy
       cup.setAngle(cupAngle)
-      const cupImg = cup as Phaser.GameObjects.Image
-      if (
-        typeof cupImg.setFrame === 'function' &&
-        cupImg.texture?.key === 'dice_props' &&
-        cupImg.texture.has('dice_cup') &&
-        cupImg.texture.has('dice_cup_b')
-      ) {
-        cupImg.setFrame(shakeTicks % 2 === 0 ? 'dice_cup' : 'dice_cup_b')
-      }
+      applyCupFrame(cup, shakeTicks % 2 === 0 ? 'dice_cup' : 'dice_cup_b')
     }
     syncDiceInCup(jx * 0.35, jy * 0.35, cupAngle)
     scene.time.delayedCall(shakeStep, runShakeTick)
