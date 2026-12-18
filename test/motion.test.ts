@@ -44,10 +44,10 @@ describe('motion reduced-motion gates', () => {
   it('drifts clouds and tumbles dice when reduced motion is off', () => {
     expect(prefersReducedMotion()).toBe(false)
     expect(cloudDriftSpeed()).toBeGreaterThan(0)
-    // Felt-cast chain: wind-up → cast → skitter → lock.
+    // Cup-shake → dump → hops → settle.
     expect(diceTumbleDurationMs()).toBeGreaterThan(juice.dice.tumbleMs * 0.5)
     expect(diceTumbleDurationMs()).toBe(
-      juice.dice.windupMs + juice.dice.castMs + juice.dice.skitterMs + juice.dice.lockMs,
+      90 + juice.dice.shakeMs + juice.dice.dumpMs + juice.dice.hopMs * juice.dice.hopCount + juice.dice.settleMs,
     )
   })
 

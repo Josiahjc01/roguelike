@@ -5,8 +5,8 @@ import juice from '../data/juice.json'
 import { floatCoinText, paintDieFace, prefersReducedMotion, tumbleDice, type DieTarget } from './motion'
 
 /**
- * Bind felt-cast tumble to Logic `onDiceResult` face arrays.
- * Procedural SFX fire on cast / skitter / lock beats (no music).
+ * Bind cup-shake → dump → hop tumble to Logic `onDiceResult`.
+ * Procedural SFX on shake/dump/hop/lock beats (no music).
  */
 export function playDiceResultMotion(
   scene: Phaser.Scene,
@@ -46,7 +46,7 @@ export function playDiceResultMotion(
     return
   }
 
-  const stagger = juice.dice?.staggerMs ?? 40
+  const stagger = juice.dice?.staggerMs ?? 70
   let clackCount = 0
   const beatSfx = (beat: 'toss' | 'bounce' | 'settle', dieIndex: number) => {
     if (beat === 'bounce') {
@@ -86,12 +86,14 @@ export function resetDiceFaces(dice: DieTarget[], face = 1): void {
   }
 }
 
-/** Full wind-up → cast → skitter → lock chain for one die group. */
+/** Cup gather+shake + dump + hopCount hops + settle for one die group. */
 export function diceTumbleDurationMs(): number {
   if (prefersReducedMotion()) return 0
-  const windup = juice.dice?.windupMs ?? 160
-  const cast = juice.dice?.castMs ?? 420
-  const skitter = juice.dice?.skitterMs ?? 280
-  const lock = juice.dice?.lockMs ?? juice.dice?.settleMs ?? 180
-  return windup + cast + skitter + lock
+  const gather = 90
+  const shake = juice.dice?.shakeMs ?? 280
+  const dump = juice.dice?.dumpMs ?? 220
+  const hop = juice.dice?.hopMs ?? 160
+  const hops = Math.max(1, Math.min(4, Math.floor(juice.dice?.hopCount ?? 3)))
+  const settle = juice.dice?.settleMs ?? 140
+  return gather + shake + dump + hop * hops + settle
 }
