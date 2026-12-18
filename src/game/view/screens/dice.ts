@@ -14,7 +14,7 @@ import { audio } from '../../audio/sfx'
 import type { Big } from '../../num/Big'
 import { playDiceResultMotion, resetDiceFaces } from '../diceMotion'
 import { Btn, C, chromeNine, FONT_UI_SIZE, I, modal, nine, txt } from '../kit3'
-import { attachFlicker, enterOverlay, paintDieFace, prefersReducedMotion, type DieTarget } from '../motion'
+import { attachFlicker, enterOverlay, paintDieFace, prefersReducedMotion, type CupTarget, type DieTarget } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
@@ -114,6 +114,9 @@ export function drawDice(
     placeDie(scene, shell, hasProps, 246, feltY + 22, houseFaces[0] ?? 3, 'cream'),
     placeDie(scene, shell, hasProps, 394, feltY + 22, houseFaces[1] ?? 4, 'red'),
   ]
+
+  // Visible roll cup on the felt — dice gather/shake inside, then pour out.
+  const rollCup = placeRollCup(scene, shell, 320, feltY - 4)
 
   const logicLast: DiceResult | null = o.last
     ? {
@@ -277,6 +280,7 @@ export function drawDice(
       {
         player: playerDice,
         house: houseDice,
+        cup: rollCup,
         feedbackRoot: shell,
         feedbackAt: { x: 320, y: feltY - 8 },
         onBusy: o.onBusy,
@@ -400,6 +404,33 @@ function placeCup(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hasPr
   const fr = scene.textures.get('dice_props').get('dice_cup')
   if (fr.cutWidth > 64) img.setCrop(Math.floor((fr.cutWidth - 36) / 2), Math.floor((fr.cutHeight - 28) / 2), 36, 28)
   root.add(img)
+}
+
+/** Centered roll cup used by the pour animation (art prop or brown rect fallback). */
+function placeRollCup(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number): CupTarget {
+  if (scene.textures.exists('dice_props') && scene.textures.get('dice_props').has('dice_cup')) {
+    const img = scene.add.image(x, y, 'dice_props', 'dice_cup').setOrigin(0.5, 1)
+    const fr = scene.textures.get('dice_props').get('dice_cup')
+    // Atlas packs cup in a 240×100 cell — crop the cup pixels and set display size
+    // (setCrop alone leaves the full-frame bounds, which reads as a giant brown slab).
+    const cw = 36
+    const ch = 28
+    if (fr.cutWidth > 64) {
+      img.setCrop(Math.floor((fr.cutWidth - cw) / 2), Math.floor((fr.cutHeight - ch) / 2), cw, ch)
+    }
+    const scale = 2.8
+    img.setDisplaySize(cw * scale, ch * scale)
+    img.setData('restX', x)
+    img.setData('restY', y)
+    root.add(img)
+    return img
+  }
+  const body = scene.add.rectangle(x, y, 34, 26, 0x5a3a28, 1).setOrigin(0.5, 1)
+  body.setStrokeStyle(2, 0xc4a574, 1)
+  body.setData('restX', x)
+  body.setData('restY', y)
+  root.add(body)
+  return body
 }
 
 function placeCoin(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hasProps: boolean, x: number, y: number): void {

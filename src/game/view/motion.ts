@@ -200,14 +200,30 @@ export function playNpcIdle(sprite: Phaser.GameObjects.Sprite, artKey: string, s
 
 export type DieTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Container
 
-/** Animation beats for dice SFX sync (shake/dump start → hop hits → face lock). */
+/** Animation beats for dice SFX sync (into cup → pour/hop → settle). */
 export type DiceBeat = 'toss' | 'bounce' | 'settle'
 
+/** Visible roll cup (art prop Image or simple Rectangle fallback). */
+export type CupTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle
+
+function applyCupFrame(cup: CupTarget, frame: 'dice_cup' | 'dice_cup_b'): void {
+  const cupImg = cup as Phaser.GameObjects.Image
+  if (typeof cupImg.setFrame !== 'function' || cupImg.texture?.key !== 'dice_props') return
+  if (!cupImg.texture.has(frame)) return
+  cupImg.setFrame(frame)
+  const fr = cupImg.texture.get(frame)
+  const cw = 36
+  const ch = 28
+  if (fr.cutWidth > 64) {
+    cupImg.setCrop(Math.floor((fr.cutWidth - cw) / 2), Math.floor((fr.cutHeight - ch) / 2), cw, ch)
+  }
+  const scale = 2.8
+  cupImg.setDisplaySize(cw * scale, ch * scale)
+}
+
 /**
- * Cup-shake → dump → discrete felt hops → snap (v3).
- * Exploratory replacement for felt-cast Bezier: group rattle in a cup pose,
- * then each die dumps with rigid hop steps and a flipbook of faces.
- * No drop shadows. Reduced motion snaps faces.
+ * Visible cup roll: dice gather into the cup → shake inside → pour out → hops → snap.
+ * Cup sprite shakes/tilts with the action. No drop shadows. Reduced motion snaps faces.
  */
 export function tumbleDice(
   scene: Phaser.Scene,
@@ -215,16 +231,26 @@ export function tumbleDice(
   faces: number[],
   onSettle?: (faces: number[]) => void,
   onBeat?: (beat: DiceBeat, dieIndex: number) => void,
+  cup?: CupTarget | null,
 ): void {
   const sides = 6
   const settled = faces.map((f) => Math.max(1, Math.min(sides, Math.round(f))))
   const finish = () => {
+    if (cup?.scene) {
+      cup.setAngle(0)
+      const restX = (cup.getData('restX') as number | undefined) ?? cup.x
+      const restY = (cup.getData('restY') as number | undefined) ?? cup.y
+      cup.x = restX
+      cup.y = restY
+      applyCupFrame(cup, 'dice_cup')
+    }
     dice.forEach((die, i) => {
       if (!die.scene) return
       const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
       const homeX = (die.getData('homeX') as number | undefined) ?? die.x
       die.setAngle(0)
       die.setScale(baseScale)
+      die.setAlpha(1)
       die.x = homeX
       const settleY = (die.getData('settleY') as number | undefined) ?? die.y
       die.y = settleY
@@ -239,33 +265,40 @@ export function tumbleDice(
     return
   }
 
-  const shakeMs = juice.dice?.shakeMs ?? 280
-  const dumpMs = juice.dice?.dumpMs ?? 220
-  const hopMs = juice.dice?.hopMs ?? 160
-  const hopCount = Math.max(1, Math.min(4, Math.floor(juice.dice?.hopCount ?? 3)))
-  const hopPx = juice.dice?.hopPx ?? 16
-  const cupLift = juice.dice?.cupLiftPx ?? juice.dice?.liftPx ?? 22
-  const staggerMs = juice.dice?.staggerMs ?? 70
+  const gatherMs = juice.dice?.gatherMs ?? 200
+  const shakeMs = juice.dice?.shakeMs ?? 320
+  const pourMs = juice.dice?.pourMs ?? 180
+  const dumpMs = juice.dice?.dumpMs ?? 240
+  const hopMs = juice.dice?.hopMs ?? 150
+  const hopCount = Math.max(1, Math.min(4, Math.floor(juice.dice?.hopCount ?? 2)))
+  const hopPx = juice.dice?.hopPx ?? 14
+  const staggerMs = juice.dice?.staggerMs ?? 55
   const settleMs = juice.dice?.settleMs ?? 140
 
-  // Cup gather above the pair's midpoint.
   let sumX = 0
   let sumY = 0
   for (const die of dice) {
-    const homeX = (die.getData('homeX') as number | undefined) ?? die.x
-    const settleY = (die.getData('settleY') as number | undefined) ?? die.y
-    sumX += homeX
-    sumY += settleY
+    sumX += (die.getData('homeX') as number | undefined) ?? die.x
+    sumY += (die.getData('settleY') as number | undefined) ?? die.y
   }
-  const cupX = sumX / dice.length
-  const cupY = sumY / dice.length - cupLift
+  const midX = sumX / dice.length
+  const midY = sumY / dice.length
+  const cupRestX = cup ? ((cup.getData('restX') as number | undefined) ?? cup.x) : midX
+  const cupRestY = cup ? ((cup.getData('restY') as number | undefined) ?? cup.y) : midY - 10
+  if (cup) {
+    cup.setData('restX', cupRestX)
+    cup.setData('restY', cupRestY)
+    cup.setVisible(true)
+    cup.setAngle(0)
+    cup.x = cupRestX
+    cup.y = cupRestY
+  }
 
   let pending = dice.length
   let shakeTicks = 0
-  const shakeStep = 28
-  const shakeSteps = Math.max(4, Math.floor(shakeMs / shakeStep))
+  const shakeStep = 30
+  const shakeSteps = Math.max(5, Math.floor(shakeMs / shakeStep))
 
-  // Remember homes, start from rested poses, then gather into the cup.
   dice.forEach((die, i) => {
     const homeX = (die.getData('homeX') as number | undefined) ?? die.x
     const settleY = (die.getData('settleY') as number | undefined) ?? die.y
@@ -277,65 +310,96 @@ export function tumbleDice(
     die.y = settleY
     die.setAngle(0)
     die.setScale(baseScale)
+    die.setAlpha(1)
     paintDieFace(die, 1 + ((i + (settled[i] ?? 1)) % sides))
   })
   onBeat?.('toss', 0)
 
-  const scrambleAll = () => {
-    for (const die of dice) {
-      if (!die.scene) continue
-      paintDieFace(die, 1 + Math.floor(Math.random() * sides))
-    }
-  }
+  const mouthOffsetY = -10
+  const insideScale = 0.55
 
-  const runShakeTick = () => {
-    if (shakeTicks >= shakeSteps) {
-      dumpDice()
-      return
-    }
-    shakeTicks += 1
-    const amp = 5 + (shakeTicks % 3)
+  const syncDiceInCup = (jx = 0, jy = 0, cupAngle = 0) => {
+    const cx = cup?.x ?? cupRestX
+    const cy = cup?.y ?? cupRestY
     dice.forEach((die, i) => {
       if (!die.scene) return
-      const slot = (i - (dice.length - 1) / 2) * 12
-      const jx = ((shakeTicks + i) % 2 === 0 ? 1 : -1) * amp
-      const jy = ((shakeTicks + i * 2) % 2 === 0 ? 1 : -1) * (amp * 0.6)
-      die.x = cupX + slot + jx
-      die.y = cupY + (i % 2) * 2 + jy
-      die.setAngle(((shakeTicks + i) % 2 === 0 ? 1 : -1) * (16 + i * 6))
+      const slot = (i - (dice.length - 1) / 2) * 5
+      // Nestle inside the cup mouth; cup draws on top via list order / depth.
+      die.x = cx + slot + jx
+      die.y = cy + mouthOffsetY + (i % 2) + jy
+      die.setAngle(cupAngle + ((i % 2 === 0 ? -1 : 1) * 12))
+      const baseScale = die.getData('dieScale') as number
+      die.setScale(baseScale * insideScale)
+      die.setAlpha(0.85)
+      paintDieFace(die, 1 + Math.floor(Math.random() * sides))
     })
-    scrambleAll()
-    scene.time.delayedCall(shakeStep, runShakeTick)
   }
 
-  const dumpDice = () => {
-    dice.forEach((die, i) => {
-      const delay = i * staggerMs
-      scene.time.delayedCall(delay, () => {
-        if (!die.scene) return
-        const homeX = die.getData('homeX') as number
-        const settleY = die.getData('settleY') as number
-        const baseScale = die.getData('dieScale') as number
-        const dir = homeX >= cupX ? 1 : -1
-        // Dump: short drop from cup toward first land near home.
-        const landX = homeX - dir * (hopPx * 1.4)
-        onBeat?.('bounce', i)
-        scene.tweens.add({
-          targets: die,
-          x: landX,
-          y: settleY,
-          angle: dir * 90,
-          scaleX: baseScale,
-          scaleY: baseScale * 0.92,
-          duration: dumpMs,
-          ease: 'Quad.easeIn',
-          onUpdate: () => {
-            if (!die.scene) return
-            paintDieFace(die, 1 + Math.floor(Math.random() * sides))
-          },
-          onComplete: () => hopDie(die, i, 0, landX, dir, homeX, settleY, baseScale),
+  const pourDice = () => {
+    // Tilt cup to pour, then dice spill out.
+    const pourDir = 1
+    if (cup?.scene) {
+      applyCupFrame(cup, 'dice_cup_b')
+      scene.tweens.add({
+        targets: cup,
+        angle: 55 * pourDir,
+        x: cupRestX + 8 * pourDir,
+        y: cupRestY + 4,
+        duration: pourMs,
+        ease: 'Quad.easeIn',
+      })
+    }
+    scene.time.delayedCall(Math.floor(pourMs * 0.55), () => {
+      dice.forEach((die, i) => {
+        const delay = i * staggerMs
+        scene.time.delayedCall(delay, () => {
+          if (!die.scene) return
+          const homeX = die.getData('homeX') as number
+          const settleY = die.getData('settleY') as number
+          const baseScale = die.getData('dieScale') as number
+          const dir = homeX >= cupRestX ? 1 : -1
+          const mouthX = (cup?.x ?? cupRestX) + dir * 14
+          const mouthY = (cup?.y ?? cupRestY) + mouthOffsetY
+          die.x = mouthX
+          die.y = mouthY
+          die.setAlpha(1)
+          die.setScale(baseScale * 0.9)
+          const landX = homeX - dir * (hopPx * 1.2)
+          onBeat?.('bounce', i)
+          scene.tweens.add({
+            targets: die,
+            x: landX,
+            y: settleY,
+            angle: dir * 110,
+            scaleX: baseScale,
+            scaleY: baseScale,
+            duration: dumpMs,
+            ease: 'Quad.easeIn',
+            onUpdate: () => {
+              if (!die.scene) return
+              paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+            },
+            onComplete: () => hopDie(die, i, 0, landX, dir, homeX, settleY, baseScale),
+          })
         })
       })
+      // Return cup upright after pour.
+      if (cup?.scene) {
+        scene.time.delayedCall(dumpMs + staggerMs * dice.length, () => {
+          if (!cup.scene) return
+          scene.tweens.add({
+            targets: cup,
+            angle: 0,
+            x: cupRestX,
+            y: cupRestY,
+            duration: 160,
+            ease: 'Back.easeOut',
+            onComplete: () => {
+              applyCupFrame(cup, 'dice_cup')
+            },
+          })
+        })
+      }
     })
   }
 
@@ -351,15 +415,14 @@ export function tumbleDice(
   ) => {
     if (!die.scene) return
     if (hop >= hopCount) {
-      // Snap to final face — no continuous spin.
       paintDieFace(die, settled[index] ?? 1)
       scene.tweens.add({
         targets: die,
         x: homeX,
         y: settleY,
         angle: 0,
-        scaleX: baseScale * 1.08,
-        scaleY: baseScale * 0.9,
+        scaleX: baseScale * 1.06,
+        scaleY: baseScale * 0.92,
         duration: Math.floor(settleMs * 0.45),
         ease: 'Quad.easeOut',
         onComplete: () => {
@@ -374,6 +437,7 @@ export function tumbleDice(
               if (!die.scene) return
               die.setAngle(0)
               die.setScale(baseScale)
+              die.setAlpha(1)
               die.x = homeX
               die.y = settleY
               paintDieFace(die, settled[index] ?? 1)
@@ -386,22 +450,17 @@ export function tumbleDice(
       })
       return
     }
-
     const remain = hopCount - hop
     const height = Math.max(5, Math.floor(hopPx * (remain / hopCount)))
     const stepX = (homeX - fromX) / remain
     const peakX = fromX + stepX * 0.5
     const landX = hop === hopCount - 1 ? homeX : fromX + stepX
     onBeat?.('bounce', index)
-
-    // Rigid hop: up then down — discrete, not a continuous arc tween.
     scene.tweens.add({
       targets: die,
       x: peakX,
       y: settleY - height,
-      angle: die.angle + dir * 55,
-      scaleX: baseScale * 1.04,
-      scaleY: baseScale * 0.94,
+      angle: die.angle + dir * 50,
       duration: Math.floor(hopMs * 0.45),
       ease: 'Quad.easeOut',
       onUpdate: () => {
@@ -414,9 +473,7 @@ export function tumbleDice(
           targets: die,
           x: landX,
           y: settleY,
-          angle: die.angle + dir * 40,
-          scaleX: baseScale,
-          scaleY: baseScale,
+          angle: die.angle + dir * 35,
           duration: Math.floor(hopMs * 0.55),
           ease: 'Quad.easeIn',
           onUpdate: () => {
@@ -429,26 +486,62 @@ export function tumbleDice(
     })
   }
 
-  // Brief gather tween into cup, then shake.
+  const runShakeTick = () => {
+    if (shakeTicks >= shakeSteps) {
+      pourDice()
+      return
+    }
+    shakeTicks += 1
+    const amp = 4 + (shakeTicks % 3)
+    const jx = (shakeTicks % 2 === 0 ? 1 : -1) * amp
+    const jy = (shakeTicks % 2 === 0 ? -1 : 1) * (amp * 0.45)
+    const cupAngle = (shakeTicks % 2 === 0 ? 1 : -1) * (10 + (shakeTicks % 3) * 3)
+    if (cup?.scene) {
+      cup.x = cupRestX + jx
+      cup.y = cupRestY + jy
+      cup.setAngle(cupAngle)
+      applyCupFrame(cup, shakeTicks % 2 === 0 ? 'dice_cup' : 'dice_cup_b')
+    }
+    syncDiceInCup(jx * 0.35, jy * 0.35, cupAngle)
+    scene.time.delayedCall(shakeStep, runShakeTick)
+  }
+
+  // Gather: dice fly into the cup mouth, then shake.
   let gatherLeft = dice.length
   dice.forEach((die, i) => {
-    const slot = (i - (dice.length - 1) / 2) * 12
+    const slot = (i - (dice.length - 1) / 2) * 5
     const baseScale = die.getData('dieScale') as number
     scene.tweens.add({
       targets: die,
-      x: cupX + slot,
-      y: cupY + (i % 2) * 2,
-      angle: -16 + i * 12,
-      scaleX: baseScale * 0.92,
-      scaleY: baseScale * 0.92,
-      duration: 90,
-      ease: 'Quad.easeOut',
+      x: cupRestX + slot,
+      y: cupRestY + mouthOffsetY,
+      angle: -20 + i * 10,
+      scaleX: baseScale * insideScale,
+      scaleY: baseScale * insideScale,
+      alpha: 0.85,
+      duration: gatherMs,
+      delay: i * 30,
+      ease: 'Back.easeIn',
+      onUpdate: () => {
+        if (!die.scene) return
+        paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+      },
       onComplete: () => {
         gatherLeft -= 1
         if (gatherLeft <= 0) runShakeTick()
       },
     })
   })
+  // Cup anticipates: slight lift as dice enter.
+  if (cup?.scene) {
+    scene.tweens.add({
+      targets: cup,
+      y: cupRestY - 3,
+      duration: gatherMs,
+      yoyo: true,
+      ease: 'Sine.easeInOut',
+    })
+  }
 }
 
 /** Update Art die frame (Image) or rebuild pips (Container fallback). */
