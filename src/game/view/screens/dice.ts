@@ -409,17 +409,23 @@ function placeCup(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hasPr
 /** Centered roll cup used by the pour animation (art prop or brown rect fallback). */
 function placeRollCup(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number): CupTarget {
   if (scene.textures.exists('dice_props') && scene.textures.get('dice_props').has('dice_cup')) {
-    const img = scene.add.image(x, y, 'dice_props', 'dice_cup').setOrigin(0.5, 1).setScale(2.4)
+    const img = scene.add.image(x, y, 'dice_props', 'dice_cup').setOrigin(0.5, 1)
     const fr = scene.textures.get('dice_props').get('dice_cup')
+    // Atlas packs cup in a 240×100 cell — crop the cup pixels and set display size
+    // (setCrop alone leaves the full-frame bounds, which reads as a giant brown slab).
+    const cw = 36
+    const ch = 28
     if (fr.cutWidth > 64) {
-      img.setCrop(Math.floor((fr.cutWidth - 36) / 2), Math.floor((fr.cutHeight - 28) / 2), 36, 28)
+      img.setCrop(Math.floor((fr.cutWidth - cw) / 2), Math.floor((fr.cutHeight - ch) / 2), cw, ch)
     }
+    const scale = 2.8
+    img.setDisplaySize(cw * scale, ch * scale)
     img.setData('restX', x)
     img.setData('restY', y)
     root.add(img)
     return img
   }
-  const body = scene.add.rectangle(x, y, 30, 22, 0x5a3a28, 1).setOrigin(0.5, 1)
+  const body = scene.add.rectangle(x, y, 34, 26, 0x5a3a28, 1).setOrigin(0.5, 1)
   body.setStrokeStyle(2, 0xc4a574, 1)
   body.setData('restX', x)
   body.setData('restY', y)
