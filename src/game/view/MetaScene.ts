@@ -389,7 +389,8 @@ export class MetaScene extends Phaser.Scene {
     root.add(txt(this, 129, py + 10, `Best ${save.data.bestWave}`, 'light'))
     root.add(this.add.image(230, py + 7, 'ui_kit3', 'icon_chest').setOrigin(0, 0))
     root.add(txt(this, 249, py + 10, `${save.data.discoveredRelics.length}/${RELICS.length}`, 'light'))
-    root.add(txt(this, LAYOUT.bufferW - 10, py + 10, 'Esc closes · Settings → Controls', 'body', C.cream).setOrigin(1, 0))
+    // Keep clear of the DevScene DEV chip on the right edge.
+    root.add(txt(this, LAYOUT.bufferW - 48, py + 10, 'Esc · Settings → Controls', 'body', C.cream).setOrigin(1, 0))
     enterOverlay(this, root, { fromY: 6, fromScale: 0.97 })
     // Lively menu chrome: staggered button settle + soft panel breath (no Neon remakes).
     if (!prefersReducedMotion()) {

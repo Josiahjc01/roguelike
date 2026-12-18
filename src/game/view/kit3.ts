@@ -1,11 +1,27 @@
 import Phaser from 'phaser'
 import { session } from '../session'
+import {
+  BITMAP_UI_CAP_H,
+  BITMAP_UI_DISPLAY_SIZE,
+  sanitizeBitmapUiText,
+  type BitmapUiStyle,
+} from './bitmapUiText'
 import { adaptBitmapAsHighResText, toColorHex } from './highResTextAdapt'
 import { enterOverlay, prefersReducedMotion } from './motion'
 import { C, INK } from './theme'
 import { kitSlice, type Control, type PointerUi } from './ui'
 
 export { adaptBitmapAsHighResText } from './highResTextAdapt'
+export {
+  BITMAP_UI_CAP_H,
+  BITMAP_UI_DISPLAY_SIZE,
+  FONT_DAMAGE_SIZE,
+  FONT_UI_SIZE,
+  FONT_UI_TITLE_BANNER,
+  FONT_UI_TITLE_DISPLAY,
+  FONT_UI_TITLE_SIZE,
+  sanitizeBitmapUiText,
+} from './bitmapUiText'
 
 export { C, INK, LAYOUT, CHROME, hex, CSS_VARS } from './theme'
 
@@ -87,15 +103,16 @@ function btnTex(scene: Phaser.Scene, frame: string, w: number, h: number): strin
 
 // ------------------------------------------------------------------ text
 
-export type TextStyle = 'bold' | 'body' | 'title' | 'light'
+export type TextStyle = BitmapUiStyle
 
 /** Visual cap height (px) of each style, for vertical centring. */
-export const CAP_H: Record<TextStyle, number> = { body: 7, bold: 7, light: 7, title: 18 }
+export const CAP_H: Record<TextStyle, number> = { ...BITMAP_UI_CAP_H }
 
 /**
  * Tapkeep UI pixel font (tools/art/font_ui.py): mixed case, 1px letter gaps, integer sizes only.
  * body: regular strokes in warm ink. bold: baked heavier strokes for names/buttons.
- * title: bold + baked dark outline at 2x (fill tinted light brown). light: bold cream on wood with a soft shadow.
+ * title: bold + baked dark outline at native 11 (banners use 2× via juice). light: bold cream on wood.
+ * Always draw at native BMFont size (or integer 2×) — fractional sizes half-erase glyphs.
  */
 export type HighResText = Phaser.GameObjects.Text & {
   setMaxWidth: (w: number) => HighResText
@@ -120,13 +137,19 @@ export function txt(
   style: TextStyle = 'body',
   tint?: number,
 ): HighResText {
-  const display = style === 'title' ? text.toUpperCase() : text
+  const sanitized = sanitizeBitmapUiText(text)
+  const display = style === 'title' ? sanitized.toUpperCase() : sanitized
   const colorNum = tint ?? (style === 'title' ? 0xf2bc42 : INK[style])
   const fontKey = bitmapFontKey(style)
-  const size = style === 'title' ? 15 : style === 'body' ? 7 : 8
+  const size = BITMAP_UI_DISPLAY_SIZE[style]
   if (fontKey && scene.cache.bitmapFont.exists(fontKey)) {
     const bt = scene.add.bitmapText(Math.round(x), Math.round(y), fontKey, display, size)
     bt.setTint(colorNum)
+    const origSetText = bt.setText.bind(bt)
+    bt.setText = ((value: string | string[]) => {
+      const next = typeof value === 'string' ? sanitizeBitmapUiText(value) : value.map(sanitizeBitmapUiText)
+      return origSetText(next)
+    }) as typeof bt.setText
     return adaptBitmapAsHighResText(bt, colorNum) as unknown as HighResText
   }
   const colorHex = toColorHex(colorNum)
@@ -400,10 +423,10 @@ export function modal(scene: Phaser.Scene, root: Phaser.GameObjects.Container, u
   })
   const title = txt(scene, x + 12, y + 8, o.title, 'title')
   root.add(title)
-  divider(scene, root, x + 10, y + 32, o.w - 20)
+  divider(scene, root, x + 10, y + 28, o.w - 20)
   if (o.onClose) closeButton(scene, root, ui, x + o.w - 22, y + 8, o.onClose)
   root.setData('modalEnterFrom', start)
-  return { x, y, w: o.w, h: o.h, top: y + 38, left: x + 12, right: x + o.w - 12, bottom: y + o.h - 8 }
+  return { x, y, w: o.w, h: o.h, top: y + 34, left: x + 12, right: x + o.w - 12, bottom: y + o.h - 8 }
 }
 
 /** Play open animation for the modal last started via `modal()`. Call after body content is added. */
@@ -473,8 +496,9 @@ export function pips(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x:
 export function badge(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number, text: string): number {
   const label = txt(scene, 0, 0, text, 'light')
   const w = label.width + 10
-  root.add(scene.add.image(x, y, nine(scene, 'badge', w, 14)).setOrigin(0, 0))
-  label.setOrigin(0.5, 0.5).setPosition(Math.round(x + w / 2), Math.round(y + 7))
+  const h = 16
+  root.add(scene.add.image(x, y, nine(scene, 'badge', w, h)).setOrigin(0, 0))
+  label.setOrigin(0.5, 0.5).setPosition(Math.round(x + w / 2), Math.round(y + h / 2))
   root.add(label)
   return w
 }

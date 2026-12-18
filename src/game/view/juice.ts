@@ -1,4 +1,11 @@
-import type { HighResText } from './kit3'
+import {
+  FONT_DAMAGE_SIZE,
+  FONT_UI_SIZE,
+  FONT_UI_TITLE_BANNER,
+  FONT_UI_TITLE_SIZE,
+  sanitizeBitmapUiText,
+  type HighResText,
+} from './kit3'
 import { nine } from './kit3'
 import Phaser from 'phaser'
 import { screenshakeIntensity, readSettings } from '../../modules/settings'
@@ -105,32 +112,34 @@ export function attachJuice(
   const showWaveBanner = (wave: number) => {
     const isBoss = wave > 0 && wave % 10 === 0
     const text = isBoss ? `BOSS WAVE ${wave}!` : `WAVE ${wave}`
+    // Integer multiples only — fractional BitmapText sizes erase glyph pixels.
+    const bannerSize = isBoss ? FONT_UI_TITLE_BANNER : FONT_UI_TITLE_SIZE
     const label = scene.textures.exists('font_ui_title')
       ? scene.add
-          .bitmapText(320, 62, 'font_ui_title', text, isBoss ? 16 : 13)
+          .bitmapText(320, 62, 'font_ui_title', text, bannerSize)
           .setOrigin(0.5, 0.5)
           .setTint(isBoss ? 0xff6d5a : 0xf2bc42)
           .setDepth(920)
           .setAlpha(0)
-          .setScale(0.8)
+          .setScale(1)
       : scene.add
           .text(320, 62, text, {
             fontFamily: '"Silkscreen", "Courier New", monospace',
-            fontSize: isBoss ? '16px' : '13px',
+            fontSize: `${bannerSize}px`,
             fontStyle: 'bold',
             color: isBoss ? '#ff6d5a' : '#f2bc42',
             stroke: '#2a1a14',
             strokeThickness: 3,
-            resolution: 2,
+            resolution: 1,
           })
           .setOrigin(0.5, 0.5)
           .setDepth(920)
           .setAlpha(0)
-          .setScale(0.8)
+          .setScale(1)
     scene.tweens.add({
       targets: label,
       alpha: 1,
-      scale: 1,
+      y: 58,
       duration: 180,
       ease: 'Back.easeOut',
       onComplete: () => {
@@ -200,10 +209,13 @@ export function attachJuice(
         : scene.cache.bitmapFont.exists('font_normal')
           ? 'font_normal'
           : null
-    const safe = preferCrit ? text.replace(/[^0-9KMBx+.\-% ]/g, '') : text
+    const safe = preferCrit
+      ? text.replace(/[^0-9KMBx+.\-% ]/g, '')
+      : sanitizeBitmapUiText(text)
+    const floaterSize = preferCrit ? FONT_DAMAGE_SIZE * (crit ? 2 : 1) : FONT_UI_SIZE
     const label = fontKey
-      ? scene.add.bitmapText(px, y, fontKey, safe || text, crit ? 10 : 8).setTint(tint).setOrigin(0.5, 1)
-      : inkText(scene, px, y, text, 8, tint)
+      ? scene.add.bitmapText(px, y, fontKey, safe || text, floaterSize).setTint(tint).setOrigin(0.5, 1)
+      : inkText(scene, px, y, text, floaterSize, tint)
     label.setDepth(500).setScale(scale * 0.4)
     world.add(label)
     floaters.push({
@@ -295,14 +307,15 @@ export function attachJuice(
     if (toastActive || toastQueue.length === 0) return
     toastActive = true
     const msg = toastQueue.shift()!
+    const toastMsg = sanitizeBitmapUiText(msg)
     const label = scene.cache.bitmapFont.exists('font_ui_bold')
-      ? scene.add.bitmapText(0, 0, 'font_ui_bold', msg, 8).setTint(0x4a2e22)
-      : scene.add.text(0, 0, msg, {
+      ? scene.add.bitmapText(0, 0, 'font_ui_bold', toastMsg, FONT_UI_SIZE).setTint(0x4a2e22)
+      : scene.add.text(0, 0, toastMsg, {
           fontFamily: '"Silkscreen", "Courier New", monospace',
-          fontSize: '8px',
+          fontSize: `${FONT_UI_SIZE}px`,
           fontStyle: 'bold',
           color: '#4a2e22',
-          resolution: 2,
+          resolution: 1,
         })
     const w = Math.max(160, Math.round(label.width) + 40)
     label.setOrigin(0.5, 0.5).setPosition(0, 0)

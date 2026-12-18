@@ -734,7 +734,8 @@ export class GameScene extends Phaser.Scene {
     // Bottom strip: combat readout (wave) / quick-buy favorites (shop) + FEAT/horn + relic slots.
     this.slotRoot = this.add.container(0, 0)
     h.add(this.slotRoot)
-    const by = BOTTOM_Y + 6
+    // Bottom wood strip is 30px — keep value + detail as two rows (no third tag row).
+    const by = BOTTOM_Y + 4
     const combat: Array<{ icon: typeof I.sword; x: number; tag: string }> = [
       { icon: I.sword, x: 8, tag: 'Tap' },
       { icon: I.crit, x: 70, tag: 'Crit' },
@@ -747,15 +748,16 @@ export class GameScene extends Phaser.Scene {
       const ic = this.add.image(row.x, by, row.icon.key, row.icon.frame).setOrigin(0, 0)
       this.slotRoot.add(ic)
       this.combatStatIcons.push(ic)
-      const label = txt(this, row.x + 20, by + 3, '0', 'light')
+      const label = txt(this, row.x + 20, by + 2, '0', 'light')
       this.slotRoot.add(label)
       this.combatStatTexts.push(label)
-      const tag = txt(this, row.x + 20, by + 14, row.tag, 'bold', C.cream).setOrigin(0, 0)
+      // Tags sit on the value row as a suffix hint; detail line replaces them in combat.
+      const tag = txt(this, row.x + 20, by + 12, row.tag, 'bold', C.cream).setOrigin(0, 0)
       this.slotRoot.add(tag)
       this.combatStatTags.push(tag)
     }
-    // Richer bottom-bar detail line under combat stats.
-    this.bottomDetailText = txt(this, 8, BOTTOM_Y + 22, '', 'body', C.cream)
+    // Second row under values (combat tips / shop hint) — must not stack on tags.
+    this.bottomDetailText = txt(this, 8, by + 12, '', 'body', C.cream)
     this.slotRoot.add(this.bottomDetailText)
     // In-wave clear progress (top of bottom wood strip).
     this.waveProgressTrack = this.add.rectangle(8, BOTTOM_Y - 4, 196, 3, 0x2a1a14, 0.85).setOrigin(0, 0)
@@ -994,10 +996,13 @@ export class GameScene extends Phaser.Scene {
     if (this.moatShimmer) this.moatShimmer.setVisible(sim.stats.zoneSlow > 0)
     const shopOpen = sim.phase === 'intermission' && this.overlay === 'none'
     const showCombatStats = sim.phase === 'combat' || !shopOpen
+    const detailUp =
+      this.overlay === 'none' && (sim.phase === 'combat' || sim.phase === 'intermission')
     for (const ic of this.combatStatIcons) ic.setVisible(showCombatStats)
     for (const t of this.combatStatTexts) t.setVisible(showCombatStats)
     for (const t of this.combatStatTags) {
-      if ('setVisible' in t) (t as Phaser.GameObjects.Image).setVisible(showCombatStats)
+      // Hide Tap/Crit/HP tags whenever the detail line occupies that row.
+      if ('setVisible' in t) (t as Phaser.GameObjects.Image).setVisible(showCombatStats && !detailUp)
     }
     if (showCombatStats && this.combatStatTexts.length >= 3) {
       this.setTxt(this.combatStatTexts[0]!, sim.stats.tapDamage.format())
@@ -1159,7 +1164,8 @@ export class GameScene extends Phaser.Scene {
     this.relicBar.removeAll(true)
     const held = session.sim?.relics ?? []
     if (held.length === 0) {
-      this.relicBar.add(txt(this, 2, -10, 'Relics', 'bold', C.cream).setOrigin(0, 0))
+      // Inside the wood strip (not above it) so the caption is not clipped.
+      this.relicBar.add(txt(this, 2, 6, 'Relics', 'body', C.cream).setOrigin(0, 0))
     }
     for (let i = 0; i < RELIC_SLOTS; i++) {
       const h = held[i]
