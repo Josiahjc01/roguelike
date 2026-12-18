@@ -12,7 +12,7 @@ import {
 import { requestDiceBet, requestLeaveGamble } from '../../../modules/tavern'
 import type { Big } from '../../num/Big'
 import { playDiceResultMotion, resetDiceFaces } from '../diceMotion'
-import { Btn, C, chromeNine, I, modal, txt } from '../kit3'
+import { Btn, C, chromeNine, I, modal, nine, txt } from '../kit3'
 import { attachFlicker, enterOverlay, paintDieFace, playDealerReact, type DieTarget } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
@@ -157,14 +157,35 @@ export function drawDice(
     scene.tweens.add({ targets: sp, alpha: 0.9, angle: 45, duration: 750 + (sx % 200), yoyo: true, repeat: -1 })
   }
 
-  const statusY = bottom - 28
-  shell.add(scene.add.rectangle(160, statusY - 2, 320, 16, C.outline, 0.5).setOrigin(0, 0))
+  // Status plate above the wood bar (right of Wager/Rules) — tall enough for native glyphs.
+  const statusY = bottom - 32
+  const statusW = 300
+  const statusH = 26
+  const statusX = 210
+  shell.add(scene.add.image(statusX, statusY, nine(scene, 'modal', statusW, statusH)).setOrigin(0, 0))
+  const statusCx = Math.round(statusX + statusW / 2)
+  const statusCy = Math.round(statusY + statusH / 2)
   if (model.payoutText) {
-    shell.add(txt(scene, 320, statusY + 6, model.payoutText, 'bold', o.last?.outcome === 'lose' ? C.warn : C.gold).setOrigin(0.5, 0.5))
+    shell.add(
+      txt(scene, statusCx, statusCy, model.payoutText, 'bold', o.last?.outcome === 'lose' ? C.warn : C.goldDark)
+        .setOrigin(0.5, 0.5)
+        .setMaxWidth(statusW - 20)
+        .setCenterAlign(),
+    )
   } else if (o.deny) {
-    shell.add(txt(scene, 320, statusY + 6, denyCopy(o.deny), 'body', C.warn).setOrigin(0.5, 0.5))
+    shell.add(
+      txt(scene, statusCx, statusCy, denyCopy(o.deny), 'body', C.warn)
+        .setOrigin(0.5, 0.5)
+        .setMaxWidth(statusW - 20)
+        .setCenterAlign(),
+    )
   } else {
-    shell.add(txt(scene, 320, statusY + 6, 'Pick a bet, then roll.', 'body', C.cream).setOrigin(0.5, 0.5))
+    shell.add(
+      txt(scene, statusCx, statusCy, 'Pick a bet, then roll.', 'bold', C.woodDark)
+        .setOrigin(0.5, 0.5)
+        .setMaxWidth(statusW - 20)
+        .setCenterAlign(),
+    )
   }
 
   shell.add(scene.add.image(0, bottom, chromeNine(scene, 'wood_bar', LAYOUT.bufferW, LAYOUT.hudBottomH)).setOrigin(0, 0))
