@@ -14,7 +14,7 @@ import { audio } from '../../audio/sfx'
 import type { Big } from '../../num/Big'
 import { playDiceResultMotion, resetDiceFaces } from '../diceMotion'
 import { Btn, C, chromeNine, FONT_UI_SIZE, I, modal, nine, txt } from '../kit3'
-import { attachFlicker, enterOverlay, paintDieFace, playDealerReact, prefersReducedMotion, type DieTarget } from '../motion'
+import { attachFlicker, enterOverlay, paintDieFace, prefersReducedMotion, type DieTarget } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
@@ -36,7 +36,8 @@ let lastTumbleKey = ''
 
 /**
  * Dice shell (still 06): Art plate + Logic `diceScreenModel` bets/ROLL/Back + payoutText.
- * Animations: candle flicker, dealer react, live tumble over Art mid-air silhouette.
+ * Animations: candle flicker + live tumble over Art mid-air silhouette.
+ * No dealer/goblin portrait overlay on the dice table.
  */
 export function drawDice(
   ctx: ScreenCtx,
@@ -57,14 +58,11 @@ export function drawDice(
   const midH = bottom - top
   const hasInterior = scene.textures.exists('dice_interior')
   const hasTable = scene.textures.exists('dice_table')
-  const hasDealer = scene.textures.exists('dice_dealer')
   const hasProps = scene.textures.exists('dice_props')
 
   const shell = scene.add.container(0, 0)
   root.add(shell)
   ui.add({ x: 0, y: top, w: LAYOUT.bufferW, h: midH, silent: true })
-
-  let dealer: Phaser.GameObjects.Sprite | null = null
 
   // Art #5 interiors are mid-band only (no baked HUD chrome); fill remainder with night.
   if (hasInterior) {
@@ -77,12 +75,6 @@ export function drawDice(
     shell.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.night, 0.88).setOrigin(0, 0))
     const feltX = 200
     const feltY = top + 130
-    if (hasDealer) {
-      ensureDealerAnim(scene)
-      dealer = scene.add.sprite(320, top + 118, 'dice_dealer', 'dice_dealer_idle_0').setOrigin(0.5, 1)
-      if (scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
-      shell.add(dealer)
-    }
     placeFelt(scene, shell, hasProps, feltX, feltY)
     placeCup(scene, shell, hasProps, feltX - 20, feltY + 48)
     placeCup(scene, shell, hasProps, feltX + 220, feltY + 40)
@@ -122,18 +114,6 @@ export function drawDice(
     placeDie(scene, shell, hasProps, 246, feltY + 22, houseFaces[0] ?? 3, 'cream'),
     placeDie(scene, shell, hasProps, 394, feltY + 22, houseFaces[1] ?? 4, 'red'),
   ]
-
-  // Dealer lean overlay (Art plate dealer is painted; lean sprite flashes on tumble).
-  if (!dealer && hasDealer) {
-    ensureDealerAnim(scene)
-    dealer = scene.add
-      .sprite(320, top + 132, 'dice_dealer', 'dice_dealer_idle_0')
-      .setOrigin(0.5, 1)
-      .setScale(hasInterior || hasTable ? 1.15 : 1)
-      .setAlpha(hasInterior || hasTable ? 0 : 1)
-    if (!(hasInterior || hasTable) && scene.anims.exists('dice_dealer:idle')) dealer.play('dice_dealer:idle')
-    shell.add(dealer)
-  }
 
   const logicLast: DiceResult | null = o.last
     ? {
@@ -292,7 +272,6 @@ export function drawDice(
   if (o.last && tumbleKey && tumbleKey !== lastTumbleKey) {
     lastTumbleKey = tumbleKey
     resetDiceFaces([...playerDice, ...houseDice], 1)
-    if (dealer) playDealerReact(scene, dealer)
     playDiceResultMotion(
       scene,
       {
@@ -472,24 +451,3 @@ function rootRules(
   })
 }
 
-function ensureDealerAnim(scene: Phaser.Scene): void {
-  if (!scene.anims.exists('dice_dealer:idle')) {
-    scene.anims.create({
-      key: 'dice_dealer:idle',
-      frames: [
-        { key: 'dice_dealer', frame: 'dice_dealer_idle_0' },
-        { key: 'dice_dealer', frame: 'dice_dealer_idle_1' },
-      ],
-      frameRate: 3,
-      repeat: -1,
-    })
-  }
-  if (!scene.anims.exists('dice_dealer:lean')) {
-    scene.anims.create({
-      key: 'dice_dealer:lean',
-      frames: [{ key: 'dice_dealer', frame: 'dice_dealer_lean_0' }],
-      frameRate: 1,
-      repeat: 0,
-    })
-  }
-}

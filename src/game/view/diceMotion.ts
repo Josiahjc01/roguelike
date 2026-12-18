@@ -91,9 +91,9 @@ export function resetDiceFaces(dice: DieTarget[], face = 1): void {
 /** Full toss→fall→bounce→settle chain for one die group (excludes house stagger). */
 export function diceTumbleDurationMs(): number {
   if (prefersReducedMotion()) return 0
-  const toss = juice.dice?.tossMs ?? 280
-  const fall = juice.dice?.fallMs ?? 220
-  const bounce = juice.dice?.bounceMs ?? 180
-  const settle = juice.dice?.settleMs ?? 220
-  return toss + fall + Math.floor(bounce * 0.45) + settle
+  const toss = juice.dice?.tossMs ?? 360
+  const fall = juice.dice?.fallMs ?? 300
+  const bounce = juice.dice?.bounceMs ?? 260
+  const settle = juice.dice?.settleMs ?? 300
+  return toss + fall + Math.floor(bounce * 0.42) + settle
 }

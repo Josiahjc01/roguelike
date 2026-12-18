@@ -47,7 +47,7 @@ describe('motion reduced-motion gates', () => {
     // Full toss→fall→bounce→settle chain (not just tumbleMs).
     expect(diceTumbleDurationMs()).toBeGreaterThan(juice.dice.tumbleMs * 0.5)
     expect(diceTumbleDurationMs()).toBe(
-      juice.dice.tossMs + juice.dice.fallMs + Math.floor(juice.dice.bounceMs * 0.45) + juice.dice.settleMs,
+      juice.dice.tossMs + juice.dice.fallMs + Math.floor(juice.dice.bounceMs * 0.42) + juice.dice.settleMs,
     )
   })
 
