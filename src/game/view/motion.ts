@@ -200,8 +200,11 @@ export function playNpcIdle(sprite: Phaser.GameObjects.Sprite, artKey: string, s
 
 export type DieTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Container
 
+/** Animation beats for dice SFX sync (toss → felt hit → final rest). */
+export type DiceBeat = 'toss' | 'bounce' | 'settle'
+
 /**
- * Mid-air tumble → bounce settle matching still 06 energy.
+ * Weighted toss → tumble → felt bounce → settle.
  * Reduced motion snaps faces. Accepts Art prop Images or pip Containers.
  */
 export function tumbleDice(
@@ -209,6 +212,7 @@ export function tumbleDice(
   dice: DieTarget[],
   faces: number[],
   onSettle?: (faces: number[]) => void,
+  onBeat?: (beat: DiceBeat, dieIndex: number) => void,
 ): void {
   const sides = 6
   const settled = faces.map((f) => Math.max(1, Math.min(sides, Math.round(f))))
@@ -216,8 +220,10 @@ export function tumbleDice(
     dice.forEach((die, i) => {
       if (!die.scene) return
       const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
+      const homeX = (die.getData('homeX') as number | undefined) ?? die.x
       die.setAngle(0)
       die.setScale(baseScale)
+      die.x = homeX
       const settleY = (die.getData('settleY') as number | undefined) ?? die.y
       die.y = settleY
       syncDieShadow(die, 1)
@@ -231,70 +237,112 @@ export function tumbleDice(
     finish()
     return
   }
-  const tumbleMs = juice.dice?.tumbleMs ?? 520
-  const settleMs = juice.dice?.settleMs ?? 160
-  const staggerMs = juice.dice?.staggerMs ?? 70
-  const liftPx = juice.dice?.liftPx ?? 28
+  const tossMs = juice.dice?.tossMs ?? Math.floor((juice.dice?.tumbleMs ?? 720) * 0.4)
+  const fallMs = juice.dice?.fallMs ?? Math.floor((juice.dice?.tumbleMs ?? 720) * 0.3)
+  const bounceMs = juice.dice?.bounceMs ?? 180
+  const settleMs = juice.dice?.settleMs ?? 220
+  const staggerMs = juice.dice?.staggerMs ?? 85
+  const liftPx = juice.dice?.liftPx ?? 46
+  const bounceLift = juice.dice?.bounceLiftPx ?? 14
   let pending = dice.length
   dice.forEach((die, i) => {
     const delay = i * staggerMs
     const settleY = (die.getData('settleY') as number | undefined) ?? die.y
+    const homeX = (die.getData('homeX') as number | undefined) ?? die.x
     const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
+    const peakY = settleY - liftPx - (i % 2 === 0 ? 8 : 2)
+    const scatter = (i % 2 === 0 ? -1 : 1) * (6 + (i % 3) * 3)
+    const spin = 360 * (2 + (i % 2)) + (settled[i] ?? 1) * 18
     die.setData('settleY', settleY)
-    // Launch mid-air like still 06 (leading die slightly higher).
-    die.y = settleY - liftPx - (i % 2 === 0 ? 6 : 0)
-    die.setScale(baseScale * 1.08)
-    die.setAngle(-22 + i * 14)
-    syncDieShadow(die, 0.45)
-    scene.tweens.add({
-      targets: die,
-      angle: 360 * (2 + (i % 2)) + (settled[i] ?? 1) * 20,
-      y: settleY - liftPx - 8,
-      duration: Math.floor(tumbleMs * 0.55),
-      delay,
-      ease: 'Sine.easeInOut',
-      yoyo: true,
-      onUpdate: () => {
-        if (!die.scene) return
-        paintDieFace(die, 1 + Math.floor(Math.random() * sides))
-        const t = Math.max(0, Math.min(1, (settleY - die.y) / (liftPx + 8)))
-        syncDieShadow(die, 0.35 + t * 0.45)
-      },
-      onComplete: () => {
-        if (!die.scene) return
-        // Fall + bounce settle onto felt.
-        scene.tweens.add({
-          targets: die,
-          y: settleY,
-          scaleX: baseScale * 1.04,
-          scaleY: baseScale * 0.9,
-          angle: 8,
-          duration: Math.floor(tumbleMs * 0.35),
-          ease: 'Quad.easeIn',
-          onUpdate: () => {
-            if (!die.scene) return
-            paintDieFace(die, 1 + Math.floor(Math.random() * sides))
-            syncDieShadow(die, 0.7)
-          },
-          onComplete: () => {
-            if (!die.scene) return
-            scene.tweens.add({
-              targets: die,
-              scaleX: baseScale,
-              scaleY: baseScale,
-              angle: 0,
-              duration: settleMs,
-              ease: 'Back.easeOut',
-              onComplete: () => {
-                paintDieFace(die, settled[i] ?? 1)
-                syncDieShadow(die, 1)
-                pending -= 1
-                if (pending <= 0) finish()
-              },
-            })
-          },
-        })
-      },
+    die.setData('homeX', homeX)
+    die.x = homeX
+    die.y = settleY
+    die.setScale(baseScale)
+    die.setAngle(-18 + i * 12)
+    syncDieShadow(die, 1)
+
+    scene.time.delayedCall(delay, () => {
+      if (!die.scene) return
+      onBeat?.('toss', i)
+      // 1) Toss up with weight (ease out) while spinning and scrambling faces.
+      scene.tweens.add({
+        targets: die,
+        y: peakY,
+        x: homeX + scatter,
+        angle: spin * 0.55,
+        scaleX: baseScale * 1.1,
+        scaleY: baseScale * 1.1,
+        duration: tossMs,
+        ease: 'Cubic.easeOut',
+        onUpdate: () => {
+          if (!die.scene) return
+          paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+          const t = Math.max(0, Math.min(1, (settleY - die.y) / (liftPx + 10)))
+          syncDieShadow(die, 0.3 + t * 0.35)
+        },
+        onComplete: () => {
+          if (!die.scene) return
+          // 2) Fall onto felt (ease in) — reads as gravity, not float.
+          scene.tweens.add({
+            targets: die,
+            y: settleY,
+            angle: spin,
+            scaleX: baseScale * 1.05,
+            scaleY: baseScale * 0.88,
+            duration: fallMs,
+            ease: 'Cubic.easeIn',
+            onUpdate: () => {
+              if (!die.scene) return
+              paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+              syncDieShadow(die, 0.55)
+            },
+            onComplete: () => {
+              if (!die.scene) return
+              onBeat?.('bounce', i)
+              // 3) Impact bounce: squash → rebound → land.
+              scene.tweens.add({
+                targets: die,
+                y: settleY - bounceLift,
+                scaleX: baseScale * 1.12,
+                scaleY: baseScale * 0.78,
+                angle: spin + 28,
+                duration: Math.floor(bounceMs * 0.45),
+                ease: 'Quad.easeOut',
+                onUpdate: () => {
+                  if (!die.scene) return
+                  paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+                  syncDieShadow(die, 0.75)
+                },
+                onComplete: () => {
+                  if (!die.scene) return
+                  scene.tweens.add({
+                    targets: die,
+                    y: settleY,
+                    x: homeX,
+                    scaleX: baseScale,
+                    scaleY: baseScale,
+                    angle: 0,
+                    duration: settleMs,
+                    ease: 'Back.easeOut',
+                    onUpdate: () => {
+                      if (!die.scene) return
+                      syncDieShadow(die, 0.9)
+                    },
+                    onComplete: () => {
+                      if (!die.scene) return
+                      paintDieFace(die, settled[i] ?? 1)
+                      syncDieShadow(die, 1)
+                      onBeat?.('settle', i)
+                      pending -= 1
+                      if (pending <= 0) finish()
+                    },
+                  })
+                },
+              })
+            },
+          })
+        },
+      })
     })
   })
 }

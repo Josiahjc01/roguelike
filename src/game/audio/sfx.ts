@@ -24,6 +24,10 @@ export type SfxId =
   | 'warHorn'
   | 'revive'
   | 'towerShot'
+  | 'diceRoll'
+  | 'diceClack'
+  | 'diceSettle'
+  | 'diceBet'
 
 type WaveKind = 'square' | 'saw' | 'sine' | 'noise'
 
@@ -56,6 +60,11 @@ export const SFX: Record<SfxId, SfxPreset> = {
   warHorn: { wave: 'saw', freq: 160, freqEnd: 55, duration: 0.42, volume: 0.45 },
   revive: { wave: 'sine', freq: 392, freqEnd: 784, duration: 0.28, volume: 0.34 },
   towerShot: { wave: 'square', freq: 510, freqEnd: 280, duration: 0.05, volume: 0.1 },
+  // Short gambling one-shots (not BGM) — dice rattle, felt hits, chip place.
+  diceRoll: { wave: 'noise', freq: 420, freqEnd: 180, duration: 0.12, volume: 0.22 },
+  diceClack: { wave: 'square', freq: 280, freqEnd: 90, duration: 0.045, volume: 0.26 },
+  diceSettle: { wave: 'saw', freq: 160, freqEnd: 55, duration: 0.08, volume: 0.2 },
+  diceBet: { wave: 'sine', freq: 880, freqEnd: 1320, duration: 0.06, volume: 0.2 },
 }
 
 export function pitchJitter(rng: () => number): number {
@@ -240,4 +249,7 @@ export function bindAudio(bus: EventBus<GameEventMap>, volume: () => number): vo
     play('castleHit', 0.7)
   })
   bus.on('onRevive', () => play('revive'))
+  // Gambling deny. Toss/clack/settle + win/lose stings fire from diceMotion so
+  // they stay locked to animation beats (not the instant Logic emit).
+  bus.on('onDiceDenied', () => play('denied'))
 }

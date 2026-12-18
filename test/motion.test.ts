@@ -44,7 +44,11 @@ describe('motion reduced-motion gates', () => {
   it('drifts clouds and tumbles dice when reduced motion is off', () => {
     expect(prefersReducedMotion()).toBe(false)
     expect(cloudDriftSpeed()).toBeGreaterThan(0)
-    expect(diceTumbleDurationMs()).toBe(juice.dice.tumbleMs)
+    // Full toss→fall→bounce→settle chain (not just tumbleMs).
+    expect(diceTumbleDurationMs()).toBeGreaterThan(juice.dice.tumbleMs * 0.5)
+    expect(diceTumbleDurationMs()).toBe(
+      juice.dice.tossMs + juice.dice.fallMs + Math.floor(juice.dice.bounceMs * 0.45) + juice.dice.settleMs,
+    )
   })
 
   it('freezes ambient and snaps dice when reduced motion is on', () => {
