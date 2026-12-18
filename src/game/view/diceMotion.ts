@@ -5,9 +5,8 @@ import juice from '../data/juice.json'
 import { floatCoinText, paintDieFace, prefersReducedMotion, tumbleDice, type DieTarget } from './motion'
 
 /**
- * Bind tumble/settle to Logic `onDiceResult` face arrays.
- * Code dice shell passes player/house die Containers from `drawDice`.
- * Procedural SFX (diceRoll / diceClack / diceSettle / win-lose) fire on animation beats.
+ * Bind felt-cast tumble to Logic `onDiceResult` face arrays.
+ * Procedural SFX fire on cast / skitter / lock beats (no music).
  */
 export function playDiceResultMotion(
   scene: Phaser.Scene,
@@ -30,7 +29,6 @@ export function playDiceResultMotion(
       const amount = result.net.gt(0) ? `+${result.net.format()}` : result.net.format()
       floatCoinText(scene, slots.feedbackRoot, at.x, at.y, amount)
     }
-    // Outcome sting after dice rest — short SFX, not BGM.
     if (result.outcome === 'win' || (result.net && result.net.gt(0))) {
       audio.play('tavernWin')
       audio.play('coin', 1.05)
@@ -48,7 +46,7 @@ export function playDiceResultMotion(
     return
   }
 
-  const stagger = juice.dice?.staggerMs ?? 85
+  const stagger = juice.dice?.staggerMs ?? 40
   let clackCount = 0
   const beatSfx = (beat: 'toss' | 'bounce' | 'settle', dieIndex: number) => {
     if (beat === 'bounce') {
@@ -88,12 +86,12 @@ export function resetDiceFaces(dice: DieTarget[], face = 1): void {
   }
 }
 
-/** Full toss→fall→bounce→settle chain for one die group (excludes house stagger). */
+/** Full wind-up → cast → skitter → lock chain for one die group. */
 export function diceTumbleDurationMs(): number {
   if (prefersReducedMotion()) return 0
-  const toss = juice.dice?.tossMs ?? 360
-  const fall = juice.dice?.fallMs ?? 300
-  const bounce = juice.dice?.bounceMs ?? 260
-  const settle = juice.dice?.settleMs ?? 300
-  return toss + fall + Math.floor(bounce * 0.42) + settle
+  const windup = juice.dice?.windupMs ?? 160
+  const cast = juice.dice?.castMs ?? 420
+  const skitter = juice.dice?.skitterMs ?? 280
+  const lock = juice.dice?.lockMs ?? juice.dice?.settleMs ?? 180
+  return windup + cast + skitter + lock
 }

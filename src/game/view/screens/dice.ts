@@ -299,13 +299,11 @@ function placeDie(
 ): DieTarget {
   const n = Math.max(1, Math.min(6, Math.round(value)))
   const customFrame = `dice_${color}_${n}`
-  const shadow = scene.add.ellipse(x, y + 2, 26, 9, 0x000000, 0.38).setOrigin(0.5, 0.5)
-  root.add(shadow)
+  // No drop shadows under dice — motion sells height via scale only.
   if (scene.textures.exists('dice_sprites') && scene.textures.get('dice_sprites').has(customFrame)) {
     const img = scene.add.image(x, y, 'dice_sprites', customFrame).setOrigin(0.5, 1).setScale(1.1)
     img.setData('dieColor', color)
     img.setData('face', n)
-    img.setData('shadow', shadow)
     img.setData('settleY', y)
     img.setData('homeX', x)
     img.setData('dieScale', 1.1)
@@ -317,7 +315,6 @@ function placeDie(
     const img = scene.add.image(x, y, 'dice_props', frame).setOrigin(0.5, 1).setScale(2)
     img.setData('dieColor', color)
     img.setData('face', n)
-    img.setData('shadow', shadow)
     img.setData('settleY', y)
     img.setData('homeX', x)
     img.setData('dieScale', 2)
@@ -332,7 +329,6 @@ function placeDie(
   die.setData('size', 36)
   die.setData('face', n)
   die.setData('dieColor', color)
-  die.setData('shadow', shadow)
   die.setData('settleY', y)
   die.setData('homeX', x)
   die.setData('dieScale', 1)
