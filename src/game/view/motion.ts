@@ -200,13 +200,14 @@ export function playNpcIdle(sprite: Phaser.GameObjects.Sprite, artKey: string, s
 
 export type DieTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Container
 
-/** Animation beats for dice SFX sync (cast start → felt skitter → face lock). */
+/** Animation beats for dice SFX sync (shake/dump start → hop hits → face lock). */
 export type DiceBeat = 'toss' | 'bounce' | 'settle'
 
 /**
- * Felt-cast roll (v2): wind-up shake → lateral cast arc → skitter hops → face lock.
- * No drop shadows — airborne read comes from scale pop only.
- * Reduced motion snaps faces. Accepts Art prop Images or pip Containers.
+ * Cup-shake → dump → discrete felt hops → snap (v3).
+ * Exploratory replacement for felt-cast Bezier: group rattle in a cup pose,
+ * then each die dumps with rigid hop steps and a flipbook of faces.
+ * No drop shadows. Reduced motion snaps faces.
  */
 export function tumbleDice(
   scene: Phaser.Scene,
@@ -237,171 +238,215 @@ export function tumbleDice(
     finish()
     return
   }
-  const windupMs = juice.dice?.windupMs ?? 160
-  const castMs = juice.dice?.castMs ?? 420
-  const skitterMs = juice.dice?.skitterMs ?? 280
-  const lockMs = juice.dice?.lockMs ?? juice.dice?.settleMs ?? 180
-  const staggerMs = juice.dice?.staggerMs ?? 40
-  const castArc = juice.dice?.castArcPx ?? juice.dice?.liftPx ?? 52
-  const skitterHop = juice.dice?.skitterHopPx ?? 11
-  let pending = dice.length
-  dice.forEach((die, i) => {
-    const delay = i * staggerMs
-    const settleY = (die.getData('settleY') as number | undefined) ?? die.y
+
+  const shakeMs = juice.dice?.shakeMs ?? 280
+  const dumpMs = juice.dice?.dumpMs ?? 220
+  const hopMs = juice.dice?.hopMs ?? 160
+  const hopCount = Math.max(1, Math.min(4, Math.floor(juice.dice?.hopCount ?? 3)))
+  const hopPx = juice.dice?.hopPx ?? 16
+  const cupLift = juice.dice?.cupLiftPx ?? juice.dice?.liftPx ?? 22
+  const staggerMs = juice.dice?.staggerMs ?? 70
+  const settleMs = juice.dice?.settleMs ?? 140
+
+  // Cup gather above the pair's midpoint.
+  let sumX = 0
+  let sumY = 0
+  for (const die of dice) {
     const homeX = (die.getData('homeX') as number | undefined) ?? die.x
+    const settleY = (die.getData('settleY') as number | undefined) ?? die.y
+    sumX += homeX
+    sumY += settleY
+  }
+  const cupX = sumX / dice.length
+  const cupY = sumY / dice.length - cupLift
+
+  let pending = dice.length
+  let shakeTicks = 0
+  const shakeStep = 28
+  const shakeSteps = Math.max(4, Math.floor(shakeMs / shakeStep))
+
+  // Remember homes, start from rested poses, then gather into the cup.
+  dice.forEach((die, i) => {
+    const homeX = (die.getData('homeX') as number | undefined) ?? die.x
+    const settleY = (die.getData('settleY') as number | undefined) ?? die.y
     const baseScale = (die.getData('dieScale') as number | undefined) ?? 1
-    // Cast from a gather point toward home — reads as pouring onto the felt, not a vertical toss.
-    const gatherX = 320 + (i - (dice.length - 1) / 2) * 10
-    const gatherY = settleY - 6
-    const dir = homeX >= 320 ? 1 : -1
-    const castFromX = gatherX - dir * (28 + i * 8)
-    const midX = (castFromX + homeX) * 0.5 + dir * 6
-    const spin = (dir > 0 ? 1 : -1) * (420 + (settled[i] ?? 1) * 35 + i * 40)
-    let lastFaceAt = 0
-    const scrambleFace = () => {
-      if (!die.scene) return
-      const now = scene.time.now
-      if (now - lastFaceAt < 48) return
-      lastFaceAt = now
-      paintDieFace(die, 1 + Math.floor(Math.random() * sides))
-    }
     die.setData('settleY', settleY)
     die.setData('homeX', homeX)
+    die.setData('dieScale', baseScale)
     die.x = homeX
     die.y = settleY
-    die.setScale(baseScale)
     die.setAngle(0)
+    die.setScale(baseScale)
+    paintDieFace(die, 1 + ((i + (settled[i] ?? 1)) % sides))
+  })
+  onBeat?.('toss', 0)
 
-    scene.time.delayedCall(delay, () => {
+  const scrambleAll = () => {
+    for (const die of dice) {
+      if (!die.scene) continue
+      paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+    }
+  }
+
+  const runShakeTick = () => {
+    if (shakeTicks >= shakeSteps) {
+      dumpDice()
+      return
+    }
+    shakeTicks += 1
+    const amp = 5 + (shakeTicks % 3)
+    dice.forEach((die, i) => {
       if (!die.scene) return
-      onBeat?.('toss', i)
-      // 1) Wind-up: pull to gather + rattle.
+      const slot = (i - (dice.length - 1) / 2) * 12
+      const jx = ((shakeTicks + i) % 2 === 0 ? 1 : -1) * amp
+      const jy = ((shakeTicks + i * 2) % 2 === 0 ? 1 : -1) * (amp * 0.6)
+      die.x = cupX + slot + jx
+      die.y = cupY + (i % 2) * 2 + jy
+      die.setAngle(((shakeTicks + i) % 2 === 0 ? 1 : -1) * (16 + i * 6))
+    })
+    scrambleAll()
+    scene.time.delayedCall(shakeStep, runShakeTick)
+  }
+
+  const dumpDice = () => {
+    dice.forEach((die, i) => {
+      const delay = i * staggerMs
+      scene.time.delayedCall(delay, () => {
+        if (!die.scene) return
+        const homeX = die.getData('homeX') as number
+        const settleY = die.getData('settleY') as number
+        const baseScale = die.getData('dieScale') as number
+        const dir = homeX >= cupX ? 1 : -1
+        // Dump: short drop from cup toward first land near home.
+        const landX = homeX - dir * (hopPx * 1.4)
+        onBeat?.('bounce', i)
+        scene.tweens.add({
+          targets: die,
+          x: landX,
+          y: settleY,
+          angle: dir * 90,
+          scaleX: baseScale,
+          scaleY: baseScale * 0.92,
+          duration: dumpMs,
+          ease: 'Quad.easeIn',
+          onUpdate: () => {
+            if (!die.scene) return
+            paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+          },
+          onComplete: () => hopDie(die, i, 0, landX, dir, homeX, settleY, baseScale),
+        })
+      })
+    })
+  }
+
+  const hopDie = (
+    die: DieTarget,
+    index: number,
+    hop: number,
+    fromX: number,
+    dir: number,
+    homeX: number,
+    settleY: number,
+    baseScale: number,
+  ) => {
+    if (!die.scene) return
+    if (hop >= hopCount) {
+      // Snap to final face — no continuous spin.
+      paintDieFace(die, settled[index] ?? 1)
       scene.tweens.add({
         targets: die,
-        x: castFromX,
-        y: gatherY,
-        angle: -18 * dir,
-        scaleX: baseScale * 0.94,
-        scaleY: baseScale * 1.04,
-        duration: Math.floor(windupMs * 0.55),
+        x: homeX,
+        y: settleY,
+        angle: 0,
+        scaleX: baseScale * 1.08,
+        scaleY: baseScale * 0.9,
+        duration: Math.floor(settleMs * 0.45),
         ease: 'Quad.easeOut',
         onComplete: () => {
           if (!die.scene) return
           scene.tweens.add({
             targets: die,
-            x: castFromX + dir * 3,
-            angle: 14 * dir,
-            duration: Math.floor(windupMs * 0.45),
-            ease: 'Sine.easeInOut',
-            yoyo: true,
-            onUpdate: () => scrambleFace(),
+            scaleX: baseScale,
+            scaleY: baseScale,
+            duration: Math.floor(settleMs * 0.55),
+            ease: 'Quad.easeIn',
             onComplete: () => {
               if (!die.scene) return
-              // 2) Cast arc across the felt (parabolic Y via progress, scale = "air").
-              const flight = { t: 0 }
-              scene.tweens.add({
-                targets: flight,
-                t: 1,
-                duration: castMs,
-                ease: 'Sine.easeInOut',
-                onUpdate: () => {
-                  if (!die.scene) return
-                  const t = flight.t
-                  // Quadratic Bezier: gather → peak mid → home landing.
-                  const omt = 1 - t
-                  const peakY = settleY - castArc - (i % 2) * 6
-                  die.x = omt * omt * castFromX + 2 * omt * t * midX + t * t * homeX
-                  die.y = omt * omt * gatherY + 2 * omt * t * peakY + t * t * settleY
-                  die.setAngle(spin * t)
-                  const air = Math.sin(Math.PI * t)
-                  die.setScale(baseScale * (1 + air * 0.18), baseScale * (1 - air * 0.06))
-                  scrambleFace()
-                },
-                onComplete: () => {
-                  if (!die.scene) return
-                  onBeat?.('bounce', i)
-                  // 3) Skitter: two diminishing felt hops toward rest.
-                  const hop1 = skitterHop
-                  const hop2 = Math.max(4, Math.floor(skitterHop * 0.45))
-                  const hopMs = Math.floor(skitterMs / 2)
-                  scene.tweens.add({
-                    targets: die,
-                    x: homeX + dir * hop1,
-                    y: settleY - hop1,
-                    angle: spin + 40 * dir,
-                    scaleX: baseScale * 1.08,
-                    scaleY: baseScale * 0.9,
-                    duration: Math.floor(hopMs * 0.45),
-                    ease: 'Quad.easeOut',
-                    onUpdate: () => scrambleFace(),
-                    onComplete: () => {
-                      if (!die.scene) return
-                      scene.tweens.add({
-                        targets: die,
-                        x: homeX - dir * hop2,
-                        y: settleY,
-                        angle: spin + 70 * dir,
-                        scaleX: baseScale,
-                        scaleY: baseScale,
-                        duration: Math.floor(hopMs * 0.55),
-                        ease: 'Quad.easeIn',
-                        onUpdate: () => scrambleFace(),
-                        onComplete: () => {
-                          if (!die.scene) return
-                          onBeat?.('bounce', i)
-                          scene.tweens.add({
-                            targets: die,
-                            x: homeX + dir * (hop2 * 0.4),
-                            y: settleY - hop2,
-                            duration: Math.floor(hopMs * 0.4),
-                            ease: 'Sine.easeOut',
-                            onComplete: () => {
-                              if (!die.scene) return
-                              // 4) Face lock punch.
-                              paintDieFace(die, settled[i] ?? 1)
-                              scene.tweens.add({
-                                targets: die,
-                                x: homeX,
-                                y: settleY,
-                                angle: 0,
-                                scaleX: baseScale * 1.12,
-                                scaleY: baseScale * 0.88,
-                                duration: Math.floor(lockMs * 0.45),
-                                ease: 'Quad.easeOut',
-                                onComplete: () => {
-                                  if (!die.scene) return
-                                  scene.tweens.add({
-                                    targets: die,
-                                    scaleX: baseScale,
-                                    scaleY: baseScale,
-                                    duration: Math.floor(lockMs * 0.55),
-                                    ease: 'Back.easeOut',
-                                    onComplete: () => {
-                                      if (!die.scene) return
-                                      die.setAngle(0)
-                                      die.setScale(baseScale)
-                                      die.x = homeX
-                                      die.y = settleY
-                                      paintDieFace(die, settled[i] ?? 1)
-                                      onBeat?.('settle', i)
-                                      pending -= 1
-                                      if (pending <= 0) finish()
-                                    },
-                                  })
-                                },
-                              })
-                            },
-                          })
-                        },
-                      })
-                    },
-                  })
-                },
-              })
+              die.setAngle(0)
+              die.setScale(baseScale)
+              die.x = homeX
+              die.y = settleY
+              paintDieFace(die, settled[index] ?? 1)
+              onBeat?.('settle', index)
+              pending -= 1
+              if (pending <= 0) finish()
             },
           })
         },
       })
+      return
+    }
+
+    const remain = hopCount - hop
+    const height = Math.max(5, Math.floor(hopPx * (remain / hopCount)))
+    const stepX = (homeX - fromX) / remain
+    const peakX = fromX + stepX * 0.5
+    const landX = hop === hopCount - 1 ? homeX : fromX + stepX
+    onBeat?.('bounce', index)
+
+    // Rigid hop: up then down — discrete, not a continuous arc tween.
+    scene.tweens.add({
+      targets: die,
+      x: peakX,
+      y: settleY - height,
+      angle: die.angle + dir * 55,
+      scaleX: baseScale * 1.04,
+      scaleY: baseScale * 0.94,
+      duration: Math.floor(hopMs * 0.45),
+      ease: 'Quad.easeOut',
+      onUpdate: () => {
+        if (!die.scene) return
+        paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+      },
+      onComplete: () => {
+        if (!die.scene) return
+        scene.tweens.add({
+          targets: die,
+          x: landX,
+          y: settleY,
+          angle: die.angle + dir * 40,
+          scaleX: baseScale,
+          scaleY: baseScale,
+          duration: Math.floor(hopMs * 0.55),
+          ease: 'Quad.easeIn',
+          onUpdate: () => {
+            if (!die.scene) return
+            paintDieFace(die, 1 + Math.floor(Math.random() * sides))
+          },
+          onComplete: () => hopDie(die, index, hop + 1, landX, dir, homeX, settleY, baseScale),
+        })
+      },
+    })
+  }
+
+  // Brief gather tween into cup, then shake.
+  let gatherLeft = dice.length
+  dice.forEach((die, i) => {
+    const slot = (i - (dice.length - 1) / 2) * 12
+    const baseScale = die.getData('dieScale') as number
+    scene.tweens.add({
+      targets: die,
+      x: cupX + slot,
+      y: cupY + (i % 2) * 2,
+      angle: -16 + i * 12,
+      scaleX: baseScale * 0.92,
+      scaleY: baseScale * 0.92,
+      duration: 90,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        gatherLeft -= 1
+        if (gatherLeft <= 0) runShakeTick()
+      },
     })
   })
 }
