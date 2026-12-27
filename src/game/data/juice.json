@@ -65,6 +65,10 @@
     "hopMs": 150,
     "hopCount": 2,
     "hopPx": 14,
-    "cupLiftPx": 18
+    "cupLiftPx": 18,
+    "cupW": 112,
+    "cupH": 96,
+    "cupWellFromBottom": 68,
+    "insideScale": 0.7
   }
 }

@@ -2,6 +2,7 @@ import type Phaser from 'phaser'
 import juice from '../data/juice.json'
 import { readSettings } from '../../modules/settings'
 import { FONT_UI_SIZE, sanitizeBitmapUiText } from './bitmapUiText'
+import { ensureRollCupTextures, ROLL_CUP_H, ROLL_CUP_TEX, ROLL_CUP_TEX_B, ROLL_CUP_WELL_FROM_BOTTOM } from './diceCup'
 
 /** True when Settings → Reduced motion is on (cohesion guide §4). */
 export function prefersReducedMotion(): boolean {
@@ -208,17 +209,23 @@ export type CupTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle
 
 function applyCupFrame(cup: CupTarget, frame: 'dice_cup' | 'dice_cup_b'): void {
   const cupImg = cup as Phaser.GameObjects.Image
-  if (typeof cupImg.setFrame !== 'function' || cupImg.texture?.key !== 'dice_props') return
-  if (!cupImg.texture.has(frame)) return
-  cupImg.setFrame(frame)
-  const fr = cupImg.texture.get(frame)
-  const cw = 36
-  const ch = 28
-  if (fr.cutWidth > 64) {
-    cupImg.setCrop(Math.floor((fr.cutWidth - cw) / 2), Math.floor((fr.cutHeight - ch) / 2), cw, ch)
-  }
-  const scale = 2.8
-  cupImg.setDisplaySize(cw * scale, ch * scale)
+  if (typeof cupImg.setTexture !== 'function' || !cupImg.scene) return
+  ensureRollCupTextures(cupImg.scene)
+  const key = frame === 'dice_cup_b' ? ROLL_CUP_TEX_B : ROLL_CUP_TEX
+  if (!cupImg.scene.textures.exists(key)) return
+  cupImg.setTexture(key)
+  cupImg.setCrop()
+  cupImg.setDisplaySize(juice.dice?.cupW ?? 112, juice.dice?.cupH ?? ROLL_CUP_H)
+}
+
+function cupWellY(cup: CupTarget | null | undefined, cupRestY: number): number {
+  const baseY = cup?.y ?? cupRestY
+  const h = cup && 'displayHeight' in cup ? cup.displayHeight : ROLL_CUP_H
+  return baseY - (h > 0 ? h : ROLL_CUP_H) * (ROLL_CUP_WELL_FROM_BOTTOM / ROLL_CUP_H)
+}
+
+function bringDieToFront(die: DieTarget): void {
+  die.parentContainer?.bringToTop(die)
 }
 
 /**
@@ -315,22 +322,27 @@ export function tumbleDice(
   })
   onBeat?.('toss', 0)
 
-  const mouthOffsetY = -10
-  const insideScale = 0.55
+  const insideScale = juice.dice?.insideScale ?? 0.7
+  const wellSlot = (i: number) => {
+    const col = i % 2
+    const row = Math.floor(i / 2)
+    return { x: (col === 0 ? -1 : 1) * 13, y: (row === 0 ? -1 : 1) * 11 }
+  }
 
   const syncDiceInCup = (jx = 0, jy = 0, cupAngle = 0) => {
     const cx = cup?.x ?? cupRestX
-    const cy = cup?.y ?? cupRestY
+    const wellY = cupWellY(cup, cupRestY)
     dice.forEach((die, i) => {
       if (!die.scene) return
-      const slot = (i - (dice.length - 1) / 2) * 5
-      // Nestle inside the cup mouth; cup draws on top via list order / depth.
-      die.x = cx + slot + jx
-      die.y = cy + mouthOffsetY + (i % 2) + jy
+      const slot = wellSlot(i)
+      // Sit in the open well; dice draw in front of the cup body.
+      bringDieToFront(die)
+      die.x = cx + slot.x + jx
+      die.y = wellY + slot.y + 10 + jy
       die.setAngle(cupAngle + ((i % 2 === 0 ? -1 : 1) * 12))
       const baseScale = die.getData('dieScale') as number
       die.setScale(baseScale * insideScale)
-      die.setAlpha(0.85)
+      die.setAlpha(1)
       paintDieFace(die, 1 + Math.floor(Math.random() * sides))
     })
   }
@@ -358,8 +370,9 @@ export function tumbleDice(
           const settleY = die.getData('settleY') as number
           const baseScale = die.getData('dieScale') as number
           const dir = homeX >= cupRestX ? 1 : -1
-          const mouthX = (cup?.x ?? cupRestX) + dir * 14
-          const mouthY = (cup?.y ?? cupRestY) + mouthOffsetY
+          const mouthX = (cup?.x ?? cupRestX) + dir * 18
+          const mouthY = cupWellY(cup, cupRestY) + 8
+          bringDieToFront(die)
           die.x = mouthX
           die.y = mouthY
           die.setAlpha(1)
@@ -509,16 +522,17 @@ export function tumbleDice(
   // Gather: dice fly into the cup mouth, then shake.
   let gatherLeft = dice.length
   dice.forEach((die, i) => {
-    const slot = (i - (dice.length - 1) / 2) * 5
+    const slot = wellSlot(i)
     const baseScale = die.getData('dieScale') as number
+    bringDieToFront(die)
     scene.tweens.add({
       targets: die,
-      x: cupRestX + slot,
-      y: cupRestY + mouthOffsetY,
+      x: cupRestX + slot.x,
+      y: cupWellY(cup, cupRestY) + slot.y + 10,
       angle: -20 + i * 10,
       scaleX: baseScale * insideScale,
       scaleY: baseScale * insideScale,
-      alpha: 0.85,
+      alpha: 1,
       duration: gatherMs,
       delay: i * 30,
       ease: 'Back.easeIn',

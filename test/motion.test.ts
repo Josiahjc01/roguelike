@@ -39,6 +39,12 @@ describe('motion reduced-motion gates', () => {
     expect(juice.dice.settleMs).toBeGreaterThan(0)
     expect(juice.dice.liftPx).toBeGreaterThan(0)
     expect(juice.menu.inMs).toBeGreaterThan(0)
+    // Cup well must fit a 2×2 cluster of table dice (28px × 1.1).
+    const diePx = 28 * 1.1
+    expect(juice.dice.cupW).toBeGreaterThan(diePx * 2)
+    expect(juice.dice.cupH).toBeGreaterThan(diePx * 2)
+    expect(juice.dice.cupWellFromBottom).toBeGreaterThan(diePx)
+    expect(juice.dice.insideScale).toBeGreaterThan(0.5)
   })
 
   it('drifts clouds and tumbles dice when reduced motion is off', () => {
