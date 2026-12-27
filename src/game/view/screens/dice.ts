@@ -14,6 +14,7 @@ import { audio } from '../../audio/sfx'
 import type { Big } from '../../num/Big'
 import { playDiceResultMotion, resetDiceFaces } from '../diceMotion'
 import { Btn, C, chromeNine, FONT_UI_SIZE, I, modal, nine, txt } from '../kit3'
+import { ensureRollCupTextures, ROLL_CUP_H, ROLL_CUP_TEX, ROLL_CUP_W } from '../diceCup'
 import { attachFlicker, enterOverlay, paintDieFace, prefersReducedMotion, type CupTarget, type DieTarget } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
@@ -102,21 +103,21 @@ export function drawDice(
     attachFlicker(scene, cR, { minAlpha: 0.68, maxAlpha: 1, periodMs: 200 })
   }
 
-  // Natural placement on the clean green felt mat: player dice front-center, house dice beside them.
+  // Large roll cup sits behind the dice so all four can gather into the well, then pour out.
   const feltY = top + 168
+  const rollCup = placeRollCup(scene, shell, 320, feltY + 14)
+
+  // Dice rest in front of the cup: player pair nearer the lip, house pair to the sides.
   const playerFaces = o.last?.player ?? [5, 2]
   const houseFaces = o.last?.house ?? [3, 4]
   const playerDice = [
-    placeDie(scene, shell, hasProps, 294, feltY, playerFaces[0] ?? 5, 'red'),
-    placeDie(scene, shell, hasProps, 346, feltY + 6, playerFaces[1] ?? 2, 'cream'),
+    placeDie(scene, shell, hasProps, 302, feltY + 40, playerFaces[0] ?? 5, 'red'),
+    placeDie(scene, shell, hasProps, 340, feltY + 42, playerFaces[1] ?? 2, 'cream'),
   ]
   const houseDice = [
-    placeDie(scene, shell, hasProps, 246, feltY + 22, houseFaces[0] ?? 3, 'cream'),
-    placeDie(scene, shell, hasProps, 394, feltY + 22, houseFaces[1] ?? 4, 'red'),
+    placeDie(scene, shell, hasProps, 224, feltY + 28, houseFaces[0] ?? 3, 'cream'),
+    placeDie(scene, shell, hasProps, 418, feltY + 28, houseFaces[1] ?? 4, 'red'),
   ]
-
-  // Visible roll cup on the felt — dice gather/shake inside, then pour out.
-  const rollCup = placeRollCup(scene, shell, 320, feltY - 4)
 
   const logicLast: DiceResult | null = o.last
     ? {
@@ -406,29 +407,25 @@ function placeCup(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hasPr
   root.add(img)
 }
 
-/** Centered roll cup used by the pour animation (art prop or brown rect fallback). */
+/** Centered roll cup used by the pour animation (open leather cup sized for four dice). */
 function placeRollCup(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x: number, y: number): CupTarget {
-  if (scene.textures.exists('dice_props') && scene.textures.get('dice_props').has('dice_cup')) {
-    const img = scene.add.image(x, y, 'dice_props', 'dice_cup').setOrigin(0.5, 1)
-    const fr = scene.textures.get('dice_props').get('dice_cup')
-    // Atlas packs cup in a 240×100 cell — crop the cup pixels and set display size
-    // (setCrop alone leaves the full-frame bounds, which reads as a giant brown slab).
-    const cw = 36
-    const ch = 28
-    if (fr.cutWidth > 64) {
-      img.setCrop(Math.floor((fr.cutWidth - cw) / 2), Math.floor((fr.cutHeight - ch) / 2), cw, ch)
-    }
-    const scale = 2.8
-    img.setDisplaySize(cw * scale, ch * scale)
+  ensureRollCupTextures(scene)
+  if (scene.textures.exists(ROLL_CUP_TEX)) {
+    const img = scene.add.image(x, y, ROLL_CUP_TEX).setOrigin(0.5, 1)
+    img.setDisplaySize(ROLL_CUP_W, ROLL_CUP_H)
     img.setData('restX', x)
     img.setData('restY', y)
+    img.setData('cupW', ROLL_CUP_W)
+    img.setData('cupH', ROLL_CUP_H)
     root.add(img)
     return img
   }
-  const body = scene.add.rectangle(x, y, 34, 26, 0x5a3a28, 1).setOrigin(0.5, 1)
+  const body = scene.add.rectangle(x, y, ROLL_CUP_W, ROLL_CUP_H, 0x5a3a28, 1).setOrigin(0.5, 1)
   body.setStrokeStyle(2, 0xc4a574, 1)
   body.setData('restX', x)
   body.setData('restY', y)
+  body.setData('cupW', ROLL_CUP_W)
+  body.setData('cupH', ROLL_CUP_H)
   root.add(body)
   return body
 }
