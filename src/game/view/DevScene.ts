@@ -31,20 +31,13 @@ export class DevScene extends Phaser.Scene {
     }
     window.addEventListener('keydown', onKey)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.ui.down(pointer.id, pointer.x, pointer.y)) return
-      if (session.devOpen) return
-      session.pointer?.(pointer, 'down')
+      this.ui.down(pointer.id, pointer.x, pointer.y)
     })
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       this.ui.move(pointer.id, pointer.x, pointer.y)
-      if (!session.devOpen) session.pointer?.(pointer, 'move')
     })
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       this.ui.up(pointer.id)
-      if (!session.devOpen) session.pointer?.(pointer, 'up')
-    })
-    this.input.on('wheel', (_p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
-      if (!session.devOpen) session.wheel?.(dy)
     })
     this.events.once('shutdown', () => window.removeEventListener('keydown', onKey))
     this.fps = inkText(this, 12, 28, '', 8, 0xeab544).setDepth(3990)

@@ -4,7 +4,7 @@ import { buyCrownNode, CROWN_BRANCH_LABEL, inspectCrownNode } from '../../../mod
 import { META_NODES, metaRequirementsMet, type MetaNode } from '../../data/meta'
 import { Big } from '../../num/Big'
 import { session } from '../../session'
-import { Btn, C, divider, I, icon, modal, nine, pips, txt, type IconRef } from '../kit3'
+import { Btn, C, closeButton, divider, I, icon, modal, nine, pips, txt, type IconRef } from '../kit3'
 import { iconForEffects } from '../labels'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
@@ -90,7 +90,9 @@ function layout(f: { x: number; w: number; top: number }): Map<string, { x: numb
   }
   const groups = new Map<string, MetaNode[]>()
   for (const node of META_NODES) {
-    const key = `${node.branch}:${node.tier}`
+    const branch = node.branch || 'bulwark'
+    const tier = Number.isFinite(node.tier) ? node.tier : 2
+    const key = `${branch}:${tier}`
     groups.set(key, [...(groups.get(key) ?? []), node])
   }
   const out = new Map<string, { x: number; y: number }>()
@@ -104,7 +106,7 @@ function layout(f: { x: number; w: number; top: number }): Map<string, { x: numb
     nodes.forEach((node, i) =>
       out.set(node.id, {
         x: Math.round(cx - total / 2 + i * step),
-        y: f.top + 18 + tier * TIER_STEP,
+        y: f.top + 18 + (Number.isFinite(tier) ? tier : 2) * TIER_STEP,
       }),
     )
   }
@@ -132,34 +134,21 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   const f = modal(scene, root, ui, { x: 0, y: 0, w: LAYOUT.bufferW, h: LAYOUT.bufferH, title: COPY.crownTree, onClose: ctx.close, dim: 0 })
   root.add(scene.add.image(f.right - 96, f.y + 10, 'icons', 'icon_crown').setOrigin(0, 0))
   root.add(txt(scene, f.right - 76, f.y + 13, crowns.format(), 'bold'))
-  if (crowns.toNumber() <= 0) {
-    root.add(
-      txt(
-        scene,
-        f.x + f.w / 2,
-        f.top + 4,
-        'Clear waves to earn Crowns, then buy lasting power here.',
-        'body',
-        C.woodMid,
-      ).setOrigin(0.5, 0),
-    )
-  }
-
-  const treeTop = f.top + 14
+  const helperOn = crowns.toNumber() <= 0
+  const treeTop = f.top + (helperOn ? 20 : 14)
   const treeH = f.h - (treeTop - f.y) - FOOTER_H - 8
   const treeLayer = scene.add.container(panX, panY)
   root.add(treeLayer)
-  const maskGfx = scene.make.graphics({})
-  maskGfx.fillStyle(0xffffff, 1)
-  maskGfx.fillRect(f.left - 4, treeTop, f.w - 16, treeH)
-  treeLayer.setMask(maskGfx.createGeometryMask())
-  root.once('destroy', () => maskGfx.destroy())
+  // No GeometryMask/BitmapMask: on this WebGL path a tree mask either blanks every
+  // node or hides chip sprites. Pan is clamped; header and footer draw after the tree.
 
   const pos = layout({ ...f, top: treeTop })
-  const maxTier = Math.max(...META_NODES.map((n) => n.tier), 0)
+  const maxTier = META_NODES.reduce((m, n) => (Number.isFinite(n.tier) ? Math.max(m, n.tier) : m), 0)
   const contentH = 18 + (maxTier + 1) * TIER_STEP + CHIP + 8
   const maxPanY = 0
   const minPanY = Math.min(0, treeH - contentH)
+  if (!Number.isFinite(panY)) panY = 0
+  if (!Number.isFinite(panX)) panX = 0
   panY = Math.max(minPanY, Math.min(maxPanY, panY))
   panX = Math.max(-40, Math.min(40, panX))
   treeLayer.setPosition(panX, panY)
@@ -172,6 +161,9 @@ export function drawCrownTree(ctx: ScreenCtx): void {
       if (!from || !to) continue
       const met = (ranks[req.id] ?? 0) >= req.rank
       g.fillStyle(met ? C.goldDark : C.parchShadow, 1)
+      const y1 = from.y + CHIP + 3 + panY
+      const y2 = to.y - 1 + panY
+      if (Math.max(y1, y2) < treeTop || Math.min(y1, y2) > treeTop + treeH) continue
       pixelLine(g, from.x + CHIP / 2, from.y + CHIP + 3, to.x + CHIP / 2, to.y - 1)
     }
   }
@@ -182,8 +174,10 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     ['bulwark', 0.5],
     ['treasury', 0.83],
   ] as const) {
-    // Labels live above the chip column (not under nodes).
-    treeLayer.add(txt(scene, f.x + f.w * xFrac, treeTop - 2, CROWN_BRANCH_LABEL[branch], 'bold', C.woodMid).setOrigin(0.5, 0))
+    // Labels live above the chip column. Hide them once pan carries them into the header.
+    if (treeTop - 2 + panY >= treeTop - 8) {
+      treeLayer.add(txt(scene, f.x + f.w * xFrac, treeTop - 2, CROWN_BRANCH_LABEL[branch], 'bold', C.woodMid).setOrigin(0.5, 0))
+    }
   }
 
   const buy = (node: MetaNode) => {
@@ -211,10 +205,15 @@ export function drawCrownTree(ctx: ScreenCtx): void {
       treeLayer.setPosition(panX, panY)
     },
     setDown: (down) => {
-      if (!down) dragOrigin = null
+      if (!down) {
+        dragOrigin = null
+        ctx.redraw()
+      }
     },
   })
   session.wheel = (dy) => {
+    if (!Number.isFinite(dy)) return
+    if (!Number.isFinite(panY)) panY = 0
     panY = Math.max(minPanY, Math.min(maxPanY, panY - dy * 0.35))
     treeLayer.setPosition(panX, panY)
     ctx.redraw()
@@ -223,6 +222,10 @@ export function drawCrownTree(ctx: ScreenCtx): void {
   for (const node of META_NODES) {
     const p = pos.get(node.id)
     if (!p) continue
+    const screenX = p.x + panX
+    const screenY = p.y + panY
+    // Cull chips that have panned into the header or footer so WebGL needs no mask.
+    if (screenY < treeTop || screenY >= treeTop + treeH) continue
     const rank = ranks[node.id] ?? 0
     const open = metaRequirementsMet(node, ranks)
     const maxed = rank >= node.maxRank
@@ -237,8 +240,6 @@ export function drawCrownTree(ctx: ScreenCtx): void {
       ring.lineStyle(1, C.gold, 1).strokeRect(p.x - 1.5, p.y - 1.5, CHIP + 3, CHIP + 3)
       treeLayer.add(ring)
     }
-    const screenX = p.x + panX
-    const screenY = p.y + panY
     if (screenY + CHIP > treeTop && screenY < treeTop + treeH) {
       const a11y = [
         node.name,
@@ -264,6 +265,27 @@ export function drawCrownTree(ctx: ScreenCtx): void {
     }
   }
 
+  // Cover pan overflow without a WebGL mask: header and footer bands sit above the tree.
+  // End above branch labels (drawn at treeTop - 2) so Scepter/Bulwark/Treasury stay readable.
+  root.add(scene.add.rectangle(f.x + 4, f.y + 4, f.w - 8, Math.max(1, treeTop - f.y - 8), C.parchLight).setOrigin(0, 0))
+  root.add(txt(scene, f.x + 12, f.y + 8, COPY.crownTree, 'title'))
+  root.add(scene.add.image(f.right - 96, f.y + 10, 'icons', 'icon_crown').setOrigin(0, 0))
+  root.add(txt(scene, f.right - 76, f.y + 13, crowns.format(), 'bold'))
+  closeButton(scene, root, ui, f.x + f.w - 22, f.y + 8, ctx.close)
+  divider(scene, root, f.x + 10, f.y + 28, f.w - 20)
+  if (helperOn) {
+    root.add(
+      txt(
+        scene,
+        f.x + f.w / 2,
+        f.top + 2,
+        'Clear waves to earn Crowns, then buy lasting power here.',
+        'body',
+        C.woodMid,
+      ).setOrigin(0.5, 0),
+    )
+  }
+  root.add(scene.add.rectangle(f.left - 4, f.y + f.h - FOOTER_H - 4, f.w - 16, FOOTER_H + 4, C.parchLight).setOrigin(0, 0))
   root.add(txt(scene, f.left, treeTop + treeH - 12, 'Drag or scroll to pan', 'body', C.woodMid))
 
   // Detail footer — reserved band so nodes never cover this text.

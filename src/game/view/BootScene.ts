@@ -189,7 +189,8 @@ export class BootScene extends Phaser.Scene {
     graphics.generateTexture('pixel', 2, 2)
     graphics.destroy()
 
-    this.scene.launch('dev')
+    const qa = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('qa')
+    if (import.meta.env.DEV || qa) this.scene.launch('dev')
     this.scene.start('meta', { screen: 'main' })
   }
 

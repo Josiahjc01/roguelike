@@ -5,6 +5,7 @@ import type { Derived } from '../sim/derive'
 import type { RunSim } from '../sim/sim'
 import { badge, Btn, C, closeButton, I, modal, nine, txt } from './kit3'
 import { addRelicFrame } from './relicFrames'
+import { session } from '../session'
 import type { PointerUi } from './ui'
 
 /** Slot grid baked into chest_chamber_backdrop (extended to 6x5 for larger catalogs). */
@@ -25,6 +26,8 @@ function setChaseLine(def: RelicDef, held: HeldRelic[]): string | null {
   }
   return lines.length ? lines.join('\n') : null
 }
+
+let chasePan = 0
 
 const SILHOUETTE = 0x5a4232
 const TIER_COLOR: Record<string, number> = { common: C.woodLight, rare: C.steelDark, epic: 0x7a4a8a, legendary: C.goldDark }
@@ -103,22 +106,52 @@ export function drawRelicChamber(scene: Phaser.Scene, root: Phaser.GameObjects.C
   const chaseHeld: HeldRelic[] =
     opts.mode === 'run' ? opts.held : opts.discovered.map((id) => ({ id, stacks: 1 }))
   const sets = setChaseSummaries(chaseHeld)
-  root.add(scene.add.image(10, 74, nine(scene, 'modal', 142, 236)).setOrigin(0, 0))
-  root.add(txt(scene, 81, 80, 'Set-Chase HQ', 'bold', C.woodDark).setOrigin(0.5, 0))
+  root.add(scene.add.image(10, 74, nine(scene, 'modal', 148, 236)).setOrigin(0, 0))
+  root.add(txt(scene, 84, 80, 'Set-Chase HQ', 'bold', C.woodDark).setOrigin(0.5, 0))
+  const listTop = 96
+  const listH = 206
+  const rowH = 28
+  const contentH = sets.length * rowH
+  const minPan = Math.min(0, listH - contentH)
+  chasePan = Math.max(minPan, Math.min(0, chasePan))
+  const chaseLayer = scene.add.container(0, chasePan)
+  root.add(chaseLayer)
+  // No GeometryMask: on this WebGL path a mask can blank the list. All seven
+  // compact rows fit; overflow (if any) is covered by the panel chrome below.
   sets.forEach((s, idx) => {
-    const sy = 98 + idx * 51
-    root.add(txt(scene, 18, sy, s.name.slice(0, 16), 'bold', s.complete ? C.goldDark : C.outline))
-    root.add(txt(scene, 144, sy, `${s.have}/${s.total}`, 'bold', s.have > 0 ? C.rust : C.woodMid).setOrigin(1, 0))
-    const bw = 124
+    const sy = listTop + idx * rowH
+    chaseLayer.add(txt(scene, 18, sy, s.name, 'bold', s.complete ? C.goldDark : C.woodDark).setMaxWidth(128))
+    chaseLayer.add(txt(scene, 148, sy, `${s.have}/${s.total}`, 'bold', s.have > 0 ? C.rust : C.woodMid).setOrigin(1, 0))
+    const bw = 128
     const fillW = Math.round(bw * (s.total > 0 ? s.have / s.total : 0))
-    root.add(scene.add.rectangle(18, sy + 14, bw, 4, 0x3b2a22).setOrigin(0, 0))
-    if (fillW > 0) root.add(scene.add.rectangle(18, sy + 14, fillW, 4, s.complete ? 0xffd35a : 0x6fbf45).setOrigin(0, 0))
+    chaseLayer.add(scene.add.rectangle(18, sy + 12, bw, 3, 0x3b2a22).setOrigin(0, 0))
+    if (fillW > 0) chaseLayer.add(scene.add.rectangle(18, sy + 12, fillW, 3, s.complete ? 0xffd35a : 0x6fbf45).setOrigin(0, 0))
     const hint = s.complete
       ? 'Set complete!'
       : s.nextMissingName
-        ? `Chase: ${s.nextMissingName.slice(0, 13)} (W${s.nextMissingMinWave}+)`
+        ? `Chase: ${s.nextMissingName} (W${s.nextMissingMinWave}+)`
         : 'All found'
-    root.add(txt(scene, 18, sy + 21, hint, 'body', C.woodMid).setMaxWidth(126))
+    chaseLayer.add(txt(scene, 18, sy + 16, hint, 'body', C.woodMid).setMaxWidth(128))
+  })
+  session.wheel = (dy) => {
+    chasePan = Math.max(minPan, Math.min(0, chasePan - dy * 0.35))
+    chaseLayer.setPosition(0, chasePan)
+  }
+  let dragOrigin: { y: number; pan: number } | null = null
+  ui.add({
+    x: 14,
+    y: listTop,
+    w: 140,
+    h: listH,
+    silent: true,
+    onDrag: (_x, y) => {
+      if (!dragOrigin) dragOrigin = { y, pan: chasePan }
+      chasePan = Math.max(minPan, Math.min(0, dragOrigin.pan + (y - dragOrigin.y)))
+      chaseLayer.setPosition(0, chasePan)
+    },
+    setDown: (down) => {
+      if (!down) dragOrigin = null
+    },
   })
 
   const entries: Array<{ def: RelicDef; stacks: number; known: boolean }> =

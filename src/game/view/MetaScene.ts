@@ -21,6 +21,7 @@ import { drawFeats } from './screens/feats'
 import { drawControls } from './screens/controls'
 import { drawConfirm, drawSettings } from './screens/settings'
 import { drawStats } from './screens/stats'
+import { bindPlayfieldInput } from './sceneInput'
 import { PointerUi } from './ui'
 
 const TIERS = ['tier_01_palisade', 'tier_02_stone_base', 'tier_03_timber_keep', 'tier_04_banner_keep', 'tier_05_iron_keep', 'tier_06_twin_turret', 'tier_07_tiled_bastion', 'tier_08_grand_fortress', 'tier_09_gilded_fortress', 'tier_10_royal_citadel']
@@ -58,6 +59,7 @@ export class MetaScene extends Phaser.Scene {
       if (phase === 'up') this.ui.up(pointer.id)
     }
     session.openScreen = (id) => this.openScreen(id)
+    bindPlayfieldInput(this)
     const onKey = (event: KeyboardEvent) => {
       if (session.devOpen || event.defaultPrevented) return
       if (event.key === 'Escape' && (this.screen !== 'main' || this.confirm !== 'none')) {

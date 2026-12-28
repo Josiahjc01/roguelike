@@ -270,22 +270,8 @@ function drawInterior(
     camLayer.add(scene.add.rectangle(0, top, LAYOUT.bufferW, midH, C.hud, 0.96).setOrigin(0, 0))
     camLayer.add(scene.add.rectangle(24, top + 12, 592, midH - 48, C.woodDark).setOrigin(0, 0))
     camLayer.add(scene.add.image(24, top + 12, nine(scene, 'wood_frame', 592, midH - 48)).setOrigin(0, 0))
-    if (scene.textures.exists('tavern_npcs_anim')) {
-      const reduced = prefersReducedMotion()
-      const addNpc = (x: number, y: number, name: string) => {
-        const sp = scene.add.sprite(x, y, 'tavern_npcs_anim', `${name}_idle_0`).setOrigin(0.5, 1)
-        if (!reduced && scene.anims.exists(`${name}:idle`)) sp.play(`${name}:idle`)
-        camLayer.add(sp)
-      }
-      addNpc(88, top + midH - 52, 'tavern_patron_rich')
-      addNpc(552, top + midH - 52, 'tavern_spy')
-      addNpc(320, top + midH - 56, 'tavern_bartender')
-    } else if (scene.textures.exists('tavern_npcs')) {
-      camLayer.add(scene.add.image(88, top + midH - 52, 'tavern_npcs', 'tavern_patron_rich').setOrigin(0.5, 1))
-      camLayer.add(scene.add.image(552, top + midH - 52, 'tavern_npcs', 'tavern_spy').setOrigin(0.5, 1))
-      camLayer.add(scene.add.image(320, top + midH - 56, 'tavern_npcs', 'tavern_bartender').setOrigin(0.5, 1))
-    }
   }
+  spawnTavernCast(scene, camLayer, top, midH, painted)
 
   attachTavernFire(scene, camLayer, top, midH, painted, tab)
   // Animated pixel beeswax candles along the counter & tables (#10)
@@ -392,18 +378,6 @@ function attachTavernFire(
   }
 
   if (!prefersReducedMotion()) {
-    const barBob = scene.add.rectangle(338, top + 144, 18, 14, C.cream, 0.14).setOrigin(0.5, 0.5)
-    camLayer.add(barBob)
-    scene.tweens.add({ targets: barBob, y: barBob.y - 2, alpha: 0.28, duration: 850, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
-
-    const mugSway = scene.add.rectangle(296, top + 74, 8, 8, C.gold, 0.18).setOrigin(0.5, 0.5)
-    camLayer.add(mugSway)
-    scene.tweens.add({ targets: mugSway, x: mugSway.x + 2, alpha: 0.34, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
-
-    const patronBob = scene.add.rectangle(86, top + 118, 14, 10, C.cream, 0.12).setOrigin(0.5, 0.5)
-    camLayer.add(patronBob)
-    scene.tweens.add({ targets: patronBob, y: patronBob.y - 2, alpha: 0.24, duration: 1050, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
-
     const coinGlint = scene.add.image(102, top + midH - 64, 'ui_kit3', 'sparkle').setOrigin(0.5, 0.5).setScale(tab === 'borrow' ? 1.4 : 1)
     camLayer.add(coinGlint)
     scene.tweens.add({
@@ -416,20 +390,43 @@ function attachTavernFire(
       repeat: -1,
       ease: 'Sine.InOut',
     })
-
-    const spyEyeL = scene.add.rectangle(530, top + midH - 102, 3, 2, C.gold, 0.45).setOrigin(0.5, 0.5)
-    const spyEyeR = scene.add.rectangle(539, top + midH - 102, 3, 2, C.gold, 0.45).setOrigin(0.5, 0.5)
-    camLayer.add([spyEyeL, spyEyeR])
-    scene.tweens.add({
-      targets: [spyEyeL, spyEyeR],
-      alpha: 1,
-      scaleX: tab === 'spy' ? 1.3 : 1.1,
-      duration: tab === 'spy' ? 650 : 1100,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.InOut',
-    })
   }
+}
+
+function spawnTavernCast(
+  scene: Phaser.Scene,
+  camLayer: Phaser.GameObjects.Container,
+  top: number,
+  midH: number,
+  painted: boolean,
+): void {
+  const floorY = top + midH - (painted ? 28 : 52)
+  const spots = painted
+    ? {
+        rich: { x: 92, y: floorY, scale: 0.72 },
+        spy: { x: 548, y: floorY, scale: 0.72 },
+        bar: { x: 360, y: top + 198, scale: 0.52 },
+      }
+    : {
+        rich: { x: 88, y: top + midH - 52, scale: 1 },
+        spy: { x: 552, y: top + midH - 52, scale: 1 },
+        bar: { x: 320, y: top + midH - 56, scale: 1 },
+      }
+  const reduced = prefersReducedMotion()
+  const addNpc = (x: number, y: number, scale: number, animName: string, stillFrame: string) => {
+    if (scene.textures.exists('tavern_npcs_anim')) {
+      const sp = scene.add.sprite(x, y, 'tavern_npcs_anim', `${animName}_idle_0`).setOrigin(0.5, 1).setScale(scale)
+      if (!reduced && scene.anims.exists(`${animName}:idle`)) sp.play(`${animName}:idle`)
+      camLayer.add(sp)
+      return
+    }
+    if (scene.textures.exists('tavern_npcs')) {
+      camLayer.add(scene.add.image(x, y, 'tavern_npcs', stillFrame).setOrigin(0.5, 1).setScale(scale))
+    }
+  }
+  addNpc(spots.rich.x, spots.rich.y, spots.rich.scale, 'tavern_patron_rich', 'tavern_patron_rich')
+  addNpc(spots.spy.x, spots.spy.y, spots.spy.scale, 'tavern_spy', 'tavern_spy')
+  addNpc(spots.bar.x, spots.bar.y, spots.bar.scale, 'tavern_bartender', 'tavern_bartender')
 }
 
 function drawBorrowPanel(ctx: ScreenCtx): void {

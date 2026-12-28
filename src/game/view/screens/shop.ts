@@ -118,7 +118,7 @@ export function drawShop(
   if (!sim) return
   const meta = SHOP_TABS.find((t) => t.id === o.tab) ?? SHOP_TABS[0]
   const f = modal(scene, root, ui, {
-    y: 46,
+    y: 56,
     w: 470,
     h: 268,
     title: meta.id === 'stats' ? 'Run Stats' : meta.id === 'env' ? 'Environment' : `${meta.title} Upgrades`,

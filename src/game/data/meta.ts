@@ -34,8 +34,9 @@ type RawCrownNode = {
   id: string
   name: string
   description: string
-  branch: string
-  tier: number
+  branch?: string
+  tier?: number
+  category?: string
   base_cost: number
   cost_curve: CostCurve
   max_level: number
@@ -85,15 +86,29 @@ const BRANCH_X: Record<string, number> = {
 
 const branchTierCounters = new Map<string, number>()
 
+function crownBranch(raw: RawCrownNode): string {
+  if (raw.branch) return raw.branch
+  if (raw.category === 'crown_keep' || raw.id.includes('gate_storm')) return 'bulwark'
+  if (raw.category === 'crown_treasury' || raw.id.includes('gate_iron')) return 'treasury'
+  if (raw.category === 'crown_scepter') return 'scepter'
+  return 'bulwark'
+}
+
+function crownTier(raw: RawCrownNode): number {
+  return Number.isFinite(raw.tier) ? (raw.tier as number) : 2
+}
+
 export const META_NODES: MetaNode[] = RAW_NODES.map((raw) => {
-  const key = `${raw.branch}:${raw.tier}`
+  const branch = crownBranch(raw)
+  const tier = crownTier(raw)
+  const key = `${branch}:${tier}`
   const idx = branchTierCounters.get(key) ?? 0
   branchTierCounters.set(key, idx + 1)
 
-  const baseX = BRANCH_X[raw.branch] ?? 50
+  const baseX = BRANCH_X[branch] ?? 50
   const xOffset = idx === 0 ? 0 : idx % 2 === 1 ? -9 : 9
   const x = Math.max(10, Math.min(90, baseX + xOffset))
-  const y = Math.max(8, Math.min(88, 8 + raw.tier * 17))
+  const y = Math.max(8, Math.min(88, 8 + tier * 17))
 
   const rawEffects = Array.isArray(raw.effect) ? raw.effect : [raw.effect]
   const mapped = rawEffects
@@ -108,8 +123,8 @@ export const META_NODES: MetaNode[] = RAW_NODES.map((raw) => {
     id: raw.id,
     name: raw.name,
     blurb: raw.description,
-    branch: raw.branch,
-    tier: raw.tier,
+    branch,
+    tier,
     x,
     y,
     maxRank: raw.max_level,

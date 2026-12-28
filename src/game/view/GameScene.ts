@@ -33,17 +33,18 @@ import { drawLab } from './screens/lab'
 import { drawPause } from './screens/pause'
 import { drawRecap } from './screens/recap'
 import { drawConfirm, drawSettings } from './screens/settings'
-import { drawDice, type DiceUiResult } from './screens/dice'
+import { diceWagerFocused, drawDice, handleDiceWagerKey, type DiceUiResult } from './screens/dice'
 import { drawShop, type ShopTab } from './screens/shop'
 import { drawStats } from './screens/stats'
 import { beginTavernVisit, drawTavern, type TavernTab } from './screens/tavern'
 import { unlockSplashesFor, type UnlockSplash, hornUnlocked } from '../../modules/featureUnlocks'
+import { bindPlayfieldInput } from './sceneInput'
 import { PointerUi } from './ui'
 import { ACHIEVEMENTS } from '../../modules/achievements'
 import { COPY } from '../../modules/copy'
 import { ascensionBlocksAutoNext } from '../../modules/ascension'
 import { powerSourcePercents, powerSourceSplit } from '../../modules/powerSources'
-import { DICE_BET_OPTIONS, type DiceDenyReason } from '../../modules/dice'
+import { DICE_BET_OPTIONS, maxAllowedBet, type DiceDenyReason } from '../../modules/dice'
 import { requestLeaveGamble } from '../../modules/tavern'
 
 type Actor = {
@@ -87,8 +88,8 @@ type QuickSlot = {
 }
 
 /** Held-relic strip in the bottom wood bar (Gemini still 03: five visible slots). */
-const RELIC_BAR_X = 486
-const RELIC_BAR_Y = 333
+const RELIC_BAR_X = 468
+const RELIC_BAR_Y = 334
 const RELIC_STEP = 24
 const RELIC_SLOTS = 5 // LAYOUT.relicSlots — keep literal for const narrowing; Design token is 5
 const TOP_H = 24
@@ -121,6 +122,8 @@ export class GameScene extends Phaser.Scene {
   private briar!: Phaser.GameObjects.Image
   private shopRoot!: Phaser.GameObjects.Container
   private hudRoot!: Phaser.GameObjects.Container
+  private topHud!: Phaser.GameObjects.Container
+  private playfieldFrame!: Phaser.GameObjects.Image
   private goldText!: HighResText
   private hpText!: HighResText
   private hpFill!: Phaser.GameObjects.Image
@@ -205,7 +208,7 @@ export class GameScene extends Phaser.Scene {
   private keepArchers: Phaser.GameObjects.Image[] = []
   private ambientMotes: Array<{ rect: Phaser.GameObjects.Rectangle; vx: number; vy: number; phase: number }> = []
   private hornRoot?: Phaser.GameObjects.Container
-  private hornBg?: Phaser.GameObjects.Rectangle
+  private hornBg?: Phaser.GameObjects.Image
   private hornIcon?: Phaser.GameObjects.Image
   private hornLabel?: HighResText
   private warHornPulseMs = 0
@@ -364,6 +367,7 @@ export class GameScene extends Phaser.Scene {
       if (phase === 'up') this.ui.up(pointer.id)
     }
     session.openScreen = (id) => this.openScreen(id)
+    bindPlayfieldInput(this)
     this.off.push(
       session.bus.on('onHit', (event) => {
         if (event.source === 'tower') {
@@ -526,6 +530,19 @@ export class GameScene extends Phaser.Scene {
       if (session.devOpen) return
       const sim = session.sim
       if (!sim) return
+      if (this.overlay === 'dice' && diceWagerFocused()) {
+        const maxBet = maxAllowedBet(sim.gold).toNumber()
+        if (
+          handleDiceWagerKey(event, maxBet, (n) => {
+            this.diceBet = n
+            this.diceDeny = null
+          }, () => {
+            this.redrawTick += 1
+          })
+        ) {
+          return
+        }
+      }
       if (event.key === 'Escape') {
         if (event.defaultPrevented) return
         event.preventDefault()
@@ -680,11 +697,15 @@ export class GameScene extends Phaser.Scene {
 
   private buildHud(): void {
     const h = this.hudRoot
+    this.topHud = this.add.container(0, 0)
+    h.add(this.topHud)
+    const top = this.topHud
     // Wood frame around the playfield, then the top + bottom bars over it.
-    h.add(this.add.image(0, TOP_H - 4, nine(this, 'wood_frame', 640, BOTTOM_Y - TOP_H + 8)).setOrigin(0, 0))
-    h.add(this.add.image(0, 0, nine(this, 'wood_bar', 640, TOP_H)).setOrigin(0, 0))
+    this.playfieldFrame = this.add.image(0, TOP_H - 4, nine(this, 'wood_frame', 640, BOTTOM_Y - TOP_H + 8)).setOrigin(0, 0)
+    h.add(this.playfieldFrame)
+    top.add(this.add.image(0, 0, nine(this, 'wood_bar', 640, TOP_H)).setOrigin(0, 0))
     h.add(this.add.image(0, BOTTOM_Y, nine(this, 'wood_bar', 640, 360 - BOTTOM_Y)).setOrigin(0, 0))
-    const icon = (x: number, ref: { key: string; frame: string }) => h.add(this.add.image(x, 4, ref.key, ref.frame).setOrigin(0, 0))
+    const icon = (x: number, ref: { key: string; frame: string }) => top.add(this.add.image(x, 4, ref.key, ref.frame).setOrigin(0, 0))
     icon(8, I.gold)
     this.goldText = txt(this, 27, 7, '0', 'light')
     icon(92, I.crown)
@@ -692,15 +713,15 @@ export class GameScene extends Phaser.Scene {
     this.gemIcon = this.add.image(160, 4, 'ui_kit3', 'icon_gem').setOrigin(0, 0)
     this.gemText = txt(this, 178, 7, '0', 'light')
     icon(HP_X - 20, I.heart)
-    h.add(this.add.image(HP_X, 6, nine(this, 'bar_track', HP_W, 12)).setOrigin(0, 0))
+    top.add(this.add.image(HP_X, 6, nine(this, 'bar_track', HP_W, 12)).setOrigin(0, 0))
     this.hpFill = this.add.image(HP_X + 2, 8, nine(this, 'bar_fill_red', HP_W - 4, 8)).setOrigin(0, 0)
     this.hpText = txt(this, HP_X + HP_W / 2, 12, '0', 'light').setOrigin(0.5, 0.5)
     const flag = this.add.image(424, 4, I.flag.key, I.flag.frame).setOrigin(0, 0)
-    h.add(flag)
+    top.add(flag)
     this.waveText = txt(this, 443, 7, 'Wave 1', 'light')
     icon(524, I.skull)
     this.killText = txt(this, 543, 7, '0', 'light')
-    h.add([this.goldText, this.crownText, this.gemIcon, this.gemText, this.hpFill, this.hpText, this.waveText, this.killText])
+    top.add([this.goldText, this.crownText, this.gemIcon, this.gemText, this.hpFill, this.hpText, this.waveText, this.killText])
     // Hints sit below the top HUD + damage-split strip so banners stay readable.
     this.hintText = txt(this, 320, 56, '', 'light').setOrigin(0.5, 0)
     this.comboText = txt(this, 14, 34, '', 'bold', C.gold).setOrigin(0, 0)
@@ -716,7 +737,7 @@ export class GameScene extends Phaser.Scene {
     this.powerStripLegacy = this.add.rectangle(381, 69, 0, 3, C.sky, 1).setOrigin(0, 0)
     this.powerStripCrowns = this.add.rectangle(381, 69, 0, 3, 0xeab544, 1).setOrigin(0, 0)
     this.powerStripShop = this.add.rectangle(381, 69, 0, 3, 0x6fbf45, 1).setOrigin(0, 0)
-    h.add([
+    top.add([
       this.hintText,
       this.comboText,
       this.qaText,
@@ -734,12 +755,12 @@ export class GameScene extends Phaser.Scene {
     // Bottom strip: combat readout (wave) / quick-buy favorites (shop) + FEAT/horn + relic slots.
     this.slotRoot = this.add.container(0, 0)
     h.add(this.slotRoot)
-    // Bottom wood strip is 30px — keep value + detail as two rows (no third tag row).
-    const by = BOTTOM_Y + 4
+    // Bottom wood strip: values on row 1, tips on row 2.
+    const by = BOTTOM_Y + 2
     const combat: Array<{ icon: typeof I.sword; x: number; tag: string }> = [
       { icon: I.sword, x: 8, tag: 'Tap' },
-      { icon: I.crit, x: 70, tag: 'Crit' },
-      { icon: I.heart, x: 132, tag: 'HP' },
+      { icon: I.crit, x: 68, tag: 'Crit' },
+      { icon: I.heart, x: 128, tag: 'HP' },
     ]
     this.combatStatTexts = []
     this.combatStatIcons = []
@@ -748,16 +769,14 @@ export class GameScene extends Phaser.Scene {
       const ic = this.add.image(row.x, by, row.icon.key, row.icon.frame).setOrigin(0, 0)
       this.slotRoot.add(ic)
       this.combatStatIcons.push(ic)
-      const label = txt(this, row.x + 20, by + 2, '0', 'light')
+      const label = txt(this, row.x + 18, by + 2, '0', 'light')
       this.slotRoot.add(label)
       this.combatStatTexts.push(label)
-      // Tags sit on the value row as a suffix hint; detail line replaces them in combat.
-      const tag = txt(this, row.x + 20, by + 12, row.tag, 'bold', C.cream).setOrigin(0, 0)
+      const tag = txt(this, row.x + 18, by + 12, row.tag, 'bold', C.cream).setOrigin(0, 0).setVisible(false)
       this.slotRoot.add(tag)
       this.combatStatTags.push(tag)
     }
-    // Second row under values (combat tips / shop hint) — must not stack on tags.
-    this.bottomDetailText = txt(this, 8, by + 12, '', 'body', C.cream)
+    this.bottomDetailText = txt(this, 8, BOTTOM_Y + 17, '', 'body', C.cream).setMaxWidth(180)
     this.slotRoot.add(this.bottomDetailText)
     // In-wave clear progress (top of bottom wood strip).
     this.waveProgressTrack = this.add.rectangle(8, BOTTOM_Y - 4, 196, 3, 0x2a1a14, 0.85).setOrigin(0, 0)
@@ -784,22 +803,19 @@ export class GameScene extends Phaser.Scene {
     this.featLabel = txt(this, 26, 11, '', 'light').setOrigin(0, 0.5)
     toastBox.add(this.featLabel)
     this.featToastRoot = toastBox
-    this.hudRoot.add(toastBox)
-    // Royal War Horn active ability chip (bottom HUD, left of relic slots)
-    const hornBox = this.add.container(204, BOTTOM_Y + 3).setVisible(false)
-    const hornBg = this.add.rectangle(0, 0, 108, 24, 0x3b2518, 0.94).setStrokeStyle(1, 0xeab544, 0.95).setOrigin(0, 0)
+    this.topHud.add(toastBox)
+    // Royal War Horn chip uses kit wood chrome, with a gap before speed/auto.
+    const hornBox = this.add.container(196, BOTTOM_Y + 4).setVisible(false)
+    const hornBg = this.add.image(0, 0, nine(this, 'slot_normal', 90, 22)).setOrigin(0, 0)
     hornBox.add(hornBg)
-    // Dark chrome plate + scaled silhouette so the 20×20 horn reads at 1080p+.
-    const hornBadge = this.add.rectangle(13, 12, 20, 20, 0x1a100c, 0.98).setStrokeStyle(1, 0xffd35a, 0.95)
-    hornBox.add(hornBadge)
     if (this.textures.exists('war_horn')) {
-      const shadow = this.add.image(14, 13, 'war_horn').setOrigin(0.5, 0.5).setTint(0x1a100c).setAlpha(0.55).setScale(1.55)
-      const icon = this.add.image(13, 12, 'war_horn').setOrigin(0.5, 0.5).setScale(1.55)
+      const shadow = this.add.image(13, 12, 'war_horn').setOrigin(0.5, 0.5).setTint(0x1a100c).setAlpha(0.55).setScale(1.35)
+      const icon = this.add.image(12, 11, 'war_horn').setOrigin(0.5, 0.5).setScale(1.35)
       hornBox.add(shadow)
       hornBox.add(icon)
       this.hornIcon = icon
     }
-    const hornLabel = txt(this, 64, 12, 'HORN [Q]', 'bold', C.gold).setOrigin(0.5, 0.5)
+    const hornLabel = txt(this, 54, 11, 'HORN [Q]', 'bold', C.gold).setOrigin(0.5, 0.5)
     hornBox.add(hornLabel)
     this.hornRoot = hornBox
     this.hornBg = hornBg
@@ -815,7 +831,7 @@ export class GameScene extends Phaser.Scene {
     const speedUnlocked = (session.save?.data.runs ?? 0) >= 1 || (session.save?.data.bestWave ?? 0) >= 10 || sim.wave >= 10
     if (speedUnlocked && this.overlay === 'none' && (sim.phase === 'combat' || sim.phase === 'recap')) {
       const fast = sim.timeScale >= 2
-      new Btn(this, pause, this.ui, 300, BOTTOM_Y + 4, 48, 22, {
+      new Btn(this, pause, this.ui, 294, BOTTOM_Y + 4, 46, 22, {
         label: fast ? '2×[F]' : '1×[F]',
         variant: fast ? 'gold' : 'brown',
         a11y: 'Toggle double speed',
@@ -826,7 +842,7 @@ export class GameScene extends Phaser.Scene {
       })
       const manualOnly = ascensionBlocksAutoNext(sim.ascensionMods)
       if (manualOnly) this.autoNextWave = false
-      new Btn(this, pause, this.ui, 352, BOTTOM_Y + 4, 62, 22, {
+      new Btn(this, pause, this.ui, 344, BOTTOM_Y + 4, 60, 22, {
         label: manualOnly ? 'Manual' : this.autoNextWave ? 'Auto[A]' : 'Shop[A]',
         variant: this.autoNextWave ? 'gold' : 'brown',
         a11y: this.autoNextWave ? 'Auto-Next on: skips shop' : 'Toggle Auto-Next (skips shop when on)',
@@ -841,10 +857,10 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.overlay === 'none' && sim.phase === 'combat') {
       this.ui.add({
-        x: 204,
-        y: BOTTOM_Y + 3,
-        w: 102,
-        h: 24,
+        x: 196,
+        y: BOTTOM_Y + 4,
+        w: 90,
+        h: 22,
         label: 'Royal War Horn',
         onPress: () => {
           if (!this.hornPressEnabled) return
@@ -868,7 +884,9 @@ export class GameScene extends Phaser.Scene {
         })
       })
     }
-    sqButton(this, pause, this.ui, 600, 3, 18, I.pause, () => this.setOverlay(this.overlay === 'pause' ? 'none' : 'pause'))
+    if (this.overlay === 'none' && sim.phase === 'combat') {
+      sqButton(this, pause, this.ui, 600, 3, 18, I.pause, () => this.setOverlay(this.overlay === 'pause' ? 'none' : 'pause'))
+    }
     if (this.overlay === 'tavern' || this.overlay === 'dice') return
     // Relic strip opens the chamber between waves.
     this.ui.add({
@@ -956,8 +974,10 @@ export class GameScene extends Phaser.Scene {
       Object.keys(session.save?.data.legacyStages ?? {}).some((id) => id !== 'legacy_heart')
     const powerSig = showPower ? this.powerStripSig || 'p' : '0'
     const sig = `${goldJson}|${crownsJson}|${gems}|${hpJson}|${maxHpJson}|${sim.wave}|${sim.kills}|${waveCallout}|${showCombo ? this.comboCount : 0}|${qa}|${tapJson}|${critPct}|${hornState}|${sim.phase}|${this.overlay}|${featVisible}|${sim.stats.zoneSlow}|${session.save?.rank('longGrass') ?? 0}|${favoritesSig}|${splitSig}|${powerSig}`
+    const liveCombat = sim.phase === 'combat' && this.overlay === 'none'
+    const shopFloor = sim.phase === 'intermission' && this.overlay === 'none'
     if (sig === this.hudSig) {
-      if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
+      this.applyHudVisibility(liveCombat, shopFloor)
       return
     }
     this.hudSig = sig
@@ -994,15 +1014,12 @@ export class GameScene extends Phaser.Scene {
     this.setTxt(this.qaText, qa.trim())
     this.briar.setVisible(sim.stats.zoneSlow > 0 || (session.save?.rank('longGrass') ?? 0) > 0)
     if (this.moatShimmer) this.moatShimmer.setVisible(sim.stats.zoneSlow > 0)
-    const shopOpen = sim.phase === 'intermission' && this.overlay === 'none'
-    const showCombatStats = sim.phase === 'combat' || !shopOpen
-    const detailUp =
-      this.overlay === 'none' && (sim.phase === 'combat' || sim.phase === 'intermission')
+    const shopOpen = shopFloor
+    const showCombatStats = liveCombat
     for (const ic of this.combatStatIcons) ic.setVisible(showCombatStats)
     for (const t of this.combatStatTexts) t.setVisible(showCombatStats)
     for (const t of this.combatStatTags) {
-      // Hide Tap/Crit/HP tags whenever the detail line occupies that row.
-      if ('setVisible' in t) (t as Phaser.GameObjects.Image).setVisible(showCombatStats && !detailUp)
+      if ('setVisible' in t) (t as Phaser.GameObjects.Image).setVisible(false)
     }
     if (showCombatStats && this.combatStatTexts.length >= 3) {
       this.setTxt(this.combatStatTexts[0]!, sim.stats.tapDamage.format())
@@ -1108,21 +1125,21 @@ export class GameScene extends Phaser.Scene {
         if (sim.hornSilenced) {
           const left = Math.max(0, sim.hornSilenceUntil - sim.elapsed)
           this.setTxt(this.hornLabel, `MUTE ${left.toFixed(1)}s`)
-          if (this.hornBg.fillColor !== 0x2a1a38) this.hornBg.setFillStyle(0x2a1a38, 0.96).setStrokeStyle(1, 0xb48cff, 1)
-          this.hornIcon?.setTint(0xb48cff).setScale(1.45)
+          this.hornBg.setTexture(nine(this, 'slot_press', 90, 22)).setTint(0xb48cff)
+          this.hornIcon?.setTint(0xb48cff).setScale(1.25)
         } else if (sim.warHornActive > 0) {
           this.setTxt(this.hornLabel, `ROAR ${sim.warHornActive.toFixed(1)}s`)
-          if (this.hornBg.fillColor !== 0x6b2f16) this.hornBg.setFillStyle(0x6b2f16, 0.96).setStrokeStyle(1, 0xffd35a, 1)
-          const pulse = 1.55 + Math.sin(this.time.now / 120) * 0.08
+          this.hornBg.setTexture(nine(this, 'slot_ready', 90, 22)).clearTint()
+          const pulse = 1.35 + Math.sin(this.time.now / 120) * 0.08
           this.hornIcon?.clearTint().setScale(pulse)
         } else if (sim.warHornCd > 0) {
           this.setTxt(this.hornLabel, `CD ${Math.ceil(sim.warHornCd)}s`)
-          if (this.hornBg.fillColor !== 0x261d19) this.hornBg.setFillStyle(0x261d19, 0.85).setStrokeStyle(1, 0x6b5a4e, 0.7)
-          this.hornIcon?.setTint(0x6b5a4e).setScale(1.45)
+          this.hornBg.setTexture(nine(this, 'slot_normal', 90, 22)).setTint(0x8a8078)
+          this.hornIcon?.setTint(0x6b5a4e).setScale(1.25)
         } else {
           this.setTxt(this.hornLabel, 'HORN [Q]')
-          if (this.hornBg.fillColor !== 0x3b2518) this.hornBg.setFillStyle(0x3b2518, 0.94).setStrokeStyle(1, 0xeab544, 0.95)
-          this.hornIcon?.clearTint().setScale(1.55)
+          this.hornBg.setTexture(nine(this, 'slot_ready', 90, 22)).clearTint()
+          this.hornIcon?.clearTint().setScale(1.35)
         }
       }
     } else {
@@ -1145,18 +1162,36 @@ export class GameScene extends Phaser.Scene {
           sim.warHornActive > 0
             ? `Roaring · ${alive} alive`
             : hornUnlocked(sim.bossKills)
-              ? `${left}% remaining · ${alive} alive · Horn [Q]`
+              ? `${left}% remaining · ${alive} alive`
               : `${left}% remaining · Horn locked until first boss`
         this.setTxt(this.bottomDetailText, tip)
+        this.bottomDetailText.setMaxWidth(hornUnlocked(sim.bossKills) ? 180 : 280)
         this.bottomDetailText.setVisible(true)
       } else if (sim.phase === 'intermission' && this.overlay === 'none') {
         this.setTxt(this.bottomDetailText, 'Quick-buy favorites · pin upgrades in the shop')
+        this.bottomDetailText.setMaxWidth(280)
         this.bottomDetailText.setVisible(true)
       } else {
         this.bottomDetailText.setVisible(false)
       }
     }
-    if (this.slotRoot) this.slotRoot.setVisible(this.overlay !== 'tavern' && this.overlay !== 'dice')
+    this.applyHudVisibility(liveCombat, shopFloor)
+  }
+
+  private applyHudVisibility(liveCombat: boolean, shopFloor: boolean): void {
+    const showFloor = liveCombat || shopFloor
+    this.hudRoot?.setVisible(showFloor)
+    this.topHud?.setVisible(liveCombat)
+    this.playfieldFrame?.setVisible(liveCombat)
+    this.relicBar?.setVisible(showFloor)
+    if (this.slotRoot) this.slotRoot.setVisible(showFloor)
+    if (!liveCombat) {
+      this.nibRoot?.setVisible(false)
+      this.enemyBarkRoot?.setVisible(false)
+      this.hintText?.setVisible(false)
+    } else {
+      this.hintText?.setVisible(true)
+    }
   }
 
   private refreshRelicBar(): void {
@@ -1802,6 +1837,7 @@ export class GameScene extends Phaser.Scene {
 
   private showNibBark(line: string): void {
     if (!this.nibRoot || !this.nibText || this.overlay !== 'none') return
+    if (session.sim?.phase !== 'combat') return
     this.nibText.setText(line)
     const bg = this.nibRoot.list[1] as Phaser.GameObjects.Rectangle | undefined
     if (bg) bg.setSize(Math.min(230, Math.max(120, Math.ceil(this.nibText.width) + 16)), 20)

@@ -2,7 +2,15 @@ import type Phaser from 'phaser'
 import juice from '../data/juice.json'
 import { readSettings } from '../../modules/settings'
 import { FONT_UI_SIZE, sanitizeBitmapUiText } from './bitmapUiText'
-import { ensureRollCupTextures, ROLL_CUP_H, ROLL_CUP_TEX, ROLL_CUP_TEX_B, ROLL_CUP_WELL_FROM_BOTTOM } from './diceCup'
+import {
+  ensureRollCupTextures,
+  ROLL_CUP_H,
+  ROLL_CUP_LIP_TEX,
+  ROLL_CUP_LIP_TEX_B,
+  ROLL_CUP_TEX,
+  ROLL_CUP_TEX_B,
+  ROLL_CUP_WELL_FROM_BOTTOM,
+} from './diceCup'
 
 /** True when Settings → Reduced motion is on (cohesion guide §4). */
 export function prefersReducedMotion(): boolean {
@@ -216,6 +224,14 @@ function applyCupFrame(cup: CupTarget, frame: 'dice_cup' | 'dice_cup_b'): void {
   cupImg.setTexture(key)
   cupImg.setCrop()
   cupImg.setDisplaySize(juice.dice?.cupW ?? 112, juice.dice?.cupH ?? ROLL_CUP_H)
+  const lip = cup.getData('lip') as Phaser.GameObjects.Image | undefined
+  const lipKey = frame === 'dice_cup_b' ? ROLL_CUP_LIP_TEX_B : ROLL_CUP_LIP_TEX
+  if (lip?.scene && lip.scene.textures.exists(lipKey)) {
+    lip.setTexture(lipKey)
+    lip.setDisplaySize(juice.dice?.cupW ?? 112, juice.dice?.cupH ?? ROLL_CUP_H)
+    lip.setPosition(cup.x, cup.y)
+    lip.setAngle(cup.angle)
+  }
 }
 
 function cupWellY(cup: CupTarget | null | undefined, cupRestY: number): number {
@@ -226,6 +242,24 @@ function cupWellY(cup: CupTarget | null | undefined, cupRestY: number): number {
 
 function bringDieToFront(die: DieTarget): void {
   die.parentContainer?.bringToTop(die)
+}
+
+function tuckDieInCup(die: DieTarget, cup?: CupTarget | null): void {
+  const lip = cup?.getData('lip') as Phaser.GameObjects.Image | undefined
+  const parent = die.parentContainer
+  if (lip && parent) {
+    parent.moveBelow(die, lip)
+    return
+  }
+  if (cup && parent) parent.moveBelow(die, cup as unknown as DieTarget)
+}
+
+function syncCupLip(cup?: CupTarget | null): void {
+  const lip = cup?.getData('lip') as Phaser.GameObjects.Image | undefined
+  if (!lip?.scene || !cup) return
+  lip.setPosition(cup.x, cup.y)
+  lip.setAngle(cup.angle)
+  lip.parentContainer?.bringToTop(lip)
 }
 
 /**
@@ -250,6 +284,7 @@ export function tumbleDice(
       cup.x = restX
       cup.y = restY
       applyCupFrame(cup, 'dice_cup')
+      syncCupLip(cup)
     }
     dice.forEach((die, i) => {
       if (!die.scene) return
@@ -335,8 +370,7 @@ export function tumbleDice(
     dice.forEach((die, i) => {
       if (!die.scene) return
       const slot = wellSlot(i)
-      // Sit in the open well; dice draw in front of the cup body.
-      bringDieToFront(die)
+      tuckDieInCup(die, cup)
       die.x = cx + slot.x + jx
       die.y = wellY + slot.y + 10 + jy
       die.setAngle(cupAngle + ((i % 2 === 0 ? -1 : 1) * 12))
@@ -359,6 +393,7 @@ export function tumbleDice(
         y: cupRestY + 4,
         duration: pourMs,
         ease: 'Quad.easeIn',
+        onUpdate: () => syncCupLip(cup),
       })
     }
     scene.time.delayedCall(Math.floor(pourMs * 0.55), () => {
@@ -407,8 +442,10 @@ export function tumbleDice(
             y: cupRestY,
             duration: 160,
             ease: 'Back.easeOut',
+            onUpdate: () => syncCupLip(cup),
             onComplete: () => {
               applyCupFrame(cup, 'dice_cup')
+              syncCupLip(cup)
             },
           })
         })
@@ -514,6 +551,7 @@ export function tumbleDice(
       cup.y = cupRestY + jy
       cup.setAngle(cupAngle)
       applyCupFrame(cup, shakeTicks % 2 === 0 ? 'dice_cup' : 'dice_cup_b')
+      syncCupLip(cup)
     }
     syncDiceInCup(jx * 0.35, jy * 0.35, cupAngle)
     scene.time.delayedCall(shakeStep, runShakeTick)
@@ -524,7 +562,7 @@ export function tumbleDice(
   dice.forEach((die, i) => {
     const slot = wellSlot(i)
     const baseScale = die.getData('dieScale') as number
-    bringDieToFront(die)
+    tuckDieInCup(die, cup)
     scene.tweens.add({
       targets: die,
       x: cupRestX + slot.x,
