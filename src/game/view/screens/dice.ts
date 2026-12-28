@@ -14,13 +14,68 @@ import { audio } from '../../audio/sfx'
 import type { Big } from '../../num/Big'
 import { playDiceResultMotion, resetDiceFaces } from '../diceMotion'
 import { Btn, C, chromeNine, FONT_UI_SIZE, I, modal, nine, txt } from '../kit3'
-import { ensureRollCupTextures, ROLL_CUP_H, ROLL_CUP_TEX, ROLL_CUP_W } from '../diceCup'
+import { ensureRollCupTextures, ROLL_CUP_H, ROLL_CUP_LIP_TEX, ROLL_CUP_TEX, ROLL_CUP_W } from '../diceCup'
 import { attachFlicker, enterOverlay, paintDieFace, prefersReducedMotion, type CupTarget, type DieTarget } from '../motion'
 import { LAYOUT } from '../theme'
 import type { ScreenCtx } from './common'
 
 let showRules = false
 let typedWager = ''
+let wagerFocused = false
+
+export function diceWagerFocused(): boolean {
+  return wagerFocused
+}
+
+export function blurDiceWager(): void {
+  wagerFocused = false
+}
+
+/** Handle digit / backspace / enter while the in-canvas wager field is focused. */
+export function handleDiceWagerKey(
+  event: KeyboardEvent,
+  maxBet: number,
+  setBet: (n: number) => void,
+  redraw: () => void,
+): boolean {
+  if (!wagerFocused) return false
+  const cap = Math.max(1, Math.floor(maxBet))
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    commitTypedWager(cap, setBet)
+    wagerFocused = false
+    redraw()
+    return true
+  }
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    wagerFocused = false
+    redraw()
+    return true
+  }
+  if (event.key === 'Backspace') {
+    event.preventDefault()
+    typedWager = typedWager.slice(0, -1)
+    redraw()
+    return true
+  }
+  if (/^\d$/.test(event.key)) {
+    event.preventDefault()
+    const next = `${typedWager}${event.key}`.replace(/^0+(?=\d)/, '')
+    if (next.length <= 7) typedWager = next
+    redraw()
+    return true
+  }
+  return false
+}
+
+function commitTypedWager(maxBet: number, setBet: (n: number) => void): void {
+  const n = Math.floor(Number(typedWager.replace(/[^\d]/g, '')))
+  if (!Number.isFinite(n) || n <= 0) return
+  const clamped = Math.max(1, Math.min(maxBet, n))
+  typedWager = String(clamped)
+  setBet(clamped)
+}
 
 /** Last settled roll adapted for the dice shell (Logic DiceResult fields). */
 export type DiceUiResult = {
@@ -118,6 +173,7 @@ export function drawDice(
     placeDie(scene, shell, hasProps, 224, feltY + 28, houseFaces[0] ?? 3, 'cream'),
     placeDie(scene, shell, hasProps, 418, feltY + 28, houseFaces[1] ?? 4, 'red'),
   ]
+  placeRollCupLip(scene, shell, rollCup)
 
   const logicLast: DiceResult | null = o.last
     ? {
@@ -142,11 +198,11 @@ export function drawDice(
     scene.tweens.add({ targets: sp, alpha: 0.9, angle: 45, duration: 750 + (sx % 200), yoyo: true, repeat: -1 })
   }
 
-  // Status plate above the wood bar (right of Wager/Rules) — tall enough for native glyphs.
-  const statusY = bottom - 32
-  const statusW = 300
-  const statusH = 26
-  const statusX = 210
+  // Status plate sits on the felt lip; wager/rules share the wood bar.
+  const statusY = bottom - 28
+  const statusW = 280
+  const statusH = 24
+  const statusX = 180
   shell.add(scene.add.image(statusX, statusY, nine(scene, 'modal', statusW, statusH)).setOrigin(0, 0))
   const statusCx = Math.round(statusX + statusW / 2)
   const placeStatus = (label: string, style: 'bold' | 'body', tint: number) => {
@@ -182,47 +238,58 @@ export function drawDice(
     }
   }
   const d = LAYOUT.dice
-  model.betChips.forEach((chip, i) => {
-    new Btn(scene, shell, ui, 8 + i * (d.betW + 8), bottom + 3, d.betW, d.betH, {
+  const betW = 78
+  const wagerW = 58
+  const rulesW = 56
+  const rollW = 128
+  const backW = 118
+  const gap = 4
+  const maxBet = Math.max(1, Math.floor(maxAllowedBet(sim.gold).toNumber()))
+  let barX = 6
+  model.betChips.forEach((chip) => {
+    new Btn(scene, shell, ui, barX, bottom + 3, betW, d.betH, {
       label: chip.label,
       icon: I.gold,
-      variant: o.bet === chip.amount ? 'gold' : 'brown',
+      variant: o.bet === chip.amount && !wagerFocused ? 'gold' : 'brown',
       onPress: () => {
+        wagerFocused = false
         typedWager = String(chip.amount)
         o.setBet(chip.amount)
         audio.play('diceBet')
-        pulseBetFeedback(scene, shell, 8 + i * (d.betW + 8) + d.betW / 2, bottom + 3 + d.betH / 2)
+        pulseBetFeedback(scene, shell, barX + betW / 2, bottom + 3 + d.betH / 2)
       },
     })
+    barX += betW + gap
   })
 
-  // Typed wager field (DOM overlay) — always available alongside chips.
-  const maxBet = maxAllowedBet(sim.gold).toNumber()
-  const wagerLabel = typedWager || String(o.bet)
-  new Btn(scene, shell, ui, 8, bottom - 26, 120, 20, {
-    label: `Wager ${wagerLabel}`,
-    variant: 'brown',
-    a11y: 'Type a custom wager',
+  const wagerX = barX
+  const wagerShown = wagerFocused ? typedWager || '_' : String(o.bet)
+  shell.add(scene.add.image(wagerX, bottom + 3, nine(scene, wagerFocused ? 'tile_gold' : 'tile_norm', wagerW, d.betH)).setOrigin(0, 0))
+  shell.add(txt(scene, wagerX + wagerW / 2, bottom + 3 + d.betH / 2, wagerShown, 'bold', C.woodDark).setOrigin(0.5, 0.5))
+  ui.add({
+    x: wagerX,
+    y: bottom + 3,
+    w: wagerW,
+    h: d.betH,
+    label: 'Custom wager',
     onPress: () => {
-      const raw = window.prompt(`Enter wager (1–${Math.max(1, Math.floor(maxBet))})`, String(o.bet))
-      if (raw == null) return
-      const n = Math.floor(Number(String(raw).replace(/[^\d]/g, '')))
-      if (!Number.isFinite(n) || n <= 0) return
-      typedWager = String(n)
-      o.setBet(n)
-      audio.play('diceBet')
-      pulseBetFeedback(scene, shell, 68, bottom - 16)
+      wagerFocused = true
+      typedWager = typedWager || String(o.bet)
+      ctx.redraw()
     },
   })
-  new Btn(scene, shell, ui, 132, bottom - 26, 64, 20, {
+  barX += wagerW + gap
+  new Btn(scene, shell, ui, barX, bottom + 3, rulesW, d.betH, {
     label: 'Rules',
-    icon: I.scroll,
     variant: showRules ? 'gold' : 'brown',
     onPress: () => {
+      if (wagerFocused) commitTypedWager(maxBet, o.setBet)
+      wagerFocused = false
       showRules = !showRules
       ctx.redraw()
     },
   })
+  barX += rulesW + gap
 
   if (showRules) {
     const f = modal(scene, shell, ui, {
@@ -248,24 +315,30 @@ export function drawDice(
 
   const deny = canPlaceDiceBet(sim.gold, o.bet, sim.tavernGamblesThisVisit)
   const rollArmed = !deny
-  const rollX = 240
+  const rollX = barX
   const rollY = bottom + 1
   const rollH = Math.max(d.rollH, LAYOUT.btn.primaryH - 2)
-  new Btn(scene, shell, ui, rollX, rollY, d.rollW, rollH, {
+  new Btn(scene, shell, ui, rollX, rollY, rollW, rollH, {
     label: model.rollLabel,
     icon: I.dicePair,
     variant: rollArmed ? 'gold' : 'grey',
     onPress: () => {
+      if (wagerFocused) {
+        commitTypedWager(maxBet, o.setBet)
+        wagerFocused = false
+      }
+      const liveDeny = canPlaceDiceBet(sim.gold, o.bet, sim.tavernGamblesThisVisit)
       // Always route through Logic so deny reasons emit onDiceDenied (SFX + status).
-      if (!deny) pressRollFeedback(scene, shell, rollX + d.rollW / 2, rollY + rollH / 2)
+      if (!liveDeny) pressRollFeedback(scene, shell, rollX + rollW / 2, rollY + rollH / 2)
       requestDiceBet(o.bet)
     },
   })
-  new Btn(scene, shell, ui, LAYOUT.bufferW - d.backW - 8, bottom + 3, d.backW, d.betH, {
+  new Btn(scene, shell, ui, LAYOUT.bufferW - backW - 6, bottom + 3, backW, d.betH, {
     label: model.backLabel,
     icon: I.back,
     onPress: () => {
       showRules = false
+      wagerFocused = false
       requestLeaveGamble()
     },
   })
@@ -428,6 +501,16 @@ function placeRollCup(scene: Phaser.Scene, root: Phaser.GameObjects.Container, x
   body.setData('cupH', ROLL_CUP_H)
   root.add(body)
   return body
+}
+
+function placeRollCupLip(scene: Phaser.Scene, root: Phaser.GameObjects.Container, cup: CupTarget): void {
+  if (!scene.textures.exists(ROLL_CUP_LIP_TEX)) return
+  const restX = (cup.getData('restX') as number | undefined) ?? cup.x
+  const restY = (cup.getData('restY') as number | undefined) ?? cup.y
+  const lip = scene.add.image(restX, restY, ROLL_CUP_LIP_TEX).setOrigin(0.5, 1)
+  lip.setDisplaySize(ROLL_CUP_W, ROLL_CUP_H)
+  cup.setData('lip', lip)
+  root.add(lip)
 }
 
 function placeCoin(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hasProps: boolean, x: number, y: number): void {

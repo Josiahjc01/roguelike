@@ -9,6 +9,8 @@ export const ROLL_CUP_WELL_FROM_BOTTOM = juice.dice?.cupWellFromBottom ?? 68
 
 export const ROLL_CUP_TEX = 'roll_cup'
 export const ROLL_CUP_TEX_B = 'roll_cup_b'
+export const ROLL_CUP_LIP_TEX = 'roll_cup_lip'
+export const ROLL_CUP_LIP_TEX_B = 'roll_cup_lip_b'
 
 const OUT: RGBA = [42, 26, 20, 255]
 const BODY: RGBA = [74, 46, 34, 255]
@@ -22,11 +24,13 @@ type RGBA = [number, number, number, number]
 
 /** Paint leather cup frames once so the table cup is a tight sprite, not a cropped atlas cell. */
 export function ensureRollCupTextures(scene: Phaser.Scene): void {
-  paintCupTexture(scene, ROLL_CUP_TEX, false)
-  paintCupTexture(scene, ROLL_CUP_TEX_B, true)
+  paintCupTexture(scene, ROLL_CUP_TEX, false, false)
+  paintCupTexture(scene, ROLL_CUP_TEX_B, true, false)
+  paintCupTexture(scene, ROLL_CUP_LIP_TEX, false, true)
+  paintCupTexture(scene, ROLL_CUP_LIP_TEX_B, true, true)
 }
 
-function paintCupTexture(scene: Phaser.Scene, key: string, mirror: boolean): void {
+function paintCupTexture(scene: Phaser.Scene, key: string, mirror: boolean, lipOnly: boolean): void {
   if (scene.textures.exists(key)) return
   const w = ROLL_CUP_W
   const h = ROLL_CUP_H
@@ -35,8 +39,29 @@ function paintCupTexture(scene: Phaser.Scene, key: string, mirror: boolean): voi
   const ctx = canvasTex.getContext()
   const img = ctx.createImageData(w, h)
   paintCupPixels(img.data, w, h, mirror)
+  if (lipOnly) keepFrontLip(img.data, w, h)
   ctx.putImageData(img, 0, 0)
   canvasTex.refresh()
+}
+
+/** Near rim + front wall that occludes dice sitting in the well. */
+function keepFrontLip(data: Uint8ClampedArray, w: number, h: number): void {
+  const cx = (w / 2) | 0
+  const my = 28
+  const rx = 44
+  const ry = 20
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4
+      if ((data[i + 3] ?? 0) === 0) continue
+      const nx = (x - cx) / rx
+      const ny = (y - my) / ry
+      const d = nx * nx + ny * ny
+      const onNearRim = d <= 1.18 && d >= 0.72 && y >= my
+      const onFrontWall = y >= my + ry - 6 && y <= my + ry + 18
+      if (!onNearRim && !onFrontWall) data[i + 3] = 0
+    }
+  }
 }
 
 function paintCupPixels(data: Uint8ClampedArray, w: number, h: number, mirror: boolean): void {
